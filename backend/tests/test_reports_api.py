@@ -122,9 +122,11 @@ def test_missing_report_maps_to_not_found(tmp_path) -> None:
 
 def test_forever_api_transport_and_cache_are_site_specific(tmp_path) -> None:
     hosts = []
+    token_hosts = []
 
     def respond(request: httpx.Request) -> httpx.Response:
         if request.url.path == "/oauth/token":
+            token_hosts.append(request.url.host)
             return httpx.Response(200, json={"access_token": "test-token", "expires_in": 3600})
         assert request.url.path == "/api/v2/client"
         hosts.append(request.url.host)
@@ -132,7 +134,10 @@ def test_forever_api_transport_and_cache_are_site_specific(tmp_path) -> None:
         report["title"] = request.url.host
         return httpx.Response(200, json={"data": {"reportData": {"report": report}}})
 
-    app = create_app(make_settings(tmp_path / "sites.sqlite3"), http_transport=httpx.MockTransport(respond))
+    settings = make_settings(tmp_path / "sites.sqlite3").model_copy(update={
+        "wcl_forever_client_id": "forever-client", "wcl_forever_client_secret": "forever-secret",
+    })
+    app = create_app(settings, http_transport=httpx.MockTransport(respond))
     with TestClient(app) as client:
         parsed = client.post("/api/reports/parse", json={
             "report_url": "https://forever.warcraftlogs.com/reports/AbC123#fight=last",
@@ -143,3 +148,12 @@ def test_forever_api_transport_and_cache_are_site_specific(tmp_path) -> None:
         assert len(client.get("/api/reports/AbC123/fights?site=forever").json()) == 3
         assert client.get("/api/reports/AbC123?site=unknown").status_code == 422
         assert hosts == ["fresh.warcraftlogs.com", "forever.warcraftlogs.com"]
+        assert token_hosts == ["www.warcraftlogs.com", "forever.warcraftlogs.com"]
+
+
+def test_missing_forever_credentials_returns_configuration_error(tmp_path) -> None:
+    app = create_app(make_settings(tmp_path / "no-forever.sqlite3"))
+    with TestClient(app) as client:
+        response = client.get("/api/reports/AbC123?site=forever")
+    assert response.status_code == 503
+    assert "WCL_FOREVER_CLIENT_ID" in response.json()["detail"]

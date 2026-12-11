@@ -8,6 +8,7 @@ from typing import Any
 import httpx
 
 from app.core.config import Settings
+from app.services.report_parser import ReportSite
 
 logger = logging.getLogger(__name__)
 
@@ -21,8 +22,9 @@ class WCLAPIError(RuntimeError):
 
 
 class WCLClient:
-    def __init__(self, settings: Settings, http: httpx.AsyncClient | None = None):
+    def __init__(self, settings: Settings, http: httpx.AsyncClient | None = None, site: ReportSite = "fresh"):
         self.settings = settings
+        self.site = site
         self.http = http or httpx.AsyncClient(timeout=30.0)
         self._owns_http = http is None
         self._token: str | None = None
@@ -31,7 +33,8 @@ class WCLClient:
 
     async def _access_token(self) -> str:
         if not self.settings.wcl_client_id or not self.settings.wcl_client_secret:
-            raise WCLConfigurationError("Set WCL_CLIENT_ID and WCL_CLIENT_SECRET on the backend.")
+            prefix = "WCL_FOREVER" if self.site == "forever" else "WCL"
+            raise WCLConfigurationError(f"Set {prefix}_CLIENT_ID and {prefix}_CLIENT_SECRET on the backend.")
         async with self._token_lock:
             if self._token and time.monotonic() < self._token_expiry - 30:
                 return self._token

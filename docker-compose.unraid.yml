@@ -7,6 +7,8 @@ services:
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-900}
       WCL_CLIENT_ID: ${WCL_CLIENT_ID:-}
       WCL_CLIENT_SECRET: ${WCL_CLIENT_SECRET:-}
+      WCL_FOREVER_CLIENT_ID: ${WCL_FOREVER_CLIENT_ID:-}
+      WCL_FOREVER_CLIENT_SECRET: ${WCL_FOREVER_CLIENT_SECRET:-}
       WCL_TOKEN_URL: ${WCL_TOKEN_URL:-https://www.warcraftlogs.com/oauth/token}
       WCL_GRAPHQL_URL: ${WCL_GRAPHQL_URL:-https://fresh.warcraftlogs.com/api/v2/client}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:8080}

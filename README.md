@@ -79,6 +79,7 @@ Paste a Fresh URL such as `https://fresh.warcraftlogs.com/reports/REPORTCODE`, c
 | --- | --- |
 | `WCL_CLIENT_ID`, `WCL_CLIENT_SECRET` | Backend-only V2 OAuth client credentials |
 | `WCL_TOKEN_URL` | OAuth token endpoint |
+| `WCL_FOREVER_CLIENT_ID` / `WCL_FOREVER_CLIENT_SECRET` | V2 credentials from a [Warcraft Logs Forever OAuth client](https://www.archon.gg/wow-forever/articles/help/api-documentation). Required for Forever reports only. |
 | `WCL_GRAPHQL_URL` | Fresh V2 GraphQL endpoint |
 | `DATABASE_URL` | SQLite URL; Compose uses the persistent volume |
 | `CACHE_TTL_SECONDS` | Normalized report/fight cache lifetime |

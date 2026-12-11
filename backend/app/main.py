@@ -31,13 +31,17 @@ def create_app(
         client = WCLClient(app_settings, http=http)
         cache = SQLiteCache(sessions, app_settings.cache_ttl_seconds)
         fresh = ReportService(client, cache)
+        forever_host = REPORT_HOSTS["forever"]
         forever_settings = app_settings.model_copy(update={
-            "wcl_graphql_url": f"https://{REPORT_HOSTS['forever']}/api/v2/client",
+            "wcl_client_id": app_settings.wcl_forever_client_id,
+            "wcl_client_secret": app_settings.wcl_forever_client_secret,
+            "wcl_token_url": f"https://{forever_host}/oauth/token",
+            "wcl_graphql_url": f"https://{forever_host}/api/v2/client",
         })
         application.state.report_service = fresh
         application.state.report_services = {
             "fresh": fresh,
-            "forever": ReportService(WCLClient(forever_settings, http=http), cache, site="forever"),
+            "forever": ReportService(WCLClient(forever_settings, http=http, site="forever"), cache, site="forever"),
         }
         application.state.database_engine = engine
         try:
