@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     brand_accent_color: str = "#e7a7c3"
     wcl_client_id: str = ""
     wcl_client_secret: str = ""
+    wcl_forever_client_id: str = ""
+    wcl_forever_client_secret: str = ""
     wcl_token_url: str = "https://www.warcraftlogs.com/oauth/token"
     wcl_graphql_url: str = "https://fresh.warcraftlogs.com/api/v2/client"
     # Keep this cache filename during the brand change to avoid an empty-cache reset.
