@@ -10,7 +10,6 @@ from app.api.reports import router as reports_router
 from app.core.config import Settings, get_settings
 from app.core.database import Base, create_database
 from app.models.cache_entry import CacheEntry  # noqa: F401 - register table metadata.
-from app.services.report_parser import REPORT_HOSTS
 from app.services.report_service import ReportService
 from app.services.sqlite_cache import SQLiteCache
 from app.services.wcl_client import WCLClient
@@ -31,12 +30,12 @@ def create_app(
         client = WCLClient(app_settings, http=http)
         cache = SQLiteCache(sessions, app_settings.cache_ttl_seconds)
         fresh = ReportService(client, cache)
-        forever_host = REPORT_HOSTS["forever"]
+        # Forever report links use the shared public API, with their own client credentials.
         forever_settings = app_settings.model_copy(update={
             "wcl_client_id": app_settings.wcl_forever_client_id,
             "wcl_client_secret": app_settings.wcl_forever_client_secret,
-            "wcl_token_url": f"https://{forever_host}/oauth/token",
-            "wcl_graphql_url": f"https://{forever_host}/api/v2/client",
+            "wcl_token_url": "https://www.warcraftlogs.com/oauth/token",
+            "wcl_graphql_url": "https://www.warcraftlogs.com/api/v2/client",
         })
         application.state.report_service = fresh
         application.state.report_services = {
