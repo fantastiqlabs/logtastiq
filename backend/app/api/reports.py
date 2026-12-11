@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Reques
 from pydantic import BaseModel, Field
 
 from app.services.report_normalizer import ReportNormalizationError
-from app.services.report_parser import InvalidReportURL, extract_report_code
+from app.services.report_parser import InvalidReportURL, ReportSite, parse_report_link
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError
@@ -22,10 +22,11 @@ class ParseReportRequest(BaseModel):
 
 class ParseReportResponse(BaseModel):
     report_code: str
+    site: ReportSite = "fresh"
 
 
-def get_report_service(request: Request) -> ReportService:
-    return request.app.state.report_service
+def get_report_service(request: Request, site: ReportSite = Query(default="fresh")) -> ReportService:
+    return request.app.state.report_services[site]
 
 
 def _raise_api_error(exc: Exception) -> None:
@@ -40,10 +41,11 @@ def _raise_api_error(exc: Exception) -> None:
     raise exc
 
 
-@router.post("/parse", response_model=ParseReportResponse)
+@router.post("/parse", response_model=ParseReportResponse, response_model_exclude_defaults=True)
 async def parse_report_url(payload: ParseReportRequest) -> dict[str, str]:
     try:
-        return {"report_code": extract_report_code(payload.report_url)}
+        code, site = parse_report_link(payload.report_url)
+        return {"report_code": code, "site": site}
     except InvalidReportURL as exc:
         _raise_api_error(exc)
 

@@ -132,7 +132,7 @@ def test_ranking_helpers_extract_public_fight_metadata() -> None:
     rows = _ranking_rows(json.dumps({"rankings": [ranking]}))
 
     assert rows == [ranking]
-    assert _ranking_candidate(ranking) == {
+    assert _ranking_candidate(ranking, "fresh.warcraftlogs.com") == {
         "report_code": "PeerA123",
         "fight_id": 4,
         "title": None,
