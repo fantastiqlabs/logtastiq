@@ -3,6 +3,10 @@ import pytest
 from app.services.report_parser import InvalidReportURL, extract_report_code
 
 
+def test_extract_forever_report_code() -> None:
+    assert extract_report_code("https://forever.warcraftlogs.com/reports/AbC123#fight=last") == "AbC123"
+
+
 def test_extract_report_code_from_fresh_url() -> None:
     assert extract_report_code("https://fresh.warcraftlogs.com/reports/AbC123?fight=last") == "AbC123"
     assert extract_report_code("https://fresh.warcraftlogs.com/reports/AbC123/") == "AbC123"

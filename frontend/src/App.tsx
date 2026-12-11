@@ -83,7 +83,17 @@ async function getHealth(): Promise<Health> {
   return response.json()
 }
 
-async function parseReportURL(reportUrl: string): Promise<{ report_code: string }> {
+function reportSite() {
+  return new URLSearchParams(window.location.search).get('site') === 'forever' ? 'forever' : 'fresh'
+}
+
+function reportPath(code: string, site: string, path = '', options: Record<string, string> = {}) {
+  const params = new URLSearchParams(options)
+  if (site === 'forever') params.set('site', site)
+  return `/reports/${encodeURIComponent(code)}${path}${params.size ? '?' + params : ''}`
+}
+
+async function parseReportURL(reportUrl: string): Promise<{ report_code: string; site?: 'forever' }> {
   const response = await fetch('/api/reports/parse', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -95,28 +105,28 @@ async function parseReportURL(reportUrl: string): Promise<{ report_code: string 
 }
 
 async function fetchReport(code: string, refresh = false): Promise<Report> {
-  const response = await fetch(`/api/reports/${encodeURIComponent(code)}${refresh ? '?refresh=true' : ''}`, { cache: refresh ? 'no-store' : 'default' })
+  const response = await fetch('/api' + reportPath(code, reportSite(), '', refresh ? { refresh: 'true' } : {}), { cache: refresh ? 'no-store' : 'default' })
   const payload = await response.json()
   if (!response.ok) throw new Error(payload.detail ?? 'Could not load this report.')
   return payload
 }
 
 async function fetchFights(code: string): Promise<Fight[]> {
-  const response = await fetch(`/api/reports/${encodeURIComponent(code)}/fights`)
+  const response = await fetch('/api' + reportPath(code, reportSite(), `/fights`))
   const payload = await response.json()
   if (!response.ok) throw new Error(payload.detail ?? 'Could not load fight progression.')
   return payload
 }
 
 async function fetchFightAnalysis(code: string, fightId: number): Promise<FightAnalysis> {
-  const response = await fetch(`/api/reports/${encodeURIComponent(code)}/fights/${fightId}/analysis`)
+  const response = await fetch('/api' + reportPath(code, reportSite(), `/fights/${fightId}/analysis`))
   const payload = await response.json()
   if (!response.ok) throw new Error(payload.detail ?? 'Could not load fight analysis.')
   return payload
 }
 
 async function fetchBenchmarks(code: string, fightId: number, strictness: string, source: string): Promise<Benchmarks> {
-  const response = await fetch(`/api/reports/${encodeURIComponent(code)}/fights/${fightId}/benchmarks?strictness=${strictness}&source=${source}`)
+  const response = await fetch('/api' + reportPath(code, reportSite(), `/fights/${fightId}/benchmarks`, { strictness, source }))
   const payload = await response.json()
   if (!response.ok) throw new Error(payload.detail ?? 'Could not load comparable logs.')
   return payload
@@ -515,8 +525,8 @@ function HomePage() {
     setSubmitting(true)
     setError('')
     try {
-      const { report_code } = await parseReportURL(reportUrl)
-      window.location.assign(`/reports/${encodeURIComponent(report_code)}${sourceTab === 'live' ? `?refresh=${refreshSeconds}&until=${startLiveSession(refreshSeconds, sessionMinutes).endsAt}` : ''}`)
+      const { report_code, site = 'fresh' } = await parseReportURL(reportUrl)
+      window.location.assign(reportPath(report_code, site, '', sourceTab === 'live' ? { refresh: String(refreshSeconds), until: String(startLiveSession(refreshSeconds, sessionMinutes).endsAt) } : {}))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not read that report URL.')
     } finally {
@@ -541,7 +551,7 @@ function HomePage() {
         {sourceTab === 'live' && <div className="live-settings"><RefreshInterval value={refreshSeconds} onChange={setRefreshSeconds} /><SessionDuration value={sessionMinutes} onChange={setSessionMinutes} /><p>Check for new pulls until the selected time limit, then stop automatically. Checks pause in background tabs; time away still counts toward the limit.</p></div>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
-      <div className="panel-foot"><span>Paste a public Fresh report link to begin.</span><span>PRIVATE BY DESIGN</span></div></> : <>
+      <div className="panel-foot"><span>Paste a public Fresh or Forever report link to begin.</span><span>PRIVATE BY DESIGN</span></div></> : <>
       <form className="report-form" onSubmit={async (event) => { event.preventDefault(); const file = (event.currentTarget.elements.namedItem('combat-log') as HTMLInputElement).files?.[0]; if (!file) return; setLocalLoading(true); setLocalError(''); setLocalLog(null); try { setLocalLog(await uploadCombatLog(file)) } catch (err) { setLocalError(err instanceof Error ? err.message : 'Could not analyze this combat log.') } finally { setLocalLoading(false) } }}>
         <label htmlFor="combat-log">WOW ADVANCED COMBAT LOG (.TXT OR .LOG, UP TO 160 MB · LARGE FILES COMPRESSED)</label><div className="input-row"><input id="combat-log" name="combat-log" type="file" accept=".txt,.log,text/plain" required /><button type="submit" disabled={localLoading}>{localLoading ? <LoaderCircle className="spin" size={15} /> : 'ANALYZE FILE'} {!localLoading && <ArrowUpRight size={15} />}</button></div>{localError && <p className="form-error" role="alert">{localError}</p>}
       </form><div className="panel-foot"><span>Analysis runs locally on this server. The file is not sent to Warcraft Logs.</span><span>UPLOAD</span></div>
@@ -589,7 +599,7 @@ function LocalLogView({ log }: { log: LocalLog }) {
     </section>
     <ObservedRaidBuffCard rows={encounter.raid_buffs} />
     <section className="local-analysis-section"><div className="local-section-heading"><div><span className="local-section-kicker">05 / ARMOR</span><h4>Estimated armor reduction</h4></div><span>ESTIMATES</span></div>{encounter.armor_reduction.length ? <div className="armor-grid">{encounter.armor_reduction.map((item) => <article key={item.ability}><span>{item.ability}</span><strong>{item.estimated_armor_reduction.toLocaleString()} armor</strong><small>{item.uptime_seconds}s applied · {item.targets} targets</small></article>)}</div> : <p className="analysis-empty">No recognized armor-reduction debuffs were recorded.</p>}</section>
-    <details className="local-compare"><summary>Compare with a Warcraft Logs report</summary><form onSubmit={(event) => { event.preventDefault(); const match = wclUrl.match(/\/reports\/([A-Za-z0-9]+)/); if (match) window.open(`/reports/${match[1]}`, '_blank', 'noopener,noreferrer') }}><label htmlFor="local-wcl-url">PUBLIC FRESH REPORT URL</label><div className="input-row"><input id="local-wcl-url" type="url" value={wclUrl} onChange={(event) => setWclUrl(event.target.value)} placeholder="https://fresh.warcraftlogs.com/reports/…" required /><button type="submit">OPEN COMPARISON <ExternalLink size={14} /></button></div></form><small>Opens the WCL report analyzer in a second tab for side-by-side review.</small></details>
+    <details className="local-compare"><summary>Compare with a Warcraft Logs report</summary><form onSubmit={(event) => { event.preventDefault(); const url = new URL(wclUrl); const match = url.pathname.match(/^\/reports\/([A-Za-z0-9]+)\/?$/); if (match && ['fresh.warcraftlogs.com', 'forever.warcraftlogs.com'].includes(url.hostname)) window.open(reportPath(match[1], url.hostname.split('.')[0]), '_blank', 'noopener,noreferrer') }}><label htmlFor="local-wcl-url">PUBLIC FRESH OR FOREVER REPORT URL</label><div className="input-row"><input id="local-wcl-url" type="url" value={wclUrl} onChange={(event) => setWclUrl(event.target.value)} placeholder="https://fresh.warcraftlogs.com/reports/…" required /><button type="submit">OPEN COMPARISON <ExternalLink size={14} /></button></div></form><small>Opens the WCL report analyzer in a second tab for side-by-side review.</small></details>
   </section>
 }
 
@@ -669,7 +679,7 @@ function ReportPage({ code }: { code: string }) {
 
   return <main className="shell report-shell">
     <Header connected />
-    <div className="report-back"><a href="/"><ArrowLeft size={14} /> ALL REPORTS</a><a href={`https://fresh.warcraftlogs.com/reports/${encodeURIComponent(code)}`} target="_blank" rel="noreferrer">OPEN IN WARCRAFT LOGS <ExternalLink size={13} /></a></div>
+    <div className="report-back"><a href="/"><ArrowLeft size={14} /> ALL REPORTS</a><a href={`https://${reportSite()}.warcraftlogs.com/reports/${encodeURIComponent(code)}`} target="_blank" rel="noreferrer">OPEN IN WARCRAFT LOGS <ExternalLink size={13} /></a></div>
     <section className="live-settings" aria-label="Report updates">
       <RefreshInterval value={active ? session.refreshSeconds : 0} onChange={(seconds) => setSession((current) => changeLiveInterval(current, seconds, sessionMinutes))} allowOff />
       {!active && <SessionDuration value={sessionMinutes} onChange={setSessionMinutes} />}

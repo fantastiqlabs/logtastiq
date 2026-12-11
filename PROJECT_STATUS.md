@@ -8,6 +8,8 @@ Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aime
 
 ## Current state
 
+- Public Fresh and Forever report URLs select their own Warcraft Logs GraphQL endpoint. Forever links retain the site through live refresh, selected-fight analysis, and benchmarks. Existing Fresh links and cache keys still work.
+
 - Live polling now has a wall-clock deadline: 30/60/120/240 minutes (default two hours), persisted as `until` in the report URL. Background time and reloads do not extend it; changing frequency preserves the deadline. Expired sessions require explicit restart. Request-time and retry guards prevent fresh live checks after expiry, and live report/analysis/benchmark queries do not automatically refetch on focus/reconnect. Already-started requests can finish; reopening an expired URL may load the ordinary cached report once, but does not restart live polling.
 - Optional Live updates mode checks a public WCL report every 30/60/120/300 seconds while the tab is active. The report page can change/disable the interval (stored in its URL), keeps the selected pull, and retains loaded data on background errors. `GET /reports/{code}?refresh=true` bypasses the overview cache, updates the shared fights cache, and invalidates analysis for changed fights; the UI keys selected analysis by fight metadata. Benchmark cohorts remain cached and are not polled. This requires an external uploader updating the same report; it does not upload game logs. Late event corrections without changed fight metadata still follow normal analysis cache expiry.
 - The React/TypeScript frontend lives in `frontend/`; the FastAPI backend lives in `backend/`.

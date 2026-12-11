@@ -118,3 +118,28 @@ def test_missing_report_maps_to_not_found(tmp_path) -> None:
     with TestClient(app) as client:
         response = client.get("/api/reports/AbC123")
     assert response.status_code == 404
+
+
+def test_forever_api_transport_and_cache_are_site_specific(tmp_path) -> None:
+    hosts = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/oauth/token":
+            return httpx.Response(200, json={"access_token": "test-token", "expires_in": 3600})
+        assert request.url.path == "/api/v2/client"
+        hosts.append(request.url.host)
+        report = fresh_report()
+        report["title"] = request.url.host
+        return httpx.Response(200, json={"data": {"reportData": {"report": report}}})
+
+    app = create_app(make_settings(tmp_path / "sites.sqlite3"), http_transport=httpx.MockTransport(respond))
+    with TestClient(app) as client:
+        parsed = client.post("/api/reports/parse", json={
+            "report_url": "https://forever.warcraftlogs.com/reports/AbC123#fight=last",
+        })
+        assert parsed.json() == {"report_code": "AbC123", "site": "forever"}
+        assert client.get("/api/reports/AbC123").json()["title"] == "fresh.warcraftlogs.com"
+        assert client.get("/api/reports/AbC123?site=forever").json()["title"] == "forever.warcraftlogs.com"
+        assert len(client.get("/api/reports/AbC123/fights?site=forever").json()) == 3
+        assert client.get("/api/reports/AbC123?site=unknown").status_code == 422
+        assert hosts == ["fresh.warcraftlogs.com", "forever.warcraftlogs.com"]

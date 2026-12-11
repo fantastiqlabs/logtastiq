@@ -3,6 +3,7 @@ import json
 from typing import Any
 
 from app.services.report_normalizer import normalize_fight, normalize_report
+from app.services.report_parser import REPORT_HOSTS, ReportSite
 from app.services.sqlite_cache import SQLiteCache
 from app.services.wcl_client import WCLClient
 
@@ -285,7 +286,7 @@ def _average_item_level(value: Any) -> float | None:
     return sum(values) / len(values) if values else None
 
 
-def _ranking_candidate(row: dict[str, Any]) -> dict[str, Any] | None:
+def _ranking_candidate(row: dict[str, Any], host: str) -> dict[str, Any] | None:
     report = row.get("report") if isinstance(row.get("report"), dict) else {}
     code = row.get("reportCode") or report.get("code")
     fight_id = row.get("fightID", row.get("fightId", report.get("fightID", report.get("fightId"))))
@@ -307,7 +308,7 @@ def _ranking_candidate(row: dict[str, Any]) -> dict[str, Any] | None:
         "composition_similarity": None,
         "average_item_level": None,
         "item_level_difference": None,
-        "url": f"https://fresh.warcraftlogs.com/reports/{code}#fight={fight_id}",
+        "url": f"https://{host}/reports/{code}#fight={fight_id}",
     }
 
 
@@ -369,9 +370,11 @@ query LogtastiqBenchmarkReport($code: String!, $fightId: Int!) {
 
 
 class ReportService:
-    def __init__(self, client: WCLClient, cache: SQLiteCache):
+    def __init__(self, client: WCLClient, cache: SQLiteCache, site: ReportSite = "fresh"):
         self.client = client
         self.cache = cache
+        self.host = REPORT_HOSTS[site]
+        self.cache_prefix = "" if site == "fresh" else f"{site}:"
 
     @staticmethod
     def _report_from_response(data: dict[str, Any]) -> dict[str, Any]:
@@ -382,7 +385,7 @@ class ReportService:
         return report
 
     async def get_report(self, code: str, refresh: bool = False) -> dict[str, Any]:
-        cache_key = f"report:v3:{code}"
+        cache_key = f"{self.cache_prefix}report:v3:{code}"
         cached = self.cache.get(cache_key)
         if cached is not None and not refresh:
             return cached
@@ -392,13 +395,13 @@ class ReportService:
             previous_fights = {fight["fight_id"]: fight for fight in (cached or {}).get("fights", [])}
             for fight in normalized["fights"]:
                 if previous_fights.get(fight["fight_id"]) != fight:
-                    self.cache.delete(f"analysis:v7:{code}:{fight['fight_id']}")
+                    self.cache.delete(f"{self.cache_prefix}analysis:v7:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
-        self.cache.set(f"fights:v3:{code}", normalized["fights"])
+        self.cache.set(f"{self.cache_prefix}fights:v3:{code}", normalized["fights"])
         return normalized
 
     async def get_fights(self, code: str) -> list[dict[str, Any]]:
-        cache_key = f"fights:v3:{code}"
+        cache_key = f"{self.cache_prefix}fights:v3:{code}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached
@@ -413,7 +416,7 @@ class ReportService:
         fight = next((item for item in report["fights"] if item["fight_id"] == fight_id), None)
         if fight is None:
             raise ReportNotFoundError("Fight was not found in this report.")
-        cache_key = f"analysis:v7:{code}:{fight_id}"
+        cache_key = f"{self.cache_prefix}analysis:v7:{code}:{fight_id}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached
@@ -592,7 +595,7 @@ class ReportService:
                 cohort_source,
             )
 
-        cache_key = f"benchmarks:v4:{code}:{fight_id}:{strictness}:{cohort_source}"
+        cache_key = f"{self.cache_prefix}benchmarks:v4:{code}:{fight_id}:{strictness}:{cohort_source}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached
@@ -619,7 +622,7 @@ class ReportService:
                     "average_item_level": attempt.get("average_item_level"),
                     "fight_percentage": attempt.get("fight_percentage"),
                     "item_level_difference": None,
-                    "url": f"https://fresh.warcraftlogs.com/reports/{code}#fight={attempt['fight_id']}",
+                    "url": f"https://{self.host}/reports/{code}#fight={attempt['fight_id']}",
                 })
             encounter_name = fight["name"]
             source_label = "Same-report progression attempts"
@@ -653,7 +656,7 @@ class ReportService:
                 character = character_data.get(f"player{index}")
                 ranking_rows = _ranking_rows(character.get("encounterRankings") if isinstance(character, dict) else None)
                 for row in ranking_rows:
-                    candidate = _ranking_candidate(row)
+                    candidate = _ranking_candidate(row, self.host)
                     if candidate is None:
                         continue
                     key = (candidate["report_code"], candidate["fight_id"])
@@ -678,7 +681,7 @@ class ReportService:
                 if len(candidate_rows) >= 25:
                     break
                 continue
-            candidate = _ranking_candidate(row)
+            candidate = _ranking_candidate(row, self.host)
             if candidate is None:
                 continue
             key = (candidate["report_code"], candidate["fight_id"])
