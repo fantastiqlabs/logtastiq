@@ -1,0 +1,28 @@
+.review { --line:var(--theme-border,#49515e); --accent:var(--theme-accent-cool,#85cfc4); margin:18px 0; padding:18px; border:1px solid var(--line); border-radius:8px; font-size:.82rem; line-height:1.5; min-width:0; }
+.review h3,.review h4,.review p { margin:0 0 10px; }
+.review h3 { font-size:1.1rem; }
+.review h4 { margin-top:16px; font-size:.9rem; }
+.review p { font-size:.76rem; }
+.review-controls,.review-stats { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:12px 0; }
+.review-controls select,.review button,.replay button { max-width:100%; font:inherit; color:inherit; background:transparent; border:1px solid currentColor; padding:6px 10px; border-radius:5px; cursor:pointer; }
+.review-controls option { color:#161b21; background:white; }
+.review-stats div { flex:1 1 115px; border-left:3px solid var(--accent); padding:4px 12px; }
+.review-stats div:last-child { flex-grow:3; }
+.review-stats strong { display:block; font-size:1.05rem; }
+.review-scroll { overflow:auto; max-height:355px; }
+.review table { width:100%; text-align:left; font-size:.8rem; }
+.review :is(td,th),.attempt-row { padding:8px; border-bottom:1px solid var(--line); }
+.attempt-row { display:grid; grid-template-columns:1fr 1.2fr 2fr auto; gap:8px; align-items:start; }
+.replay summary { cursor:pointer; text-decoration:underline; white-space:nowrap; }
+.replay[open] { grid-column:1/-1; }
+.replay ol { padding:4px; margin:6px 0; list-style:none; min-width:270px; }
+.replay li { display:grid; grid-template-columns:75px 80px 1fr; padding:5px; gap:5px; }
+.replay .damage { color:#ef8996; }
+.replay .heal { color:#64caaa; }
+body[data-theme=light] .replay .damage { color:#a22231; }
+body[data-theme=light] .replay .heal { color:#116650; }
+@media(max-width:640px){.review { padding:10px; }.attempt-row { grid-template-columns:1fr 1fr; }}
+.review-switch { display:flex; flex-wrap:wrap; gap:6px; margin:16px 0; }
+.review-switch button { padding:8px 12px; border:1px solid var(--theme-border,#49515e); border-radius:5px; background:transparent; color:inherit; font:inherit; font-size:.8rem; cursor:pointer; }
+.review-switch button[aria-pressed=true] { background:var(--theme-accent-cool,#85cfc4); color:#101827; }
+.raid-deaths .review-controls select,.raid-deaths .death-controls select { width:auto; max-width:100%; }

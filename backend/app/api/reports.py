@@ -128,3 +128,14 @@ async def raid_deaths(
         return await service.get_raid_deaths(report_code)
     except Exception as exc:
         _raise_api_error(exc)
+
+
+@router.get("/{report_code}/deaths/{target}/{timestamp}")
+async def death_replay(
+    target: int, timestamp: int, report_code: str = REPORT_CODE_PATH,
+    service: ReportService = Depends(get_report_service),
+) -> list[dict[str, Any]]:
+    try:
+        return await service.death_replay(report_code, target, timestamp)
+    except Exception as exc:
+        _raise_api_error(exc)

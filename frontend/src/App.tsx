@@ -1,3 +1,6 @@
+import { HallOfShame } from './HallOfShame'
+import { Survival, DeathReplay } from './Survival'
+import { orderDeaths, type DeathOrder, type RaidDeath, type Pull, type ReplayHit } from './survival'
 import { version } from '../package.json'
 import { createContext, FormEvent, ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -75,7 +78,7 @@ type LocalBuff = { ability: string; covered_players: number; roster_size: number
 type LocalDamageSource = { source: string; ability: string; damage_type: string; amount: number; hits: number }
 type LocalBossCast = { timestamp_seconds: number; source: string; ability: string; status: 'completed' | 'interrupted' | 'unknown'; priority: 'critical' | 'high' | 'review'; reason: string | null; interrupted_by?: string; cast_ms: number }
 type LocalEncounter = { id: string; name: string; kill: boolean | null; duration_seconds: number; roster: Array<{ id: string; name: string }>; debuffs: LocalDebuff[]; long_buffs: LocalBuff[]; raid_buffs: Array<{ family: string; ability: string; target: string; provider: string; uptime_seconds: number; uptime_percent: number }>; deaths: Array<{ timestamp_seconds: number; player: string; last_hit: LocalDamageSource | null }>; damage_sources: Array<{ player: string; sources: LocalDamageSource[] }>; boss_casts: LocalBossCast[]; armor_reduction: Array<{ ability: string; estimated_armor_reduction: number; uptime_seconds: number; targets: number }> }
-type LocalLog = { raid_deaths: Array<LocalEncounter["deaths"][number] & { player_id: string; pull: number | null }>; file_name: string; encounter_count: number; line_count: number; encounters: LocalEncounter[] }
+type LocalLog = { raid_deaths: Array<LocalEncounter["deaths"][number] & { player_id: string; elapsed_ms: number; pull: number | null; replay: ReplayHit[] }>; file_name: string; encounter_count: number; line_count: number; encounters: LocalEncounter[] }
 type PlayerStats = Actor & { specName: string | null; durationSeconds: number; casts: SpellUse[]; damage: number | null; dps: number | null; healing: number | null; hps: number | null; damageTaken: number | null; damageTakenSources: LocalDamageSource[]; friendlyDamage: number | null; friendlyDamageReliable: boolean; friendlyDamageAbilities: Array<{ name: string; amount: number; hits: number }>; deaths: Array<Record<string, unknown>>; interrupts: Array<Record<string, unknown>>; interruptsAvailable: boolean; consumables: string[]; gear: Array<Record<string, unknown>>; averageItemLevel: number | null; enchantCount: number | null; gemCount: number | null; auras: string[]; preparationAuras: PreparationAura[]; uptimes: AbilityUptime[]; uptimeAverage: number | null; recentPercentile: number | null; bestPercentile: number | null }
 
 async function getHealth(): Promise<Health> {
@@ -579,9 +582,11 @@ function LocalLogView({ log }: { log: LocalLog }) {
   const formatFightTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
   return <section className="local-log-panel"><div className="card-heading"><div><h3>Combat log overview</h3><p>{log.file_name} · {log.encounter_count} boss encounters</p></div><span>{log.line_count.toLocaleString()} LINES</span></div>
     <details className="raid-deaths">
-      <summary>Deaths by ability · Entire log</summary>
-      <DeathFilter local rows={log.raid_deaths.map(death => ({
-        id: death.player_id, player: death.player, time: death.timestamp_seconds * 1000,
+      <summary>Deaths by ability · Entire log · Survival &amp; wipes</summary>
+      <DeathFilter local pulls={log.encounters.map((fight, index) => ({
+        id: index + 1, boss: fight.name, kill: fight.kill, roster: fight.roster,
+      }))} rows={log.raid_deaths.map(death => ({
+        id: death.player_id, elapsed: death.elapsed_ms, pull: death.pull, replay: death.replay, player: death.player, time: death.timestamp_seconds * 1000,
         ability: death.last_hit?.ability ?? 'Unknown ability',
         fight: death.pull ? `#${death.pull} · ${log.encounters[death.pull - 1].name}` : 'Outside fights',
       }))} />
@@ -620,7 +625,6 @@ function LocalDebuffBucket({ title, rows, duration }: { title: string; rows: Loc
   return <article className="local-debuff-bucket"><header><strong>{title}</strong><span>{rows.length} effects</span></header>{rows.length ? <div className="player-debuff-groups">{[...groups.entries()].map(([provider, effects]) => <div className="player-debuff-group" key={provider}><h5>{provider}</h5>{[...effects].sort((a, b) => b.uptime_percent - a.uptime_percent || a.ability.localeCompare(b.ability)).map((row, index) => <div className="local-debuff-row" key={`${row.spell_id}-${row.target}-${index}`}><div><strong>{row.ability}</strong><small>{row.target} · {row.applications} applications</small></div><span className="uptime-meter"><i style={{ width: `${Math.min(100, row.uptime_percent)}%` }} /></span><b>{row.uptime_percent.toFixed(1)}%</b><small>{row.uptime_seconds.toFixed(1)}s / {duration.toFixed(0)}s</small></div>)}</div>)}</div> : <p className="analysis-empty">No effects in this category were recorded.</p>}</article>
 }
 
-type RaidDeath = { id: string | number; player: string; ability: string; fight: string; time: number }
 type RaidEvents = { players: Actor[]; events: Record<string, unknown>[]; abilities: FightAnalysis['abilities'] }
 
 function ReportDeaths({ report, updated }: { report: Report; updated: number }) {
@@ -638,6 +642,11 @@ function ReportDeaths({ report, updated }: { report: Report; updated: number }) 
       return response.json()
     },
   })
+  const names = new Map(query.data?.players.map(p => [p.id, p.name]))
+  const pulls = report.fights.filter(f => f.encounter_id > 0).map(f => ({
+    id: f.fight_id, boss: f.name, kill: f.kill,
+    roster: f.friendly_players.filter(id => names.has(id)).map(id => ({ id, name: names.get(id)! })),
+  }))
   const rows = useMemo(() => {
     const data = query.data
     if (!data) return []
@@ -649,6 +658,7 @@ function ReportDeaths({ report, updated }: { report: Report; updated: number }) 
       const fight = report.fights.find(f => time >= f.start_time_ms && time <= f.end_time_ms)
       if (fight?.friendly_players.length && !fight.friendly_players.includes(id)) return []
       return [{
+        elapsed: time, pull: fight?.fight_id, replayUrl: '/api' + reportPath(report.code, reportSite(), `/deaths/${id}/${time}`),
         id, player: players.get(id)!, time: time - (fight?.start_time_ms ?? 0),
         fight: fight ? `#${fight.fight_id} · ${fight.name}` : 'Outside fights',
         ability: deathKillingAbilityName(event, data.abilities) ?? 'Unknown ability',
@@ -656,38 +666,55 @@ function ReportDeaths({ report, updated }: { report: Report; updated: number }) 
     })
   }, [query.data, report.fights])
   return <details className="raid-deaths" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Deaths by ability · Entire report</summary>
+    <summary>Deaths by ability · Entire report · Survival &amp; wipes</summary>
     {query.isError ? <p role="alert">Could not load the complete death list. <button onClick={() => query.refetch()}>Retry</button></p>
-      : query.data ? <DeathFilter rows={rows} /> : <p role="status">Loading deaths…</p>}
+      : query.data ? <DeathFilter pulls={pulls} rows={rows} /> : <p role="status">Loading deaths…</p>}
   </details>
 }
 
-function DeathFilter({ rows, local = false }: { rows: RaidDeath[]; local?: boolean }) {
+function DeathFilter({ rows, pulls, local = false }: { pulls: Pull[]; rows: RaidDeath[]; local?: boolean }) {
   const [selected, setSelected] = useState('')
+  const [order, setOrder] = useState<DeathOrder>('first')
+  const [view, setView] = useState<'deaths' | 'survival' | 'hall'>('deaths')
   const counts = new Map<string, number>()
   for (const row of rows) counts.set(row.ability, (counts.get(row.ability) ?? 0) + 1)
   const ability = counts.has(selected) ? selected : ''
-  const matches = ability ? rows.filter(row => row.ability === ability) : rows
+  const matches = orderDeaths(ability ? rows.filter(row => row.ability === ability) : rows, order)
   const players = new Set(matches.map(row => row.id)).size
-  if (!rows.length) return <p>No player deaths recorded.</p>
   return <>
+    <div className="review-switch">
+      <button aria-pressed={view === 'deaths'} onClick={() => setView('deaths')}>Deaths by ability</button>
+      <button aria-pressed={view === 'survival'} onClick={() => setView('survival')}>Survival &amp; wipes</button>
+      <button aria-pressed={view === 'hall'} onClick={() => setView('hall')}>Hall of Shame</button>
+    </div>
+    {view === 'hall' ? <HallOfShame rows={rows} pulls={pulls} local={local} />
+      : view === 'survival' ? <Survival rows={rows} pulls={pulls} local={local} /> : <>
+    {!rows.length ? <p>No player deaths recorded.</p> : <>
     <div className="death-controls">
       <label>{local ? 'Last logged hit' : 'Killing ability'}
         <select value={ability} onChange={event => setSelected(event.target.value)}>
           <option value="">All abilities ({rows.length})</option>
-          {[...counts].sort((a, b) => b[1] - a[1]).map(([name, count]) =>
+          {[...counts].sort((a, b) => order === 'az' ? a[0].localeCompare(b[0]) : order === 'za' ? b[0].localeCompare(a[0]) : b[1] - a[1]).map(([name, count]) =>
             <option key={name} value={name}>{name} ({count})</option>)}
+        </select>
+      </label>
+      <label>Sort deaths
+        <select value={order} onChange={e => setOrder(e.target.value as DeathOrder)}>
+          <option value="first">Time · earliest first</option><option value="last">Time · latest first</option>
+          <option value="az">Ability · A–Z</option><option value="za">Ability · Z–A</option>
         </select>
       </label>
       <strong aria-live="polite">{matches.length} {matches.length === 1 ? 'death' : 'deaths'} · {players} unique {players === 1 ? 'player' : 'players'}</strong>
     </div>
-    <p className="data-note">{local && 'Last hits within 2.5 seconds are estimates. '}Times start at pull, or at log start outside fights.</p>
+    <p className="data-note">{local && 'Last hits within 2.5 seconds are estimates. '}Time is relative to pull start, or log start outside fights. Sorting follows the full log timeline.</p>
     <div className="analysis-table-wrap"><table>
-      <thead><tr><th>Player</th><th>Ability</th><th>Fight</th><th>Time</th></tr></thead>
+      <thead><tr><th>Player</th><th>Ability</th><th>Fight</th><th>Time</th><th>Last 10s</th></tr></thead>
       <tbody>{matches.map((row, index) => <tr key={index}>
         <td>{row.player}</td><td>{row.ability}</td><td>{row.fight}</td><td>{formatDuration(row.time)}</td>
+        <td><DeathReplay key={row.replayUrl ?? row.time} death={row} /></td>
       </tr>)}</tbody>
-    </table></div>
+    </table></div></>}
+    </>}
   </>
 }
 

@@ -10,6 +10,12 @@ Logtastiq is a self-hosted Warcraft Logs Fresh and Forever report reader. It loa
 
 Open **Deaths by ability** above Boss progression to filter the entire report by killing ability. The count separates deaths from unique players, so a player dying twice counts once toward the player total. Choose **All abilities** to reset. Uploaded logs include deaths between encounters and use the last recorded hit within 2.5 seconds as an estimate.
 
+Choose **Sort deaths** for ability A–Z, Z–A or chronological order across the raid. **Replay 10s** shows damage and healing before a death. Select **Survival & wipes** to compare boss pulls or **Hall of Shame** for optional guild rankings. The collapse filter hides deaths after three distinct players die within ten seconds on a recorded wipe. This estimate cannot identify a wipe call.
+
+![Survival and death replay](docs/assets/survival.png)
+
+![Optional guild rankings](docs/assets/hall.png)
+
 ![Example of three Fire Nova deaths across two pulls](docs/assets/raid-deaths.png)
 
 ## Deploy on Unraid
