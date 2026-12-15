@@ -860,6 +860,7 @@ function ReportPage({ code }: { code: string }) {
           <ClassReview key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
             pulls={report.data.fights.filter(f => f.encounter_id === analysis.data?.fight.encounter_id).map(f => ({
               id: f.fight_id, boss: f.name, duration: f.duration_ms,
+              site: reportSite(), encounter: f.encounter_id, difficulty: f.difficulty,
               url: '/api' + reportPath(code, reportSite(), `/fights/${f.fight_id}/class-review`, { end: String(f.end_time_ms) }),
             }))} />
           <TimelineCard deaths={deathEvents} interrupts={interruptEvents} analysis={analysis.data} />

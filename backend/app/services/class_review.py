@@ -23,6 +23,7 @@ UPLOAD_KINDS = {
 def review_query(streams: list[str], metadata: bool) -> str:
     fields = []
     if metadata:
+        fields.append("fights(fightIDs: [$fight]) { size }")
         fields.append("masterData { actors { id name type subType } abilities { gameID name } }")
         fields.append("info: events(dataType: CombatantInfo, fightIDs: [$fight], limit: 500, useActorIDs: true) { data }")
     for key in streams:
@@ -74,7 +75,7 @@ def normalize_review(fight: dict[str, Any], raw: dict[str, Any], pages: dict[str
                 target_id += f".{event['targetInstance']}"
             events.append([at, kind, str(source or ""), target_id,
                            actors.get(target, {}).get("name") or "Unknown", name])
-    return {"players": players, "events": sorted(events, key=lambda row: row[0]), "incomplete": incomplete}
+    return {"size": ((raw.get("fights") or [{}])[0]).get("size"), "players": players, "events": sorted(events, key=lambda row: row[0]), "incomplete": incomplete}
 
 
 def upload_event(fight: dict[str, Any], fields: list[str], timestamp: int) -> None:

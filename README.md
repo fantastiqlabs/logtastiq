@@ -8,6 +8,14 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Inspect your rotation
+
+Choose **Class review → Rotation Inspector**, select a player and expand the cast timeline. Enter an ability cooldown in seconds to try a single-charge scenario. Select **Other ability** to check a spell with no recorded casts. Adjust the time window to allow for planned holds.
+
+**Compare ranked kills** shows openers and median casts per minute from up to three public kills. Compare assignments, fight length and specialization before changing your rotation. Ranked comparisons use the report’s game version, encounter, difficulty, class and size. Supported Forever uploads use 20-player Hyjal references.
+
+![Example cast timeline and cooldown scenario](docs/assets/rotation.png)
+
 ## Review class assignments
 
 Select a fight and expand **Class review**. Compare casts per minute across attempts, then choose **Assignments**, an effect, a provider and a target. Set the time window to the relevant phase. Expand a player row to inspect events. **Buff Police** shows aura evidence per recipient. Missing events, dispels and immunity can leave gaps. Uploads infer Warlocks from spells and leave other classes unknown.

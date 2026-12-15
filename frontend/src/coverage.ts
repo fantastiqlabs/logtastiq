@@ -1,7 +1,7 @@
 export type EventRow = [time: number, kind: string, source: string, target: string, name: string, spell: string]
 export type Player = { id: string; name: string; className?: string }
-export type Review = { players: Player[]; events: EventRow[]; incomplete: string[] }
-export type Pull = { id: number; boss: string; duration: number; url?: string; data?: Review }
+export type Review = { size?: number; players: Player[]; events: EventRow[]; incomplete: string[] }
+export type Pull = { site?: string; encounter?: number; difficulty?: number | null; id: number; boss: string; duration: number; url?: string; data?: Review }
 export type Sample = Pull & { data: Review }
 export const unique = (names: string[]) => [...new Set(names)].sort()
 export const time = (ms: number) => (ms / 1000).toFixed(1) + 's'

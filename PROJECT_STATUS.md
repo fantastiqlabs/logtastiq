@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Rotation Inspector in v0.7.0
+
+Ranked comparisons sample up to three different public reports from the first five eligible sources. Incomplete or ambiguous matches are skipped. Specialization and duration are displayed, not matched. The cooldown model uses a user-entered interval, with no resets or charges. See issues #66 through #70 for proposed follow-ups.
+
 ## Class review in v0.6.0
 
 Forever and Fresh use on-demand fight event streams. Uploaded logs use GUIDs and signature spells. Assignment windows are temporary and coverage estimates assume an observed aura lasts until removal or window end. Only observed evidence can establish a target switch.
