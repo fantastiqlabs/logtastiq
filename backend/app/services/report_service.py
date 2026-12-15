@@ -8,6 +8,18 @@ from app.services.sqlite_cache import SQLiteCache
 from app.services.wcl_client import WCLClient
 
 
+REPLAY_QUERY = """
+query DeathReplay($code: String!, $start: Float!, $end: Float!, $target: Int!) {
+  reportData {
+    report(code: $code) {
+      masterData { actors { id name } abilities { gameID name } }
+      window: events(startTime: $start, endTime: $end, targetID: $target,
+        limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
+    }
+  }
+}
+"""
+
 REPORT_DEATHS_QUERY = """
 query ReportDeaths($code: String!, $start: Float!, $end: Float!, $metadata: Boolean!) {
   reportData {
@@ -448,6 +460,49 @@ class ReportService:
                 break
             start = cursor
         raise ValueError("Incomplete death stream")
+
+    async def death_replay(self, code: str, target: int, timestamp: int) -> list[dict[str, Any]]:
+        deaths = await self.get_raid_deaths(code)
+        if not any(player["id"] == target for player in deaths["players"]):
+            raise ReportNotFoundError("Player unavailable.")
+        times = [e["timestamp"] for e in deaths["events"]
+                 if e.get("targetID") == target and isinstance(e.get("timestamp"), (int, float))]
+        if timestamp not in times:
+            raise ReportNotFoundError("Death unavailable.")
+        key = f"{self.cache_prefix}replay:v1:{code}:{target}:{timestamp}"
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        report = await self.get_report(code)
+        pull_start = next((f["start_time_ms"] for f in report["fights"]
+                           if f["start_time_ms"] <= timestamp <= f["end_time_ms"]), 0)
+        previous = max((time for time in times if time < timestamp), default=-1)
+        start = max(pull_start, timestamp - 10_000, previous + 1)
+        raw = self._report_from_response(await self.client.query(REPLAY_QUERY, {
+            "code": code, "target": target, "start": start, "end": timestamp + 1,
+        }))
+        page = raw.get("window") or {}
+        if not isinstance(page.get("data"), list) or page.get("nextPageTimestamp") is not None:
+            raise ValueError("Incomplete death replay")
+        metadata = raw.get("masterData") or {}
+        sources = {a["id"]: a.get("name") for a in metadata.get("actors") or []}
+        abilities = {a["gameID"]: a.get("name") for a in metadata.get("abilities") or []}
+        rows = []
+        for event in page["data"]:
+            at = event.get("timestamp")
+            kind = event.get("type")
+            if event.get("targetID") != target or not isinstance(at, (int, float)) or not start <= at <= timestamp:
+                continue
+            if kind == "death":
+                break
+            if kind not in {"damage", "heal"}:
+                continue
+            spell = event.get("abilityGameID")
+            rows.append({"offset": at - timestamp, "kind": kind, "amount": event.get("amount"),
+                         "source": sources.get(event.get("sourceID")) or "Unknown source",
+                         "ability": abilities.get(spell) or (f"Ability {spell}" if spell else "Unknown ability")})
+        self.cache.set(key, rows)
+        return rows
 
     async def get_fights(self, code: str) -> list[dict[str, Any]]:
         cache_key = f"{self.cache_prefix}fights:v3:{code}"

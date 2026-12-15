@@ -55,3 +55,34 @@ def test_upload_includes_deaths_between_pulls_without_reusing_hits() -> None:
     assert first["pull"] is None and first["last_hit"]["ability"] == "Fire"
     assert second["pull"] == 1 and second["last_hit"] is None
     assert first["player_id"] == second["player_id"] == "Player-7"
+
+
+def test_replay_is_limited_to_recorded_player_and_life() -> None:
+    cache = Mock()
+    cache.get.return_value = None
+    client = AsyncMock()
+    service = ReportService(client, cache)
+    service.get_report = AsyncMock(return_value={"fights": []})
+    service.get_raid_deaths = AsyncMock(return_value={
+        "players": [{"id": 7}], "events": [{"timestamp": t, "targetID": 7} for t in [9000, 15000]],
+    })
+    client.query.return_value = {"reportData": {"report": {
+        "window": {"data": [
+            {"type": "damage", "targetID": 7, "timestamp": 8999},
+            {"type": "heal", "targetID": 8, "timestamp": 11000},
+            {"type": "heal", "targetID": 7, "timestamp": 12000, "amount": 123},
+        ]},
+    }}}
+    rows = asyncio.run(service.death_replay("abc", 7, 15000))
+    assert [(r["kind"], r["offset"], r["amount"]) for r in rows] == [("heal", -3000, 123)]
+    assert client.query.call_args.args[1]["start"] == 9001
+
+
+def test_uploaded_replay_excludes_old_hits_and_tracks_heals() -> None:
+    actors = 'Creature-1,"Boss",0,0,Player-7,"Mage",0,0'
+    events = [(0, 'ENCOUNTER_START,1,"Boss",4,25'), (1, f'SPELL_DAMAGE,{actors},12,"Fire",4,900'),
+              (8, f'SPELL_HEAL,{actors},13,"Heal",2,200'), (12, f'SPELL_DAMAGE,{actors},12,"Fire",4,500'),
+              (13, f'UNIT_DIED,{actors}')]
+    report = analyze_combat_log("\n".join(
+        f"9/24/2026 20:00:{i:02d}.0000  {line}" for i, line in events).encode())
+    assert [hit["amount"] for hit in report["raid_deaths"][0]["replay"]] == [200, 500]

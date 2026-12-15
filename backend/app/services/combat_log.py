@@ -2,7 +2,7 @@ import csv
 import gzip
 import io
 import re
-from collections import defaultdict
+from collections import defaultdict, deque
 from typing import Any
 
 
@@ -92,6 +92,14 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
     pending_casts: dict[tuple[str, int], int] = {}
     log_start = None
     raid_deaths = []
+    recent: dict[str, deque] = defaultdict(deque)
+
+    def remember(kind: str, ability: str, amount: int) -> None:
+        history = recent[target_guid]
+        while history and timestamp - history[0][0] > 10_000:
+            history.popleft()
+        history.append((timestamp, kind, ability, source_name or "Environment", amount))
+
     last_timestamp = 0
     line_count = 0
 
@@ -136,6 +144,7 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 aura_applications.clear()
                 damage_sources.clear()
                 last_damage_by_target.clear()
+                recent.clear()
                 pending_casts.clear()
                 raid_buff_totals.clear()
                 active_raid_buffs.clear()
@@ -147,6 +156,7 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
             aura_applications.clear()
             damage_sources.clear()
             last_damage_by_target.clear()
+            recent.clear()
             pending_casts.clear()
             raid_buff_totals.clear()
             active_raid_buffs.clear()
@@ -167,6 +177,7 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
             aura_applications.clear()
             damage_sources.clear()
             last_damage_by_target.clear()
+            recent.clear()
             pending_casts.clear()
             raid_buff_totals.clear()
             active_raid_buffs.clear()
@@ -179,7 +190,12 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 "player": target_name,
                 "last_hit": {key: value for key, value in final_hit.items() if key != "timestamp"} if final_hit else None,
             }
-            raid_deaths.append({**death, "player_id": target_guid, "pull": len(encounters) if current else None})
+            replay = [
+                {"offset": at - timestamp, "kind": kind, "ability": ability, "source": source, "amount": amount}
+                for at, kind, ability, source, amount in recent.pop(target_guid, ())
+                if 0 <= timestamp - at <= 10_000
+            ]
+            raid_deaths.append({**death, "elapsed_ms": timestamp - log_start, "replay": replay, "player_id": target_guid, "pull": len(encounters) if current else None})
             if current:
                 current["deaths"].append(death)
         elif current is not None and event == "SPELL_CAST_START" and source_guid.startswith(("Creature-", "Vehicle-")) and len(fields) > 10:
@@ -280,10 +296,18 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 if previous:
                     aura_totals[key] += max(0, timestamp - previous[0])
 
+        if event in {"SPELL_HEAL", "SPELL_PERIODIC_HEAL"} and target_guid.startswith("Player-"):
+            try:
+                # Advanced combat logs prepend the unit state to the amount fields.
+                amount = int(fields[31 if len(fields) >= 32 else 12])
+                remember("heal", fields[10], amount)
+            except (IndexError, ValueError):
+                pass
         if event in {"SWING_DAMAGE", "SPELL_DAMAGE", "SPELL_PERIODIC_DAMAGE", "RANGE_DAMAGE", "DAMAGE_SHIELD", "DAMAGE_SPLIT", "ENVIRONMENTAL_DAMAGE"} and target_guid.startswith("Player-"):
             hit = _damage_event(event, fields)
             if hit:
                 ability, damage_type, amount = hit
+                remember("damage", ability, amount)
                 source = source_name if source_name and source_name != "nil" else "Environment"
                 key = (target_guid, target_name, source, ability, damage_type)
                 if current:

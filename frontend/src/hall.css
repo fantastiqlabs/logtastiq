@@ -1,0 +1,30 @@
+.hall header, .hall-options {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.hall header h3 { margin: 0; }
+.hall header svg { color: var(--theme-accent, currentColor); }
+.hall header small, .hall td small {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--theme-accent, currentColor) 14%, transparent);
+}
+.hall .review-controls label {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 160px;
+  gap: 4px;
+}
+.hall-options label { cursor: pointer; }
+.hall-options input { vertical-align: middle; accent-color: var(--theme-accent, auto); }
+.hall [role=status] { font-weight: bold; margin: 18px 0 4px; }
+.hall .review-scroll { max-height: 440px; margin-bottom: 12px; }
+.hall th { white-space: nowrap; }
+.hall td { font-variant-numeric: tabular-nums; }
+.hall td small { margin-top: 4px; white-space: nowrap; }
+.hall td ul { padding-left: 18px; min-width: 220px; font-size: .75rem; }
+.hall meter { display: block; margin-top: 4px; width: 70px; }

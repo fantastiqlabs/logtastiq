@@ -8,6 +8,8 @@ Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aime
 
 ## Current state
 
+- v0.3.0 adds chronological and alphabetical raid death sorting, boss survival and wipe summaries, an optional Hall of Shame and ten-second damage and healing replays. Public report replays require a recorded death and load on demand. Uploaded log rosters are inferred.
+
 - Raid-wide deaths (v0.2.0, #51) load on demand via `GET /reports/{code}/deaths`. Live refresh clears the site-specific cache. Incomplete streams fail visibly after 20 pages or an invalid cursor. Uploaded logs retain player GUIDs and deaths outside boss encounters.
 
 - Public Fresh and Forever report URLs select their own Warcraft Logs GraphQL endpoint. Forever links retain the site through live refresh, selected-fight analysis, and benchmarks. Existing Fresh links and cache keys still work. Forever uses a separate OAuth client configured through `WCL_FOREVER_CLIENT_ID` and `WCL_FOREVER_CLIENT_SECRET`.
