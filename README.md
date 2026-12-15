@@ -18,6 +18,10 @@ Choose **Sort deaths** for ability A–Z, Z–A or chronological order across th
 
 ![Example of three Fire Nova deaths across two pulls](docs/assets/raid-deaths.png)
 
+Open **Mechanics review** on a selected pull to inspect tracked ground effects, all incoming damage, or enemy casts and interrupt outcomes. The watchlist is encounter-specific. A completed cast may have been intentional or impossible to interrupt.
+
+![Mechanics review](docs/assets/mechanics.png)
+
 ## Deploy on Unraid
 
 Unraid can run the prebuilt app images from GitHub Container Registry (GHCR); it does not need WSL or a local build toolchain. The repository workflow builds and publishes separate `linux/amd64` backend and frontend images to:

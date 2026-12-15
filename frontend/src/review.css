@@ -26,3 +26,7 @@ body[data-theme=light] .replay .heal { color:#116650; }
 .review-switch button { padding:8px 12px; border:1px solid var(--theme-border,#49515e); border-radius:5px; background:transparent; color:inherit; font:inherit; font-size:.8rem; cursor:pointer; }
 .review-switch button[aria-pressed=true] { background:var(--theme-accent-cool,#85cfc4); color:#101827; }
 .raid-deaths .review-controls select,.raid-deaths .death-controls select { width:auto; max-width:100%; }
+.analysis-section > .review { margin:16px 20px; }
+.review > summary { cursor:pointer; font-size:1rem; font-weight:600; }
+.review meter { width:75px; vertical-align:middle; }
+.review :is(th,td) { text-align:left; }

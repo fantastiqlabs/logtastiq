@@ -212,10 +212,9 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
             started = pending_casts.pop((source_guid, spell_id), None)
             cast_ms = max(0, timestamp - started) if started else 0
             priority, reason = _cast_priority(current["name"], source_name, ability)
-            if priority or cast_ms >= 1500:
-                current["boss_casts"].append({"timestamp_seconds": round((timestamp - current["start"]) / 1000, 1), "source": source_name,
-                                               "ability": ability, "status": "completed", "priority": priority or "review",
-                                               "reason": reason, "cast_ms": cast_ms})
+            current["boss_casts"].append({"timestamp_seconds": round((timestamp - current["start"]) / 1000, 1), "source": source_name,
+                                           "ability": ability, "status": "completed", "priority": priority or "review",
+                                           "reason": reason, "cast_ms": cast_ms})
         elif current is not None and event == "SPELL_INTERRUPT" and target_guid.startswith(("Creature-", "Vehicle-")) and len(fields) > 13:
             try:
                 pending_casts.pop((target_guid, int(fields[12])), None)
@@ -387,10 +386,10 @@ def _finish_casts(pending: dict[tuple[str, int], int], fight: dict[str, Any], en
 
 def _damage_source_rows(totals: dict[tuple[str, str, str, str, str], list[int]]) -> list[dict[str, Any]]:
     by_player: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    for (_, player, source, ability, damage_type), (amount, hits) in totals.items():
-        by_player[(player, "")].append({"source": source, "ability": ability, "damage_type": damage_type, "amount": amount, "hits": hits})
-    return [{"player": player, "sources": sorted(sources, key=lambda item: (-item["amount"], item["ability"]))[:8]}
-            for (player, _), sources in sorted(by_player.items())]
+    for (guid, player, source, ability, damage_type), (amount, hits) in totals.items():
+        by_player[(player, guid)].append({"source": source, "ability": ability, "damage_type": damage_type, "amount": amount, "hits": hits})
+    return [{"player": player, "player_id": guid, "sources": sorted(sources, key=lambda item: (-item["amount"], item["ability"]))}
+            for (player, guid), sources in sorted(by_player.items())]
 
 
 def _debuff_rows(totals: dict, start: int, end: int, boss_name: str, pending: dict | None = None, observed_stacks: dict | None = None, applications: dict | None = None) -> list[dict[str, Any]]:

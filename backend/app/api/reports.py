@@ -139,3 +139,14 @@ async def death_replay(
         return await service.death_replay(report_code, target, timestamp)
     except Exception as exc:
         _raise_api_error(exc)
+
+
+@router.get("/{report_code}/fights/{fight_id}/incoming")
+async def incoming_damage(
+    fight_id: int, report_code: str = REPORT_CODE_PATH,
+    service: ReportService = Depends(get_report_service),
+) -> list[dict[str, Any]]:
+    try:
+        return await service.incoming_damage(report_code, fight_id)
+    except Exception as exc:
+        _raise_api_error(exc)
