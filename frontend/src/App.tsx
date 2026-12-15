@@ -74,7 +74,7 @@ type LocalBuff = { ability: string; covered_players: number; roster_size: number
 type LocalDamageSource = { source: string; ability: string; damage_type: string; amount: number; hits: number }
 type LocalBossCast = { timestamp_seconds: number; source: string; ability: string; status: 'completed' | 'interrupted' | 'unknown'; priority: 'critical' | 'high' | 'review'; reason: string | null; interrupted_by?: string; cast_ms: number }
 type LocalEncounter = { id: string; name: string; kill: boolean | null; duration_seconds: number; roster: Array<{ id: string; name: string }>; debuffs: LocalDebuff[]; long_buffs: LocalBuff[]; raid_buffs: Array<{ family: string; ability: string; target: string; provider: string; uptime_seconds: number; uptime_percent: number }>; deaths: Array<{ timestamp_seconds: number; player: string; last_hit: LocalDamageSource | null }>; damage_sources: Array<{ player: string; sources: LocalDamageSource[] }>; boss_casts: LocalBossCast[]; armor_reduction: Array<{ ability: string; estimated_armor_reduction: number; uptime_seconds: number; targets: number }> }
-type LocalLog = { file_name: string; encounter_count: number; line_count: number; encounters: LocalEncounter[] }
+type LocalLog = { raid_deaths: Array<LocalEncounter["deaths"][number] & { player_id: string; pull: number | null }>; file_name: string; encounter_count: number; line_count: number; encounters: LocalEncounter[] }
 type PlayerStats = Actor & { specName: string | null; durationSeconds: number; casts: SpellUse[]; damage: number | null; dps: number | null; healing: number | null; hps: number | null; damageTaken: number | null; damageTakenSources: LocalDamageSource[]; friendlyDamage: number | null; friendlyDamageReliable: boolean; friendlyDamageAbilities: Array<{ name: string; amount: number; hits: number }>; deaths: Array<Record<string, unknown>>; interrupts: Array<Record<string, unknown>>; interruptsAvailable: boolean; consumables: string[]; gear: Array<Record<string, unknown>>; averageItemLevel: number | null; enchantCount: number | null; gemCount: number | null; auras: string[]; preparationAuras: PreparationAura[]; uptimes: AbilityUptime[]; uptimeAverage: number | null; recentPercentile: number | null; bestPercentile: number | null }
 
 async function getHealth(): Promise<Health> {
@@ -262,12 +262,12 @@ function deathKillingAbilityName(row: Record<string, unknown>, abilities: NonNul
   if (typeof killingAbility === 'string' && killingAbility) return killingAbility
   if (isRecord(killingAbility)) {
     const name = eventAbilityName({ ability: killingAbility }, abilities)
-    if (name !== 'Unknown ability') return name
+    if (name !== "Unknown ability" && name !== "Ability 0") return name
   }
   const killingAbilityId = row.killingAbilityGameID ?? row.killingAbilityGameId ?? row.killingAbilityID ?? row.killingAbilityId
   if (killingAbilityId !== null && killingAbilityId !== undefined) {
     const name = eventAbilityName({ abilityGameID: killingAbilityId }, abilities)
-    if (name !== 'Unknown ability') return name
+    if (name !== "Unknown ability" && name !== "Ability 0") return name
   }
   const ability = eventAbilityName(row, abilities)
   return ability === 'Unknown ability' || ability === 'Ability 0' || ability === 'Death' ? null : ability
@@ -575,6 +575,14 @@ function LocalLogView({ log }: { log: LocalLog }) {
   const maximumDamage = Math.max(1, ...encounter.damage_sources.flatMap((row) => row.sources.map((source) => source.amount)))
   const formatFightTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
   return <section className="local-log-panel"><div className="card-heading"><div><h3>Combat log overview</h3><p>{log.file_name} · {log.encounter_count} boss encounters</p></div><span>{log.line_count.toLocaleString()} LINES</span></div>
+    <details className="raid-deaths">
+      <summary>Deaths by ability · Entire log</summary>
+      <DeathFilter local rows={log.raid_deaths.map(death => ({
+        id: death.player_id, player: death.player, time: death.timestamp_seconds * 1000,
+        ability: death.last_hit?.ability ?? 'Unknown ability',
+        fight: death.pull ? `#${death.pull} · ${log.encounters[death.pull - 1].name}` : 'Outside fights',
+      }))} />
+    </details>
     <div className="local-encounter-control"><label className="local-select-label" htmlFor="encounter-select">BOSS ENCOUNTER</label><select id="encounter-select" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>{log.encounters.map((fight, index) => <option key={`${fight.id}-${index}`} value={index}>{fight.name} · {fight.kill ? 'Kill' : fight.kill === false ? 'Wipe' : 'Unknown'}</option>)}</select></div>
     <div className="local-statline"><strong>{encounter.name}</strong><span>{formatFightTime(encounter.duration_seconds)}</span><span>{encounter.kill ? 'KILL' : encounter.kill === false ? 'WIPE' : 'INCOMPLETE'}</span></div>
     <div className="local-summary-grid"><article><span>FIGHT LENGTH</span><strong>{formatFightTime(encounter.duration_seconds)}</strong><small>selected encounter</small></article><article><span>ROSTER</span><strong>{encounter.roster.length}</strong><small>players observed</small></article><article className={encounter.deaths.length ? 'local-summary-alert' : ''}><span>DEATHS</span><strong>{encounter.deaths.length}</strong><small>player deaths recorded</small></article><article><span>DAMAGE TAKEN</span><strong>{totalDamageTaken.toLocaleString()}</strong><small>logged player damage</small></article></div>
@@ -607,6 +615,77 @@ function LocalDebuffBucket({ title, rows, duration }: { title: string; rows: Loc
   const groups = new Map<string, LocalDebuff[]>()
   rows.forEach((row) => groups.set(row.provider || 'Unknown source', [...(groups.get(row.provider || 'Unknown source') ?? []), row]))
   return <article className="local-debuff-bucket"><header><strong>{title}</strong><span>{rows.length} effects</span></header>{rows.length ? <div className="player-debuff-groups">{[...groups.entries()].map(([provider, effects]) => <div className="player-debuff-group" key={provider}><h5>{provider}</h5>{[...effects].sort((a, b) => b.uptime_percent - a.uptime_percent || a.ability.localeCompare(b.ability)).map((row, index) => <div className="local-debuff-row" key={`${row.spell_id}-${row.target}-${index}`}><div><strong>{row.ability}</strong><small>{row.target} · {row.applications} applications</small></div><span className="uptime-meter"><i style={{ width: `${Math.min(100, row.uptime_percent)}%` }} /></span><b>{row.uptime_percent.toFixed(1)}%</b><small>{row.uptime_seconds.toFixed(1)}s / {duration.toFixed(0)}s</small></div>)}</div>)}</div> : <p className="analysis-empty">No effects in this category were recorded.</p>}</article>
+}
+
+type RaidDeath = { id: string | number; player: string; ability: string; fight: string; time: number }
+type RaidEvents = { players: Actor[]; events: Record<string, unknown>[]; abilities: FightAnalysis['abilities'] }
+
+function ReportDeaths({ report, updated }: { report: Report; updated: number }) {
+  const [open, setOpen] = useState(false)
+  const query = useQuery<RaidEvents>({
+    queryKey: ['raid-deaths', reportSite(), report.code, updated],
+    placeholderData: keepPreviousData,
+    enabled: open,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await fetch('/api' + reportPath(report.code, reportSite(), '/deaths'), { signal })
+      if (!response.ok) throw new Error('Could not load the complete death list.')
+      return response.json()
+    },
+  })
+  const rows = useMemo(() => {
+    const data = query.data
+    if (!data) return []
+    const players = new Map(data.players.map(player => [player.id, player.name]))
+    return data.events.flatMap(event => {
+      const id = actorId(event, 'target')
+      if (id === null || !players.has(id)) return []
+      const time = Number(event.timestamp)
+      const fight = report.fights.find(f => time >= f.start_time_ms && time <= f.end_time_ms)
+      if (fight?.friendly_players.length && !fight.friendly_players.includes(id)) return []
+      return [{
+        id, player: players.get(id)!, time: time - (fight?.start_time_ms ?? 0),
+        fight: fight ? `#${fight.fight_id} · ${fight.name}` : 'Outside fights',
+        ability: deathKillingAbilityName(event, data.abilities) ?? 'Unknown ability',
+      }]
+    })
+  }, [query.data, report.fights])
+  return <details className="raid-deaths" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Deaths by ability · Entire report</summary>
+    {query.isError ? <p role="alert">Could not load the complete death list. <button onClick={() => query.refetch()}>Retry</button></p>
+      : query.data ? <DeathFilter rows={rows} /> : <p role="status">Loading deaths…</p>}
+  </details>
+}
+
+function DeathFilter({ rows, local = false }: { rows: RaidDeath[]; local?: boolean }) {
+  const [selected, setSelected] = useState('')
+  const counts = new Map<string, number>()
+  for (const row of rows) counts.set(row.ability, (counts.get(row.ability) ?? 0) + 1)
+  const ability = counts.has(selected) ? selected : ''
+  const matches = ability ? rows.filter(row => row.ability === ability) : rows
+  const players = new Set(matches.map(row => row.id)).size
+  if (!rows.length) return <p>No player deaths recorded.</p>
+  return <>
+    <div className="death-controls">
+      <label>{local ? 'Last logged hit' : 'Killing ability'}
+        <select value={ability} onChange={event => setSelected(event.target.value)}>
+          <option value="">All abilities ({rows.length})</option>
+          {[...counts].sort((a, b) => b[1] - a[1]).map(([name, count]) =>
+            <option key={name} value={name}>{name} ({count})</option>)}
+        </select>
+      </label>
+      <strong aria-live="polite">{matches.length} {matches.length === 1 ? 'death' : 'deaths'} · {players} unique {players === 1 ? 'player' : 'players'}</strong>
+    </div>
+    <p className="data-note">{local && 'Last hits within 2.5 seconds are estimates. '}Times start at pull, or at log start outside fights.</p>
+    <div className="analysis-table-wrap"><table>
+      <thead><tr><th>Player</th><th>Ability</th><th>Fight</th><th>Time</th></tr></thead>
+      <tbody>{matches.map((row, index) => <tr key={index}>
+        <td>{row.player}</td><td>{row.ability}</td><td>{row.fight}</td><td>{formatDuration(row.time)}</td>
+      </tr>)}</tbody>
+    </table></div>
+  </>
 }
 
 function ReportPage({ code }: { code: string }) {
@@ -702,6 +781,7 @@ function ReportPage({ code }: { code: string }) {
         <Stat icon={<Trophy size={15} />} label="KILLS" value={String(report.data.kill_count).padStart(2, '0')} tint="mint" />
         <Stat icon={<Skull size={15} />} label="WIPES" value={String(report.data.wipe_count).padStart(2, '0')} tint="pink" />
       </section>
+      <ReportDeaths report={report.data} updated={report.dataUpdatedAt} />
       <section className="progression-section">
         <div className="section-heading"><div><span className="step">02</span><h2>Boss progression</h2></div><span>{report.data.fight_count} TOTAL FIGHTS</span></div>
         {report.data.bosses.length === 0 ? <div className="no-bosses">No boss encounters were found in this report.</div> : <div className="boss-list">

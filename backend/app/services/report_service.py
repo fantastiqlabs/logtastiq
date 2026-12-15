@@ -8,6 +8,21 @@ from app.services.sqlite_cache import SQLiteCache
 from app.services.wcl_client import WCLClient
 
 
+REPORT_DEATHS_QUERY = """
+query ReportDeaths($code: String!, $start: Float!, $end: Float!, $metadata: Boolean!) {
+  reportData {
+    report(code: $code) {
+      masterData @include(if: $metadata) {
+        actors { id name type }
+        abilities { gameID name }
+      }
+      deaths: events(dataType: Deaths, startTime: $start, endTime: $end,
+        limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
+    }
+  }
+}
+"""
+
 REPORT_QUERY = """
 query LogtastiqReport($code: String!) {
   reportData {
@@ -392,6 +407,7 @@ class ReportService:
         data = await self.client.query(REPORT_QUERY, {"code": code})
         normalized = normalize_report(self._report_from_response(data))
         if refresh:
+            self.cache.delete(f"{self.cache_prefix}raid-deaths:v1:{code}")
             previous_fights = {fight["fight_id"]: fight for fight in (cached or {}).get("fights", [])}
             for fight in normalized["fights"]:
                 if previous_fights.get(fight["fight_id"]) != fight:
@@ -399,6 +415,39 @@ class ReportService:
         self.cache.set(cache_key, normalized)
         self.cache.set(f"{self.cache_prefix}fights:v3:{code}", normalized["fights"])
         return normalized
+
+    async def get_raid_deaths(self, code: str) -> dict[str, Any]:
+        key = f"{self.cache_prefix}raid-deaths:v1:{code}"
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        report = await self.get_report(code)
+        end = report["duration_ms"]
+        start = 0
+        rows = []
+        for page in range(20):
+            data = await self.client.query(REPORT_DEATHS_QUERY, {
+                "code": code, "start": start, "end": end, "metadata": page == 0,
+            })
+            raw = self._report_from_response(data)
+            if page == 0:
+                metadata = raw.get("masterData") or {}
+                if not isinstance(metadata.get("actors"), list):
+                    raise ValueError("Missing actor data")
+                players = [actor for actor in metadata["actors"] if actor.get("type") == "Player"]
+            events = raw.get("deaths") or {}
+            if not isinstance(events.get("data"), list):
+                raise ValueError("Missing death events")
+            rows.extend(events["data"])
+            cursor = events.get("nextPageTimestamp")
+            if cursor is None:
+                result = {"events": rows, "players": players, "abilities": metadata.get("abilities") or []}
+                self.cache.set(key, result)
+                return result
+            if not isinstance(cursor, (float, int)) or not start < cursor <= end:
+                break
+            start = cursor
+        raise ValueError("Incomplete death stream")
 
     async def get_fights(self, code: str) -> list[dict[str, Any]]:
         cache_key = f"{self.cache_prefix}fights:v3:{code}"

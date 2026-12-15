@@ -118,3 +118,13 @@ async def get_fight_benchmarks(
     except Exception as exc:
         logger.exception("Benchmark request failed for report %s fight %s", report_code, fight_id)
         _raise_api_error(exc)
+
+
+@router.get("/{report_code}/deaths")
+async def raid_deaths(
+    report_code: str = REPORT_CODE_PATH, service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    try:
+        return await service.get_raid_deaths(report_code)
+    except Exception as exc:
+        _raise_api_error(exc)

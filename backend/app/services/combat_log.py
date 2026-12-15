@@ -90,6 +90,8 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
     damage_sources: dict[tuple[str, str, str, str, str], list[int]] = defaultdict(lambda: [0, 0])
     last_damage_by_target: dict[str, dict[str, Any]] = {}
     pending_casts: dict[tuple[str, int], int] = {}
+    log_start = None
+    raid_deaths = []
     last_timestamp = 0
     line_count = 0
 
@@ -99,6 +101,8 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
         timestamp = _timestamp(line)
         if timestamp is None:
             continue
+        if log_start is None:
+            log_start = timestamp
         last_timestamp = timestamp
         try:
             fields = next(csv.reader([line[TIMESTAMP.match(line).end():].lstrip(" ,")]))
@@ -166,15 +170,18 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
             pending_casts.clear()
             raid_buff_totals.clear()
             active_raid_buffs.clear()
-        elif current is not None and event == "UNIT_DIED" and target_guid.startswith("Player-"):
-            final_hit = last_damage_by_target.get(target_guid)
+        elif event == "UNIT_DIED" and target_guid.startswith("Player-"):
+            final_hit = last_damage_by_target.pop(target_guid, None)
             if final_hit and timestamp - final_hit["timestamp"] > 2500:
                 final_hit = None
-            current["deaths"].append({
-                "timestamp_seconds": round((timestamp - current["start"]) / 1000, 1),
+            death = {
+                "timestamp_seconds": round((timestamp - (current["start"] if current else log_start)) / 1000, 1),
                 "player": target_name,
                 "last_hit": {key: value for key, value in final_hit.items() if key != "timestamp"} if final_hit else None,
-            })
+            }
+            raid_deaths.append({**death, "player_id": target_guid, "pull": len(encounters) if current else None})
+            if current:
+                current["deaths"].append(death)
         elif current is not None and event == "SPELL_CAST_START" and source_guid.startswith(("Creature-", "Vehicle-")) and len(fields) > 10:
             try:
                 pending_casts[(source_guid, int(fields[9]))] = timestamp
@@ -273,14 +280,15 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 if previous:
                     aura_totals[key] += max(0, timestamp - previous[0])
 
-        if current is not None and event in {"SWING_DAMAGE", "SPELL_DAMAGE", "SPELL_PERIODIC_DAMAGE", "RANGE_DAMAGE", "DAMAGE_SHIELD", "DAMAGE_SPLIT", "ENVIRONMENTAL_DAMAGE"} and target_guid.startswith("Player-"):
+        if event in {"SWING_DAMAGE", "SPELL_DAMAGE", "SPELL_PERIODIC_DAMAGE", "RANGE_DAMAGE", "DAMAGE_SHIELD", "DAMAGE_SPLIT", "ENVIRONMENTAL_DAMAGE"} and target_guid.startswith("Player-"):
             hit = _damage_event(event, fields)
             if hit:
                 ability, damage_type, amount = hit
                 source = source_name if source_name and source_name != "nil" else "Environment"
                 key = (target_guid, target_name, source, ability, damage_type)
-                damage_sources[key][0] += amount
-                damage_sources[key][1] += 1
+                if current:
+                    damage_sources[key][0] += amount
+                    damage_sources[key][1] += 1
                 last_damage_by_target[target_guid] = {"timestamp": timestamp, "source": source, "ability": ability, "damage_type": damage_type, "amount": amount}
 
     if current is not None:
@@ -302,7 +310,7 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
         fight["roster"] = [{"id": guid, "name": name} for guid, name in sorted(fight.pop("roster", {}).items(), key=lambda item: item[1].casefold())]
     if not encounters:
         raise ValueError("No ENCOUNTER_START events found. Upload a WoW advanced combat log.")
-    return {"file_name": None, "encounters": encounters, "encounter_count": len(encounters), "line_count": line_count}
+    return {"raid_deaths": raid_deaths, "file_name": None, "encounters": encounters, "encounter_count": len(encounters), "line_count": line_count}
 
 
 def _damage_event(event: str, fields: list[str]) -> tuple[str, str, int] | None:
