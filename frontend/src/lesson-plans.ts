@@ -38,7 +38,7 @@ export const lessons: Record<string, Lesson> = {
   ragnaros: lesson('Ragnaros', ['Position for knockbacks', 'Control Sons of Flame', 'Re-establish melee contact'],
     'Mark where to return after Wrath of Ragnaros.', 'Plan tank coverage after knockbacks and during the add wave.',
     'Coordinate the return to melee after knockback.', 'Spread for Lava Burst and agree on add control targets.'),
-  onyxia: lesson('Onyxia', ['Ground positioning', 'Track Deep Breath in the air', 'Manage fear and whelps after landing'],
+  'classic onyxia': lesson('Onyxia', ['Ground positioning', 'Track Deep Breath in the air', 'Manage fear and whelps after landing'],
     'Keep your back to the wall and prepare to regain threat on landing.', 'Plan fear coverage and protect the tank on landing.',
     'Attack from the side, clear of the frontal cone and tail.', 'Track her facing in the air and move out of the breath path.'),
   nefarian: lesson('Nefarian', ['Control the doors', 'Handle class calls and Shadowflame', 'Control revived adds at 20%'],

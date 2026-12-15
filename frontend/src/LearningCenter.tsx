@@ -89,10 +89,10 @@ function Lesson({ guide, rows, casts, fight, forever }: { forever?: boolean; gui
           {!!damage && <p>{people.get(player!)} took {damage.toLocaleString()} damage.</p>}
         </div>
       })}
-      <a href={guide.source} target="_blank" rel="noreferrer">Encounter strategy ↗</a>
+      <a href={guide.source} target="_blank" rel="noreferrer">Encounter source ↗</a>
     </details>}
     <PackingList role={role} era={era} rows={hits} />
-    {era === 'Forever' && <RankedEvidence />}
+    {era === 'Forever' && <RankedEvidence key={fight} raid={guide?.raid} />}
     <h4>Ready check · {done.length}/{tasks.length}</h4>
     {tasks.map(task => <label className="lesson-task" key={task}><input type="checkbox" checked={done.includes(task)}
       onChange={e => setDone(e.target.checked ? [...done,task] : done.filter(t => t !== task))} /> {task}</label>)}
@@ -101,16 +101,26 @@ function Lesson({ guide, rows, casts, fight, forever }: { forever?: boolean; gui
 
 export function LearningLibrary() {
   const [index,setIndex] = useState(0)
+  const [raid,setRaid] = useState('')
   const guide = BOSS_GUIDES[index]
   return <details className="review learning">
     <summary>Learning Center · Prepare without a log</summary>
-    <div className="review-controls"><label>Encounter <select value={index} onChange={e => setIndex(Number(e.target.value))}>
-      {BOSS_GUIDES.map((g,i) => <option key={i} value={i}>{g.era} · {lessons[g.aliases[0]]?.name ?? g.aliases[0]}</option>)}
+    <div className="review-controls">
+      <label>Raid <select aria-label="Raid" value={raid} onChange={e => {
+        const value = e.target.value
+        setRaid(value)
+        setIndex(BOSS_GUIDES.findIndex(g => !value || g.raid === value && g.era === 'Forever'))
+      }}>
+        <option value="">All raids and versions</option>
+        {['Onyxia', 'Barrow Deeps', 'Hyjal Summit'].map(name => <option key={name} value={name}>{name} · {name === "Onyxia" ? "up to 40" : name === "Barrow Deeps" ? "10" : "20"} players</option>)}
+      </select></label>
+      <label>Encounter <select aria-label="Encounter" value={index} onChange={e => setIndex(Number(e.target.value))}>
+      {BOSS_GUIDES.map((g,i) => (!raid || g.raid === raid && g.era === 'Forever') && <option key={i} value={i}>{g.era} · {g.raid} · {lessons[g.aliases[0]]?.name ?? g.aliases[0]}</option>)}
     </select></label></div>
     <Lesson key={index} guide={guide} fight={guide.aliases[0]} />
   </details>
 }
 
 export function PullLesson({ forever, fight, rows, casts }: { forever: boolean; fight: string; rows?: Incoming[]; casts: CastOutcome[] }) {
-  return <Lesson forever={forever} fight={fight} guide={bossGuideFor(fight)} rows={rows} casts={casts} />
+  return <Lesson forever={forever} fight={fight} guide={bossGuideFor(fight, forever)} rows={rows} casts={casts} />
 }

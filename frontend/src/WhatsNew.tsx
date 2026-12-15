@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['0.7.1', 'Review every Forever raid', 'Find Onyxia, Barrow Deeps and Hyjal Summit in the Learning Center. Uploaded logs now use the raid’s size for ranked comparisons.'],
   ['0.7.0', 'Inspect your rotation', 'Choose a player in Class review to replay their opener, explore cast gaps, test cooldown timing and compare with ranked kills.'],
   ['0.6.0', 'Check class assignments', 'Open Class review to compare casts across pulls, check curse assignments on each target and see who had raid buffs.'],
   ['0.5.0', 'Prepare for the next pull', 'Explore Forever guides, role loadouts and consumables from 15 ranked kills. Open Hall of Shame directly under Raid survival.'],

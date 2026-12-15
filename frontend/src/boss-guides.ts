@@ -66,7 +66,7 @@ export const BOSS_GUIDES: BossGuide[] = [
     { name: 'Magma Blast', danger: 'tank', summary: 'Punishes missing or insufficient threat on the boss.' },
     { name: 'Sons of Flame', danger: 'raid', summary: 'Intermission adds must be controlled and killed before Ragnaros returns.' },
   ] },
-  { aliases: ['onyxia'], era: 'Classic', raid: "Onyxia's Lair", summary: 'Three phases: frontal and tail attacks on the ground, deep breath while airborne, then fear and whelps on landing.', health: 'Version-specific', healthNote: 'Health differs between original Classic and Seasonal modes; check the linked guide/NPC page.', source: 'https://www.wowhead.com/classic/guide/onyxia-onyxias-lair-strategy-wow-classic', abilities: [
+  { aliases: ['classic onyxia', 'onyxia'], era: 'Classic', raid: "Onyxia's Lair", summary: 'Three phases: frontal and tail attacks on the ground, deep breath while airborne, then fear and whelps on landing.', health: 'Version-specific', healthNote: 'Health differs between original Classic and Seasonal modes; check the linked guide/NPC page.', source: 'https://www.wowhead.com/classic/guide/onyxia-onyxias-lair-strategy-wow-classic', abilities: [
     { name: 'Flame Breath / Tail Sweep', danger: 'position', summary: 'Frontal fire and rear knockback; keep the raid along her side.' },
     { name: 'Wing Buffet', danger: 'tank', summary: 'Knocks back and reduces threat; tank against the wall and manage threat resets.' },
     { name: 'Deep Breath', danger: 'raid', summary: 'Air-phase fire breath across the chamber; track her position and move out of its path.' },
@@ -85,7 +85,7 @@ export const BOSS_GUIDES: BossGuide[] = [
   ] },
 ]
 
-export function bossGuideFor(name: string): BossGuide | undefined {
+export function bossGuideFor(name: string, forever = true): BossGuide | undefined {
   const normalized = name.toLocaleLowerCase().replace(/[^a-z0-9]/g, '')
-  return BOSS_GUIDES.find((guide) => guide.aliases.some((alias) => normalized.includes(alias.toLocaleLowerCase().replace(/[^a-z0-9]/g, ''))))
+  return BOSS_GUIDES.find((guide) => (forever || guide.era !== 'Forever') && guide.aliases.some((alias) => normalized.includes(alias.toLocaleLowerCase().replace(/[^a-z0-9]/g, ''))))
 }

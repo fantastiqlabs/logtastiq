@@ -166,7 +166,7 @@ async def class_review(
 
 @router.get("/comparisons/ranked/rotations")
 async def ranked_rotations(
-    boss: int = Query(gt=0, le=100000), difficulty: int = Query(ge=0, le=100),
+    boss: int = Query(gt=0, le=999999), difficulty: int = Query(ge=0, le=100),
     size: int = Query(gt=0, le=40), player_class: str = Query(pattern="^(Warlock|Warrior|Hunter|Mage|Paladin|Druid|Priest|Rogue|Shaman)$"),
     metric: str = Query(pattern="^(dps|hps)$"), service: ReportService = Depends(get_report_service),
 ) -> list[dict[str, Any]]:

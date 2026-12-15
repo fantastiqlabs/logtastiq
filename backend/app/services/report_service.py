@@ -791,6 +791,7 @@ class ReportService:
             raise ReportNotFoundError("Fight was not found in this report.")
         difficulty = fight.get("difficulty")
         roster_size = len(fight.get("friendly_players") or [])
+        ranking_size = 40 if self.host == REPORT_HOSTS["forever"] and fight["encounter_id"] == 251084 else roster_size
         if fight["encounter_id"] <= 0 or not isinstance(difficulty, int) or roster_size <= 0:
             return _unavailable_benchmarks(fight, strictness, "This pull is missing encounter, difficulty, or roster-size data.", cohort_source)
         if cohort_source == "progression" and not isinstance(fight.get("kill"), bool):
@@ -839,7 +840,7 @@ class ReportService:
             data = await self.client.query(ENCOUNTER_RANKINGS_QUERY, {
                 "encounterId": fight["encounter_id"],
                 "difficulty": difficulty,
-                "size": roster_size,
+                "size": ranking_size,
             })
             world_data = data.get("worldData")
             encounter = world_data.get("encounter") if isinstance(world_data, dict) else None
@@ -853,7 +854,7 @@ class ReportService:
             identities = _recent_player_sources(analysis.get("player_details"), set(fight.get("friendly_players") or []))
             if not identities:
                 return _unavailable_benchmarks(fight, strictness, "Recent peer matching needs player name, specialization, realm, and region from Warcraft Logs player details.", cohort_source)
-            rankings_query, variables = _recent_rankings_query(identities, fight["encounter_id"], difficulty, roster_size)
+            rankings_query, variables = _recent_rankings_query(identities, fight["encounter_id"], difficulty, ranking_size)
             data = await self.client.query(rankings_query, variables)
             character_data = data.get("characterData")
             if not isinstance(character_data, dict):

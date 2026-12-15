@@ -12,7 +12,7 @@ Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Foreve
 
 Choose **Class review → Rotation Inspector**, select a player and expand the cast timeline. Enter an ability cooldown in seconds to try a single-charge scenario. Select **Other ability** to check a spell with no recorded casts. Adjust the time window to allow for planned holds.
 
-**Compare ranked kills** shows openers and median casts per minute from up to three public kills. Compare assignments, fight length and specialization before changing your rotation. Ranked comparisons use the report’s game version, encounter, difficulty, class and size. Supported Forever uploads use 20-player Hyjal references.
+**Compare ranked kills** shows openers and median casts per minute from up to three public kills. Compare assignments, fight length and specialization before changing your rotation. Ranked comparisons use the report’s game version, encounter, difficulty, class and size. Forever uploads match Onyxia (up to 40 players), Barrow Deeps (10) and Hyjal Summit (20).
 
 ![Example cast timeline and cooldown scenario](docs/assets/rotation.png)
 
@@ -26,7 +26,9 @@ Select a fight and expand **Class review**. Compare casts per minute across atte
 
 Open **What’s new** in the header for short release notes. The home page **Learning Center** lets you choose an encounter and role before you have a log. In a selected pull, open **Learning Center · Roles & consumables** and select your player, role, build and game version.
 
-Forever’s 13 Hyjal Summit encounters appear first. In a Forever loadout, expand **What fast Forever groups used** for individual source links and item counts from the top five public 20-player speed kills each of Bandalar, Kathris and The Wild King on December 15, 2026. Each kill counts at most once per item. Player counts deduplicate actors within a kill. The snapshot uses exact cast names for potions and pull-start auras for elixirs. Some effects have generic names and may be missing. The same player may appear in several fights.
+Use the **Raid** filter to browse 13 Hyjal Summit encounters, 9 Barrow Deeps encounters and Onyxia. The new review prompts use observed damage from one public speed kill each for Onyxia and seven Barrow Deeps encounters. Sonya Darkhallow and Umbrinoth have general review prompts until a ranked kill is available. In a Forever loadout, expand **What fast Forever groups used** for individual source links and item counts from the top five public 20-player speed kills each of Bandalar, Kathris and The Wild King on December 15, 2026. Each kill counts at most once per item. Player counts deduplicate actors within a kill. The snapshot uses exact cast names for potions and pull-start auras for elixirs. Some effects have generic names and may be missing. The same player may appear in several fights.
+
+![Barrow Deeps learning and raid consumables](docs/assets/raids.png)
 
 See the [Forever raid overview](https://www.icy-veins.com/wow-forever/hyjal-summit-overview), [buff stacking guide](https://www.wowhead.com/forever/news/how-consumables-stack-in-wow-forever-384115) and the consumable references for [casters](https://www.icy-veins.com/wow-forever/arcane-mage-ranged-dps-pve-consumables-consumables), [physical DPS](https://www.icy-veins.com/wow-forever/combat-rogue-melee-dps-pve-consumables-consumables), [tanks](https://www.icy-veins.com/wow-forever/protection-warrior-tank-pve-consumables-consumables) and [healers](https://www.icy-veins.com/wow-forever/discipline-priest-healer-pve-consumables-consumables).
 
