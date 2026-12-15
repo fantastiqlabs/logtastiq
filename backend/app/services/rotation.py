@@ -29,9 +29,12 @@ def peer_sample(report: dict, rank: dict, filters: dict) -> dict | None:
     if len(fights) != 1 or event_page.get("nextPageTimestamp") is not None:
         return None
     fight = fights[0]
+    size = fight.get("size")
+    matches_size = size == filters["size"] or (filters["boss"] == 251084 and filters["size"] == 40
+                                                and isinstance(size, int) and 0 < size <= 40)
     if not (fight.get("kill") and fight.get("id") == rank["report"]["fightID"]
             and fight.get("encounterID") == filters["boss"] and fight.get("difficulty") == filters["difficulty"]
-            and fight.get("size") == filters["size"]):
+            and matches_size):
         return None
     master = report.get("masterData") or {}
     matches = [a["id"] for a in master.get("actors") or [] if a.get("type") == "Player"

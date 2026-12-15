@@ -33,3 +33,22 @@ def test_reject_ambiguous_partial_and_unmatched_peers():
                    dict(REPORT, masterData=dict(REPORT["masterData"], actors=[PLAYER, PLAYER])),
                    dict(REPORT, fights=[dict(FIGHT, encounterID=3338)])]:
         assert peer_sample(report, RANK, filters) is None
+
+
+def test_onyxia_allows_smaller_rosters_in_40_player_bracket():
+    filters = {"class": "Warlock", "size": 40, "difficulty": 3, "boss": 251084}
+    assert peer_sample(dict(REPORT, fights=[dict(FIGHT, size=39, encounterID=251084)]), RANK, filters)
+    assert not peer_sample(dict(REPORT, fights=[dict(FIGHT, size=41, encounterID=251084)]), RANK, filters)
+
+
+def test_onyxia_encounter_id_is_accepted_by_the_route():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api.reports import get_report_service, router
+
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_report_service] = lambda: Mock(cache_prefix="forever:", cache=Mock(get=lambda _: []))
+    response = TestClient(app).get("/reports/comparisons/ranked/rotations", params={
+        "boss": 251084, "size": 40, "difficulty": 3, "player_class": "Warlock", "metric": "dps"})
+    assert response.status_code == 200

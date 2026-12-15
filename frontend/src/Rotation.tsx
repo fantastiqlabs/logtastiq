@@ -3,12 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { time, unique, type Sample, type Player, type EventRow } from './coverage'
 import { opportunities, medianRate, type Peer } from './rotation'
 
-const foreverBosses: Record<string, number> = {
-  'Bandalar, Summit Guardian': 3337, 'Old Gloomlurker': 3338, 'Time-Lost Battalion': 3339,
-  'Sylvestris Dusksong': 3340, 'Anara Chillwind': 3341, 'Elder Minderel': 3342, 'Tracker Stillwind': 3343,
-  'Ancient of Decay': 3344, 'Gharalis the Abyssal': 3345, 'Kathris the Haunted': 3346,
-  'Council of Thorns': 3347, 'Nythus the Dreambound': 3348, 'The Wild King': 3349,
-}
+import { foreverFight } from './forever-raids'
 const classes = ['Warlock', 'Warrior', 'Hunter', 'Mage', 'Paladin', 'Druid', 'Priest', 'Rogue', 'Shaman']
 
 export function Rotation({ samples, roster }: { samples: Sample[]; roster: Player[] }) {
@@ -86,9 +81,9 @@ function Ranked({ sample, player, casts }: Props) {
   const [role, setRole] = useState(player.className || 'Unknown')
   const [requested, setRequested] = useState('')
   const site = sample.site ?? 'forever'
-  const boss = sample.url ? sample.encounter : foreverBosses[sample.boss]
+  const boss = sample.url ? sample.encounter : foreverFight(sample.boss)?.id
   const difficulty = sample.url ? sample.difficulty : 3
-  const size = sample.url ? sample.data.size : 20
+  const size = site === "forever" && boss === 251084 ? 40 : sample.url ? sample.data.size : foreverFight(sample.boss)?.size
   const params = new URLSearchParams({ site, boss: String(boss), difficulty: String(difficulty), size: String(size), player_class: role, metric }).toString()
   const enabled = requested === params
   const query = useQuery<Peer[]>({
@@ -106,7 +101,7 @@ function Ranked({ sample, player, casts }: Props) {
     spell, own: casts.filter(e => e[5] === spell).length * 60000 / sample.duration, median: medianRate(peers, spell) ?? 0,
   })).sort((a,b) => (b.median - b.own) - (a.median - a.own))
   return <>
-    <h4>Ranked kills · {site} · {size} players · difficulty {difficulty}</h4>
+    <h4>Ranked kills · {site} · {site === "forever" && boss === 251084 ? "up to " : ""}{size} players · {sample.data.players.length} in pull · difficulty {difficulty}</h4>
     <div className="review-controls">
       {!sample.url && <label>Reference class <select value={role} onChange={e => setRole(e.target.value)}>
         {['Unknown', ...classes].map(c => <option key={c}>{c}</option>)}</select></label>}

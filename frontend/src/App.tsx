@@ -1025,7 +1025,7 @@ function BenchmarkCard({ benchmarks, analysis, players, isLoading, error, strict
 }
 
 function LearningPlan({ fightName, players, deaths, interruptCount, deathsAvailable, interruptsAvailable }: { fightName: string; players: PlayerStats[]; deaths: Array<Record<string, unknown>>; interruptCount: number; deathsAvailable: boolean; interruptsAvailable: boolean }) {
-  const guide = bossGuideFor(fightName)
+  const guide = bossGuideFor(fightName, reportSite() === 'forever')
   const deathTimes = deaths.map((row) => Number(row.timestamp)).filter(Number.isFinite).sort((a, b) => a - b)
   const clusteredDeaths = deathTimes.some((time, index) => deathTimes.slice(index + 1).some((later) => later - time <= 10_000))
   const classCounts = new Map<string, number>()
@@ -1141,7 +1141,7 @@ function TimelineCard({ deaths, interrupts, analysis }: { deaths: Array<Record<s
 }
 
 function BossReferenceCard({ fightName, durationMs, casts, damageSources, observedDamageAbilities = [] }: { fightName: string; durationMs: number; casts: LocalBossCast[]; damageSources: LocalDamageSource[]; observedDamageAbilities?: string[] }) {
-  const guide: BossGuide | undefined = bossGuideFor(fightName)
+  const guide: BossGuide | undefined = bossGuideFor(fightName, reportSite() === 'forever')
   const observedCasts = new Map<string, { count: number; stopped: number }>()
   casts.forEach((cast) => { const row = observedCasts.get(cast.ability) ?? { count: 0, stopped: 0 }; row.count += 1; if (cast.status === 'interrupted') row.stopped += 1; observedCasts.set(cast.ability, row) })
   const allObservedDamageAbilities = [...observedDamageAbilities, ...damageSources.map((row) => row.ability)]
@@ -1156,7 +1156,7 @@ function BossReferenceCard({ fightName, durationMs, casts, damageSources, observ
     <div className="boss-guide-summary"><div><b>Encounter</b><p>{guide?.summary ?? 'Encounter reference is available from the linked database. This panel still summarizes abilities and incoming damage actually recorded for this selected pull.'}</p></div><div><b>Boss health</b><p>{guide?.health ?? 'Not reported in the uploaded combat-log encounter header.'}<small>{guide?.healthNote ?? 'Health varies by game version and raid tuning; open the matching guide/NPC record for the applicable value.'}</small></p></div></div>
     {guide?.abilities.length ? <section className="boss-guide-abilities"><h4>Key abilities and what they threaten</h4><div>{guide.abilities.map((ability) => { const matchedCasts = [...observedCasts.entries()].filter(([name]) => guideAbilityMatch(name, ability.name)); const castCount = matchedCasts.reduce((sum, [, row]) => sum + row.count, 0); const stoppedCount = matchedCasts.reduce((sum, [, row]) => sum + row.stopped, 0); const damageNames = [...new Set(allObservedDamageAbilities.filter((name) => guideAbilityMatch(name, ability.name)))]; const seen = castCount > 0 || damageNames.length > 0; return <article className={`guide-ability ${ability.danger}`} key={ability.name}><span>{ability.danger === 'tank' ? 'TANK' : ability.danger === 'raid' ? 'RAID DAMAGE' : ability.danger === 'position' ? 'POSITIONING' : 'INTERRUPT'}</span><div><b>{ability.name}</b><p>{ability.summary}</p></div><small>{castCount ? `${castCount} casts${stoppedCount ? ` · ${stoppedCount} stopped` : ''}` : seen ? 'Damage ability observed' : 'Not observed in cast or damage events'}</small></article>})}</div></section> : <section className="boss-guide-abilities"><h4>Abilities observed in this pull</h4>{observedCasts.size ? <div>{[...observedCasts.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 8).map(([ability, row]) => <article className="guide-ability raid" key={ability}><span>CASTS</span><div><b>{ability}</b><p>{row.count} recorded cast events in this encounter.</p></div><small>{row.stopped} stopped</small></article>)}</div> : <p className="analysis-empty">No enemy cast events were available for this pull.</p>}</section>}
     <section className="boss-observed-damage"><h4>Largest recorded incoming abilities</h4>{incomingRows.length ? <div>{incomingRows.map((row) => <div className="boss-observed-row" key={row.key}><span><b>{row.ability}</b><small>{row.source} · {row.hits || '—'} hits</small></span><i><em style={{ width: `${Math.max(2, 100 * row.amount / maximumDamage)}%` }} /></i><strong>{row.amount.toLocaleString()}</strong></div>)}</div> : <p className="analysis-empty">No per-ability damage-taken breakdown was available.</p>}</section>
-    <footer className="boss-guide-links">{guide ? <a href={guide.source} target="_blank" rel="noreferrer">Open encounter strategy source <ExternalLink size={12} /></a> : <><a href={foreverSearch} target="_blank" rel="noreferrer">Wowhead Forever lookup <ExternalLink size={12} /></a><a href={classicSearch} target="_blank" rel="noreferrer">Wowhead Classic lookup <ExternalLink size={12} /></a><a href={tbcSearch} target="_blank" rel="noreferrer">Wowhead TBC lookup <ExternalLink size={12} /></a></>}<small>{(durationMs / 1000).toFixed(0)}s selected fight · log observations are pull-specific; guide notes are reference material.</small></footer>
+    <footer className="boss-guide-links">{guide ? <a href={guide.source} target="_blank" rel="noreferrer">Open encounter source <ExternalLink size={12} /></a> : <><a href={foreverSearch} target="_blank" rel="noreferrer">Wowhead Forever lookup <ExternalLink size={12} /></a><a href={classicSearch} target="_blank" rel="noreferrer">Wowhead Classic lookup <ExternalLink size={12} /></a><a href={tbcSearch} target="_blank" rel="noreferrer">Wowhead TBC lookup <ExternalLink size={12} /></a></>}<small>{(durationMs / 1000).toFixed(0)}s selected fight · log observations are pull-specific; guide notes are reference material.</small></footer>
   </article>
 }
 
@@ -1183,7 +1183,7 @@ function bossEffectRows(value: unknown, fightName: string, durationMs: number, s
   const events = tableRows(value).filter((row) => typeof row.timestamp === 'number').sort((a, b) => Number(a.timestamp) - Number(b.timestamp))
   const playerById = new Map(players.map((actor) => [actor.id, actor]))
   const enemyById = new Map(enemies.map((actor) => [actor.id, actor]))
-  const guide = bossGuideFor(fightName)
+  const guide = bossGuideFor(fightName, reportSite() === 'forever')
   const bossNames = [fightName, ...(guide?.aliases ?? [])].map((name) => name.toLowerCase().replace(/[^a-z0-9]/g, ''))
   const groups = new Map<string, { name: string; provider: string; target: string; providerIsPlayer: boolean; applications: number; appliedAtSeconds: number[]; intervals: Array<[number, number]>; activeAt: number | null }>()
   for (const row of events) {

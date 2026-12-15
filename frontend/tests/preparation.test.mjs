@@ -39,11 +39,23 @@ test('damage, tank and healing consumables respect the selected version and buil
   assert.equal(loadout('TBC','Healer','Spell')[0],'Super Mana Potion')
 })
 
-test('Forever is first in the library with all 13 Hyjal bosses and its own consumables', () => {
+test('Forever is first in the library with all 23 encounter entries and its own consumables', () => {
   assert.equal(BOSS_GUIDES[0].aliases[0], 'bandalar')
-  assert.equal(BOSS_GUIDES.filter(g => g.era === 'Forever').length, 13)
+  assert.equal(BOSS_GUIDES.filter(g => g.era === 'Forever').length, 23)
   assert.equal(loadout('Forever','Ranged','Spell')[0], 'Major Spellblasting Potion')
   assert.equal(loadout('Forever','Melee','Physical')[0], 'Major Frenzy Potion')
   assert.equal(loadout('Forever','Tank','Physical')[1], 'Elixir of the Phalanx')
   assert.equal(loadout('Forever','Healer','Spell')[0], 'Major Mana Potion')
+})
+
+import {foreverFight, foreverRaids} from '../src/forever-raids.ts'
+import {bossGuideFor} from '../src/boss-guides.ts'
+test('Forever ranks and lessons use the correct raid and game version', () => {
+  assert.equal(new Set(foreverRaids.map(f=>f.id)).size,23)
+  for (const fight of foreverRaids) {
+    assert.equal(bossGuideFor(fight.name)?.raid,fight.raid)
+    assert.equal(foreverFight(fight.name)?.size, fight.id === 251084 ? 40 : fight.id < 3400 ? 20 : 10)
+  }
+  assert.equal(bossGuideFor('Onyxia',false)?.era,'Classic')
+  assert.equal(foreverFight('Del’lynar Songwood').id,3487)
 })

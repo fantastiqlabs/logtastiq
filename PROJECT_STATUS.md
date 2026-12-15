@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Forever raids in v0.7.1
+
+Warcraft Logs zones 3001, 3002 and 3003 supply 23 encounters. Uploaded comparisons use the canonical raid size. Eight new speed kills supply ability and consumable examples. Recheck Sonya Darkhallow and Umbrinoth for rankings before adding boss-specific guidance.
+
 ## Rotation Inspector in v0.7.0
 
 Ranked comparisons sample up to three different public reports from the first five eligible sources. Incomplete or ambiguous matches are skipped. Specialization and duration are displayed, not matched. The cooldown model uses a user-entered interval, with no resets or charges. See issues #66 through #70 for proposed follow-ups.

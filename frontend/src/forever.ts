@@ -1,3 +1,5 @@
+import { additional, foreverFight } from './forever-raids.ts'
+import { raidSamples } from './raid-samples.ts'
 import type { BossGuide } from './boss-guides'
 import type { Role } from './preparation'
 
@@ -80,3 +82,28 @@ export const foreverEncounters = [
     ['Chain Lightning','position','Spread before lightning can jump.'],
   ], { Tank:'Call form changes and preserve room for charges.', Healer:'Arrange backup coverage for webbed healers.', Melee:'Leave space near the charge target.', Ranged:'Maintain spread and call Silken Tomb targets.' }),
 ]
+
+for (const [id, name, ...spells] of additional) {
+  const raid = foreverFight(name)!.raid
+  const sample = raidSamples.find(s => s.boss === name)
+  const key = name.toLowerCase()
+  const first = spells[0] ?? 'the first damage spike'
+  const second = spells[1] ?? 'the next large hit'
+  const guide: BossGuide = {
+    aliases: [key], era: 'Forever', raid,
+    summary: sample ? 'Use damage events from a public kill as a starting point. Compare them with your pull before assigning cooldowns.'
+      : 'No ranked kill was available for this encounter in the December 15 sample. Use your own timeline to identify mechanics.',
+    health: 'Varies by tuning', healthNote: 'Check the current fight for health and phase timing.',
+    source: sample ? `https://forever.warcraftlogs.com/reports/${sample.report}#fight=${sample.fight}`
+      : `https://forever.warcraftlogs.com/zone/rankings/3003#boss=${id}`,
+    abilities: spells.map(spell => ({ name:spell, danger:'raid', summary:'Observed in the source kill. Check hit timing, recipients and overlaps in your own log.' })),
+  }
+  foreverEncounters.push({ key, guide, lesson: { name, steps: [
+    'Locate ' + first, 'Check who took ' + second, 'Compare the timing with deaths and defensives',
+  ], jobs: {
+    Tank: 'Check whether melee swings overlap ' + first + ' and plan defensive coverage.',
+    Healer: 'Check health before and after ' + first + ' to plan healing assignments.',
+    Melee: 'Compare your position and cast gaps around ' + second + ' with another melee player.',
+    Ranged: 'Review target swaps and movement around ' + first + ' before planning your opener.',
+  } } })
+}
