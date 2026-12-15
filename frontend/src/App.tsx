@@ -1,3 +1,4 @@
+import { version } from '../package.json'
 import { createContext, FormEvent, ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import './analysis.css'
@@ -476,10 +477,12 @@ function AppearanceControls() {
 
 function Header({ connected }: { connected?: boolean }) {
   const brand = useContext(BrandContext)
+  const build = import.meta.env.VITE_APP_VERSION || 'local'
+  const versionLabel = build.startsWith('v') ? build : `v${version}+${build}`
   const buildDate = import.meta.env.VITE_APP_BUILD_DATE || 'local build'
   const buildDateLabel = buildDate.length >= 16 ? `${buildDate.slice(0, 10)} ${buildDate.slice(11, 16)} UTC` : buildDate
   return <header className="topbar">
-    <a className="brand" href="/" aria-label={`${brand.portal_name} home`}><span className="brand-mark">{brand.logo_url ? <img className="brand-logo" src={brand.logo_url} alt="" /> : <ScrollText size={17} />}</span><span className="brand-name">{brand.portal_name}</span><span className="version" title={`Built ${buildDate}`}>BUILD / {(import.meta.env.VITE_APP_VERSION || 'local').slice(0, 7)} · {buildDateLabel}</span></a>
+    <a className="brand" href="/" aria-label={`${brand.portal_name} home`}><span className="brand-mark">{brand.logo_url ? <img className="brand-logo" src={brand.logo_url} alt="" /> : <ScrollText size={17} />}</span><span className="brand-name">{brand.portal_name}</span><span className="version" title={`Built ${buildDate}`}>{versionLabel} · {buildDateLabel}</span></a>
     <div className="topbar-tools"><AppearanceControls />
     {connected !== undefined && <div className="system-status"><span className={`status-dot ${connected ? 'online' : ''}`} /> API {connected ? 'CONNECTED' : 'OFFLINE'}</div>}
     </div>
