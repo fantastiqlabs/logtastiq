@@ -6,6 +6,8 @@ from collections import defaultdict, deque
 from typing import Any
 
 
+from app.services.class_review import upload_event
+
 MAX_LOG_BYTES = 160 * 1024 * 1024
 TIMESTAMP = re.compile(r"^(\d{1,2}/\d{1,2}/\d{4}) (\d{2}:\d{2}:\d{2}\.\d+)")
 ARMOR_REDUCTION = {
@@ -123,6 +125,8 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
         source_name = fields[2] if len(fields) > 2 else ""
         target_guid = fields[5] if len(fields) > 5 else ""
         target_name = fields[6] if len(fields) > 6 else ""
+        if current is not None:
+            upload_event(current, fields, timestamp)
         for actor_guid, actor_name in ((source_guid, source_name), (target_guid, target_name)):
             if actor_guid.startswith("Player-") and actor_name and actor_name != "nil":
                 if current is not None:
@@ -148,7 +152,9 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 pending_casts.clear()
                 raid_buff_totals.clear()
                 active_raid_buffs.clear()
-            current = {"id": fields[1], "name": fields[2], "start": timestamp, "end": None, "kill": None, "roster": {}, "deaths": [], "boss_casts": []}
+            current = {"id": fields[1], "name": fields[2], "start": timestamp, "end": None, "kill": None, "roster": {}, "deaths": [], "boss_casts": [], "review_events": []}
+            for (_, _, _, _, provider), aura in active_long_buffs.items():
+                current["review_events"].append([0, "gain", provider, aura["target_id"], aura["target"], aura["ability"]])
             encounters.append(current)
             pending_auras.clear()
             aura_totals.clear()

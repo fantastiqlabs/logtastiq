@@ -2,6 +2,7 @@ import asyncio
 import json
 from typing import Any
 
+from app.services.class_review import STREAMS, normalize_review, review_query
 from app.services.report_normalizer import normalize_fight, normalize_report
 from app.services.report_parser import REPORT_HOSTS, ReportSite
 from app.services.sqlite_cache import SQLiteCache
@@ -437,6 +438,7 @@ class ReportService:
                 if previous_fights.get(fight["fight_id"]) != fight:
                     old = previous_fights.get(fight["fight_id"])
                     if old:
+                        self.cache.delete(f"{self.cache_prefix}class:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                     self.cache.delete(f"{self.cache_prefix}analysis:v7:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
@@ -475,6 +477,41 @@ class ReportService:
                 break
             start = cursor
         raise ValueError("Incomplete death stream")
+
+    async def class_review(self, code: str, fight_id: int) -> dict[str, Any]:
+        report = await self.get_report(code)
+        fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
+        if not fight:
+            raise ReportNotFoundError("Fight unavailable.")
+        key = f"{self.cache_prefix}class:v1:{code}:{fight_id}:{fight['end_time_ms']}"
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        variables = {"code": code, "fight": fight_id, "start": fight["start_time_ms"], "end": fight["end_time_ms"]}
+        raw = self._report_from_response(await self.client.query(review_query(list(STREAMS), True), variables))
+        pages: dict[str, list] = {key: [] for key in STREAMS}
+        incomplete = []
+        for stream in STREAMS:
+            page = raw.get(stream)
+            start = variables["start"]
+            for index in range(10):
+                if not isinstance(page, dict) or not isinstance(page.get("data"), list):
+                    incomplete.append(stream)
+                    break
+                pages[stream].extend(page["data"])
+                cursor = page.get("nextPageTimestamp")
+                if cursor is None:
+                    break
+                if index == 9 or not isinstance(cursor, (float, int)) or not start < cursor <= variables["end"]:
+                    incomplete.append(stream)
+                    break
+                start = cursor
+                result = await self.client.query(review_query([stream], False), {**variables, "start": start})
+                page = self._report_from_response(result).get(stream)
+        review = normalize_review(fight, raw, pages, incomplete)
+        if not incomplete:
+            self.cache.set(key, review)
+        return review
 
     async def incoming_damage(self, code: str, fight_id: int) -> list[dict[str, Any]]:
         report = await self.get_report(code)

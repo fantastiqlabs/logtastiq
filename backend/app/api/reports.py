@@ -150,3 +150,14 @@ async def incoming_damage(
         return await service.incoming_damage(report_code, fight_id)
     except Exception as exc:
         _raise_api_error(exc)
+
+
+@router.get("/{report_code}/fights/{fight_id}/class-review")
+async def class_review(
+    fight_id: int, report_code: str = REPORT_CODE_PATH,
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    try:
+        return await service.class_review(report_code, fight_id)
+    except Exception as exc:
+        _raise_api_error(exc)
