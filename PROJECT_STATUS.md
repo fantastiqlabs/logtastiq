@@ -8,6 +8,8 @@ Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aime
 
 ## Current state
 
+- Raid-wide deaths (v0.2.0, #51) load on demand via `GET /reports/{code}/deaths`. Live refresh clears the site-specific cache. Incomplete streams fail visibly after 20 pages or an invalid cursor. Uploaded logs retain player GUIDs and deaths outside boss encounters.
+
 - Public Fresh and Forever report URLs select their own Warcraft Logs GraphQL endpoint. Forever links retain the site through live refresh, selected-fight analysis, and benchmarks. Existing Fresh links and cache keys still work. Forever uses a separate OAuth client configured through `WCL_FOREVER_CLIENT_ID` and `WCL_FOREVER_CLIENT_SECRET`.
 
 - Live polling now has a wall-clock deadline: 30/60/120/240 minutes (default two hours), persisted as `until` in the report URL. Background time and reloads do not extend it; changing frequency preserves the deadline. Expired sessions require explicit restart. Request-time and retry guards prevent fresh live checks after expiry, and live report/analysis/benchmark queries do not automatically refetch on focus/reconnect. Already-started requests can finish; reopening an expired URL may load the ordinary cached report once, but does not restart live polling.

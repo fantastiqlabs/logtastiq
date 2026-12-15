@@ -8,6 +8,10 @@
 
 Logtastiq is a self-hosted Warcraft Logs Fresh and Forever report reader. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+Open **Deaths by ability** above Boss progression to filter the entire report by killing ability. The count separates deaths from unique players, so a player dying twice counts once toward the player total. Choose **All abilities** to reset. Uploaded logs include deaths between encounters and use the last recorded hit within 2.5 seconds as an estimate.
+
+![Example of three Fire Nova deaths across two pulls](docs/assets/raid-deaths.png)
+
 ## Deploy on Unraid
 
 Unraid can run the prebuilt app images from GitHub Container Registry (GHCR); it does not need WSL or a local build toolchain. The repository workflow builds and publishes separate `linux/amd64` backend and frontend images to:
