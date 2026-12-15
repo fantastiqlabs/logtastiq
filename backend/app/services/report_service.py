@@ -2,6 +2,7 @@ import asyncio
 import json
 from typing import Any
 
+from app.services.raid_peers import MATCHES, speed_rows
 from app.services.class_review import STREAMS, normalize_review, review_query
 from app.services.report_normalizer import normalize_fight, normalize_report
 from app.services.report_parser import REPORT_HOSTS, ReportSite
@@ -783,8 +784,8 @@ class ReportService:
         """Return public encounter reports matched by raid size, duration, and available roster data."""
         if strictness not in {"strict", "balanced", "broad"}:
             raise ValueError("Benchmark strictness must be strict, balanced, or broad.")
-        if cohort_source not in {"recent", "execution", "progression"}:
-            raise ValueError("Benchmark source must be recent, execution, or progression.")
+        if cohort_source not in {"recent", "execution", "progression", "nearby", "fastest"}:
+            raise ValueError("Unknown benchmark source.")
         report = await self.get_report(code)
         fight = next((item for item in report["fights"] if item["fight_id"] == fight_id), None)
         if fight is None:
@@ -809,7 +810,19 @@ class ReportService:
         if cached is not None:
             return cached
         analysis = await self.get_fight_analysis(code, fight_id)
-        if cohort_source == "progression":
+        speed = cohort_source in ("nearby", "fastest")
+        nearby = cohort_source == "nearby"
+        target_classes = _class_counts(analysis.get("actors", []))
+        if sum(target_classes.values()) != roster_size:
+            target_classes = {}
+        if speed:
+            if nearby and not target_classes:
+                return _unavailable_benchmarks(fight, strictness, "Complete class counts are required to match similar raids.", cohort_source)
+            rows = await speed_rows(self.client, fight, ranking_size, target_classes, strictness, not nearby)
+            encounter_name = fight["name"]
+            source_label = "Similar raids · slightly faster" if nearby else "Top speed kills"
+            matched_specs = {}
+        elif cohort_source == "progression":
             rows = []
             for attempt in report["fights"]:
                 if (
@@ -876,12 +889,12 @@ class ReportService:
         duration_seconds = fight["duration_ms"] / 1000
         duration_tolerance = {"strict": 0.10, "balanced": 0.20, "broad": None}[strictness]
         progress_tolerance = {"strict": 10.0, "balanced": 20.0, "broad": None}[strictness] if cohort_source == "progression" and fight["kill"] is False else None
-        target_classes = _class_counts(analysis.get("actors", []))
-        if sum(target_classes.values()) != roster_size:
-            target_classes = {}
         target_ilvl = fight.get("average_item_level") or _average_item_level(analysis.get("player_details"))
         composition_floor = {"strict": 0.80, "balanced": 0.60, "broad": None}[strictness]
         item_level_tolerance = {"strict": 3.0, "balanced": 6.0, "broad": None}[strictness]
+        if speed:
+            item_level_tolerance = None
+            duration_tolerance, composition_floor = MATCHES[strictness] if nearby else (None, 0.0)
         candidate_rows = []
         seen_candidates: set[tuple[str, int]] = set()
         for row in rows:
@@ -894,6 +907,8 @@ class ReportService:
             if candidate is None:
                 continue
             key = (candidate["report_code"], candidate["fight_id"])
+            if speed and candidate["report_code"] == code:
+                continue
             if key in seen_candidates:
                 continue
             seen_candidates.add(key)
@@ -929,6 +944,10 @@ class ReportService:
                 reference_fight = reference["fight"]
                 candidate_duration = reference_fight["duration_ms"] / 1000
                 candidate["duration_seconds"] = candidate_duration
+                if nearby and not 0 < candidate_duration < duration_seconds:
+                    continue
+                if speed and duration_seconds:
+                    candidate["time_saved"] = round(duration_seconds - candidate_duration, 2)
                 if duration_tolerance is not None:
                     duration_difference = abs(candidate_duration - duration_seconds) / max(1, duration_seconds)
                     if duration_difference > duration_tolerance:
@@ -943,9 +962,9 @@ class ReportService:
                 ):
                     continue
                 candidate_classes = _class_counts(reference["actors"])
-                if composition_floor is not None and target_classes and sum(candidate_classes.values()) != roster_size:
+                if composition_floor and target_classes and sum(candidate_classes.values()) != roster_size:
                     continue
-                if composition_floor is not None and target_classes and candidate_classes:
+                if composition_floor is not None and target_classes and sum(candidate_classes.values()) == roster_size:
                     overlap = sum(min(count, candidate_classes.get(name, 0)) for name, count in target_classes.items())
                     similarity = overlap / max(1, sum(target_classes.values()), sum(candidate_classes.values()))
                     if similarity < composition_floor:
@@ -971,7 +990,8 @@ class ReportService:
             if len(candidates) >= 5:
                 break
         limitations = [
-            "Reference reports are drawn from WCL's execution-ranked kills, so this cohort is aspirational and not a typical-performance baseline."
+            "Public speed rankings are sampled across up to 20 pages. Class counts do not establish roles, gear or assignments."
+            if speed else "Reference reports are drawn from WCL's execution-ranked kills, so this cohort is aspirational and not a typical-performance baseline."
             if cohort_source == "execution"
             else "Recent references are limited to reports surfaced by up to ten roster characters' same-spec WCL rankings; this is not a random or comprehensive raid sample."
             if cohort_source == "recent"
@@ -992,10 +1012,10 @@ class ReportService:
                 "same encounter",
                 "same difficulty",
                 f"same raid size ({roster_size})",
-                "same-report attempts with the same kill/wipe result" if cohort_source == "progression" else "same-spec recent rankings" if cohort_source == "recent" else "execution leaderboard kills",
-                f"pull duration within {int(duration_tolerance * 100)}%" if duration_tolerance is not None else "duration not filtered",
+                "public speed rankings" if speed else "same-report attempts with the same kill/wipe result" if cohort_source == "progression" else "same-spec recent rankings" if cohort_source == "recent" else "execution leaderboard kills",
+                f"up to {int(duration_tolerance * 100)}% shorter" if nearby else f"pull duration within {int(duration_tolerance * 100)}%" if duration_tolerance is not None else "duration not filtered",
                 f"wipe progress within ±{progress_tolerance:.0f} percentage points when reported" if progress_tolerance is not None else "wipe progress not filtered",
-                f"class composition overlap ≥ {int(composition_floor * 100)}%" if composition_floor is not None and target_classes else "class composition not filtered",
+                f"class composition overlap ≥ {int(composition_floor * 100)}%" if composition_floor and target_classes else "class composition not filtered",
                 f"average item level within ±{item_level_tolerance:.0f}" if item_level_tolerance is not None and target_ilvl is not None else "item level not filtered",
             ],
             "limitations": limitations,

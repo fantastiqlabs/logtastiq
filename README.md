@@ -8,6 +8,14 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Compare similar raids and top speed kills
+
+Choose a Warcraft Logs kill and open **Comparable raid logs**. **Similar raids** looks for kills up to 10% shorter with at least 80% class overlap. It prioritizes matching class counts, then times near a 5% improvement. Change **Matching** for a tighter or broader search. **Top speed kills** shows the quickest available groups of the same roster size. Both show the time difference and class overlap.
+
+Open **Class review → Rotation Inspector → Reference** to inspect a matched raid or top-ranked players. Matches depend on public rankings. Class counts alone cannot tell you each player’s assignment. Wipes use other attempts from the report.
+
+![Choosing raid comparisons](docs/assets/peers.png)
+
 ## Inspect your rotation
 
 Choose **Class review → Rotation Inspector**, select a player and expand the cast timeline. Enter an ability cooldown in seconds to try a single-charge scenario. Select **Other ability** to check a spell with no recorded casts. Adjust the time window to allow for planned holds.

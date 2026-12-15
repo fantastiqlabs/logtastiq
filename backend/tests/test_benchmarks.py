@@ -290,3 +290,40 @@ def test_progression_benchmarks_compare_same_report_wipes() -> None:
     assert result["candidates"][0]["fight_percentage"] == 18.0
     assert any("same kill/wipe result" in item for item in result["match_basis"])
     assert any("wipe progress within ±10" in item for item in result["match_basis"])
+
+
+def test_similar_groups_and_fastest_have_separate_time_and_class_filters():
+    from app.services.raid_peers import QUERY
+
+    class SpeedClient(BenchmarkClient):
+        async def query(self, query, variables):
+            if query == QUERY:
+                return {"worldData": {"encounter": {"fightRankings": {"rankings": [
+                    {"report": {"code": "Guild123", "fightID": 1}, "duration": 57000},
+                    {"report": {"code": "PeerB123", "fightID": 20}, "duration": 40000},
+                    {"report": {"code": "PeerA123", "fightID": 10}, "duration": 57000},
+                ]}}}}
+            return await super().query(query, variables)
+
+    client = SpeedClient()
+    client.peer_reports[("PeerA123", 10)]["fights"][0]["endTime"] = 67000
+    client.peer_reports[("PeerB123", 20)]["fights"][0]["endTime"] = 50000
+    service = ReportService(client, MemoryCache())
+    similar = asyncio.run(service.get_benchmarks("Guild123", 1, "balanced", "nearby"))
+    assert [(c["report_code"], c["time_saved"], c["composition_similarity"]) for c in similar["candidates"]] == [
+        ("PeerA123", 3, 1.0)]
+    top = asyncio.run(service.get_benchmarks("Guild123", 1, "balanced", "fastest"))
+    assert [c["time_saved"] for c in top["candidates"]] == [20, 3]
+    client.peer_reports[("PeerA123", 10)]["fights"][0]["endTime"] = 70001
+    assert asyncio.run(service.get_benchmarks("Guild123", 1, "broad", "nearby"))["status"] == "empty"
+
+
+def test_slightly_faster_search_prefers_matching_rosters_near_midpoint():
+    from unittest.mock import AsyncMock, Mock
+    from app.services.raid_peers import speed_rows
+    rows = [{"duration": duration, "allCharacters": [{"class": role}]} for duration, role in [
+        (54000, "Priest"), (57000, "Mage"), (57000, "Priest"), (59999, "Priest"), (60000, "Priest")]]
+    client = Mock(query=AsyncMock(return_value={"worldData": {"encounter": {"fightRankings": {"rankings": rows}}}}))
+    results = asyncio.run(speed_rows(client, dict(duration_ms=60000, encounter_id=100, difficulty=3),
+                                     1, {"Priest": 1}, "balanced", False))
+    assert [r["duration"] for r in results] == [57000, 59999, 54000]
