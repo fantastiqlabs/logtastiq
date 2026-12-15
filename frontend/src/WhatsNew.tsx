@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['0.7.2', 'Choose your comparison', 'Compare with slightly faster raids that bring similar classes, or switch to top speed kills. Pick a matched raid in Rotation Inspector to review its casts.'],
   ['0.7.1', 'Review every Forever raid', 'Find Onyxia, Barrow Deeps and Hyjal Summit in the Learning Center. Uploaded logs now use the raid’s size for ranked comparisons.'],
   ['0.7.0', 'Inspect your rotation', 'Choose a player in Class review to replay their opener, explore cast gaps, test cooldown timing and compare with ranked kills.'],
   ['0.6.0', 'Check class assignments', 'Open Class review to compare casts across pulls, check curse assignments on each target and see who had raid buffs.'],

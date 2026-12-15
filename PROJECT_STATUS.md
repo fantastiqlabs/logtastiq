@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid comparisons in v0.7.2
+
+The UI defaults to nearby kills and offers top speed kills separately. Nearby matching samples public ranking pages 1–20, filters by roster size and class overlap, and verifies fight details. Empty results stay empty. Same-report progression remains the default for wipes.
+
 ## Forever raids in v0.7.1
 
 Warcraft Logs zones 3001, 3002 and 3003 supply 23 encounters. Uploaded comparisons use the canonical raid size. Eight new speed kills supply ability and consumable examples. Recheck Sonya Darkhallow and Umbrinoth for rankings before adding boss-specific guidance.

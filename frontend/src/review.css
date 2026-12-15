@@ -64,3 +64,6 @@ body[data-theme=light] .replay .heal { color:#116650; }
 .class-review input[type=number] { width:5em; padding:6px; background:transparent; border:1px solid currentColor; border-radius:4px; color:inherit; }
 .class-review label { max-width:100%; }
 .class-review td { min-width:96px; }
+.peer-switch button { font-size:.8rem; padding:7px 12px; cursor:pointer; color:inherit; background:transparent; border-radius:5px; border:1px solid currentColor; }
+.peer-switch button[aria-pressed=true] { background:var(--theme-accent-cool,#85cfc4); color:#162125; }
+.benchmark-card .benchmark-filter select { max-width:100%; }
