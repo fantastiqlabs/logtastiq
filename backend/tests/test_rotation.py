@@ -52,3 +52,14 @@ def test_onyxia_encounter_id_is_accepted_by_the_route():
     response = TestClient(app).get("/reports/comparisons/ranked/rotations", params={
         "boss": 251084, "size": 40, "difficulty": 3, "player_class": "Warlock", "metric": "dps"})
     assert response.status_code == 200
+
+
+def test_large_raid_refetches_complete_player_window():
+    page = dict(REPORT, events={"data": [], "nextPageTimestamp": 1200})
+    responses = [{"worldData": {"encounter": {"characterRankings": {"rankings": [RANK]}}}},
+                 {"reportData": {"report": page}}, {"reportData": {"report": {"events": REPORT["events"]}}}]
+    service = Mock(cache_prefix="forever:", cache=Mock(get=lambda _: None),
+                   client=Mock(query=AsyncMock(side_effect=responses)))
+    peers = asyncio.run(ranked_peers(service, 3337, 3, 20, "Warlock", "dps"))
+    assert service.client.query.call_args.args[1] == {"code": "xyz", "fight": 1, "actor": 2, "start": 500, "end": 3000}
+    assert peers[0]["casts"] == [[400, "Shadow Bolt"]]

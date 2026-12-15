@@ -23,6 +23,24 @@ query RankedCasts($code: String!, $fight: Int!) {
 """
 
 
+PLAYER_CASTS = """
+query PlayerCasts($code: String!, $fight: Int!, $actor: Int!, $start: Float!, $end: Float!) {
+  reportData { report(code: $code) {
+    events(fightIDs: [$fight], sourceID: $actor, startTime: $start, endTime: $end,
+           dataType: Casts, limit: 10000, useAbilityIDs: true, useActorIDs: true) {
+      data nextPageTimestamp
+    }
+  } }
+}
+"""
+
+
+def player_ids(master: dict, fight: dict, rank: dict, filters: dict) -> list[int]:
+    return [a["id"] for a in master.get("actors") or [] if a.get("type") == "Player"
+               and a.get("name") == rank.get("name") and a.get("subType") == filters["class"]
+               and a.get("id") in (fight.get("friendlyPlayers") or [])]
+
+
 def peer_sample(report: dict, rank: dict, filters: dict) -> dict | None:
     event_page = report.get("events") or {}
     fights = report.get("fights") or []
@@ -37,9 +55,7 @@ def peer_sample(report: dict, rank: dict, filters: dict) -> dict | None:
             and matches_size):
         return None
     master = report.get("masterData") or {}
-    matches = [a["id"] for a in master.get("actors") or [] if a.get("type") == "Player"
-               and a.get("name") == rank.get("name") and a.get("subType") == filters["class"]
-               and a.get("id") in (fight.get("friendlyPlayers") or [])]
+    matches = player_ids(master, fight, rank, filters)
     if len(matches) != 1:
         return None
     spells = {a["gameID"]: a["name"] for a in master.get("abilities") or []}
@@ -79,6 +95,20 @@ async def ranked_peers(service: Any, boss: int, difficulty: int, size: int, play
         except WCLAPIError:
             break
         report = (raw.get("reportData") or {}).get("report") or {}
+        # A large raid can fill a page. Retry the entire window for the matched player only.
+        if (report.get("events") or {}).get("nextPageTimestamp") is not None:
+            fight = (report.get("fights") or [{}])[0]
+            ids = player_ids(report.get("masterData") or {}, fight, rank, filters)
+            if len(ids) == 1 and fight.get("startTime") is not None and fight.get("endTime") is not None:
+                try:
+                    result = await service.client.query(PLAYER_CASTS, {
+                        "code": code, "fight": ref["fightID"], "actor": ids[0],
+                        "start": fight["startTime"], "end": fight["endTime"],
+                    })
+                except WCLAPIError:
+                    break
+                single = (result.get("reportData") or {}).get("report") or {}
+                report = {**report, "events": single.get("events")}
         sample = peer_sample(report, rank, filters)
         if sample:
             samples.append(sample)
