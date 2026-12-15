@@ -1,3 +1,4 @@
+import { PullLesson } from './LearningCenter'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { bossGuideFor } from './boss-guides'
@@ -7,17 +8,19 @@ type Props = {
   fight: string
   incoming: Incoming[] | string
   casts: CastOutcome[]
+  forever: boolean
   complete: boolean
 }
 
-export function Mechanics({ fight, incoming, casts, complete }: Props) {
+export function Mechanics({ forever, fight, incoming, casts, complete }: Props) {
+  const [learn, setLearn] = useState(false)
   const [open, setOpen] = useState(false)
   const [spell, setSpell] = useState('')
   const [all, setAll] = useState(false)
   const url = typeof incoming === 'string' ? incoming : ''
   const query = useQuery<Incoming[]>({
     queryKey: ['incoming', url],
-    enabled: open && !!url,
+    enabled: (open || learn) && !!url,
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -38,7 +41,16 @@ export function Mechanics({ fight, incoming, casts, complete }: Props) {
   const cues = guide?.abilities.filter(a => a.name.toLowerCase().split(' / ').some(name =>
     selected.some(hit => hit.ability.toLowerCase() === name)))
   const amount = selected.reduce((n,r) => n + r.amount, 0)
-  return <details className="review mechanics" onToggle={e => setOpen(e.currentTarget.open)}>
+  return <>
+    <details className="review learning" onToggle={e => setLearn(e.currentTarget.open)}>
+      <summary>Learning Center · Roles &amp; consumables</summary>
+      {learn && <>
+        {!rows && (query.isError ? <button onClick={() => query.refetch()}>Retry player damage</button> : <p role="status">Loading player damage…</p>)}
+        {rows && !rows.length && <p>No player damage available for this pull. Showing general preparation.</p>}
+        <PullLesson forever={forever} fight={fight} rows={rows} casts={casts} />
+      </>}
+    </details>
+    <details className="review mechanics" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>Mechanics review · {fight}</summary>
     {open && <>
       <h4>Potentially avoidable damage</h4>
@@ -74,5 +86,6 @@ export function Mechanics({ fight, incoming, casts, complete }: Props) {
           <td>{k.players.join(', ') || '—'}</td>
         </tr>)}</tbody></table></div> : <p>No stops or watchlist completions observed in the available events.</p>}
     </>}
-  </details>
+    </details>
+  </>
 }

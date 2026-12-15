@@ -1,0 +1,22 @@
+import { useRef } from 'react'
+
+const releases = [
+  ['0.5.0', 'Prepare for the next pull', 'Explore Forever guides, role loadouts and consumables from 15 ranked kills. Open Hall of Shame directly under Raid survival.'],
+  ['0.4.0', 'Review mechanics', 'Find ground damage by player and compare interrupts with enemy casts that got through.'],
+  ['0.3.0', 'Learn from wipes', 'Sort deaths by time or ability, replay the last ten seconds, and see who died first. Try the optional Hall of Shame.'],
+  ['0.2.1', 'Check your version', 'See the release number and build date in the header.'],
+  ['0.2.0', 'Filter raid deaths', 'Choose a killing ability to see every matching death and the number of unique players across the raid.'],
+]
+
+export function WhatsNew() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  return <>
+    <button className="news-trigger" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>What’s new</button>
+    <dialog className="news-dialog" ref={dialog} aria-labelledby="news-title">
+      <div><h2 id="news-title">What’s new</h2><form method="dialog"><button autoFocus>Close</button></form></div>
+      {releases.map(([version, title, summary]) => <section key={version}>
+        <h3><span>v{version}</span> {title}</h3><p>{summary}</p>
+      </section>)}
+    </dialog>
+  </>
+}

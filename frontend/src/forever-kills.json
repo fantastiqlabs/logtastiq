@@ -1,0 +1,17 @@
+[
+  {"boss": "Bandalar", "rank": 1, "report": "4fFn2W8BqZdMAxpa", "fight": 1, "spell": 1, "frenzy": 2, "arcane": 9, "mongoose": 15},
+  {"boss": "Bandalar", "rank": 2, "report": "H2aMNcpW6TxmyfAV", "fight": 1, "spell": 5, "frenzy": 2, "arcane": 8, "mongoose": 16},
+  {"boss": "Bandalar", "rank": 3, "report": "2prxW6qC1BXaVTbY", "fight": 8, "spell": 5, "frenzy": 1, "arcane": 11, "mongoose": 14},
+  {"boss": "Bandalar", "rank": 4, "report": "m43W6jNTqFgHPdDB", "fight": 1, "spell": 3, "frenzy": 1, "arcane": 8, "mongoose": 15},
+  {"boss": "Bandalar", "rank": 5, "report": "C1w2zZdJW3jmDqPQ", "fight": 9, "spell": 2, "frenzy": 3, "arcane": 8, "mongoose": 14},
+  {"boss": "Kathris the Haunted", "rank": 1, "report": "w4gbhLdBaTcCPMWq", "fight": 25, "spell": 7, "frenzy": 2, "arcane": 11, "mongoose": 19},
+  {"boss": "Kathris the Haunted", "rank": 2, "report": "jCnXpDbV3LMGqhx6", "fight": 51, "spell": 1, "frenzy": 5, "arcane": 6, "mongoose": 11},
+  {"boss": "Kathris the Haunted", "rank": 3, "report": "nAq7VjKPRM1L86pm", "fight": 18, "spell": 3, "frenzy": 2, "arcane": 9, "mongoose": 16},
+  {"boss": "Kathris the Haunted", "rank": 4, "report": "CyXZ1w3aq6nYNpJf", "fight": 12, "spell": 7, "frenzy": 3, "arcane": 10, "mongoose": 18},
+  {"boss": "Kathris the Haunted", "rank": 5, "report": "GxCpwQB94D8jnatZ", "fight": 33, "spell": 5, "frenzy": 1, "arcane": 11, "mongoose": 20},
+  {"boss": "The Wild King", "rank": 1, "report": "vrW3bwcFGM4q2KnH", "fight": 28, "spell": 3, "frenzy": 2, "arcane": 9, "mongoose": 17},
+  {"boss": "The Wild King", "rank": 2, "report": "6JRwrLHnTGKfPZkt", "fight": 8, "spell": 2, "frenzy": 2, "arcane": 5, "mongoose": 17},
+  {"boss": "The Wild King", "rank": 3, "report": "NMntKfXWzQbT9mgZ", "fight": 46, "spell": 3, "frenzy": 3, "arcane": 8, "mongoose": 17},
+  {"boss": "The Wild King", "rank": 4, "report": "GxCpwQB94D8jnatZ", "fight": 72, "spell": 3, "frenzy": 1, "arcane": 11, "mongoose": 19},
+  {"boss": "The Wild King", "rank": 5, "report": "T972wpLFDd8H4bhZ", "fight": 16, "spell": 2, "frenzy": 0, "arcane": 7, "mongoose": 16}
+]

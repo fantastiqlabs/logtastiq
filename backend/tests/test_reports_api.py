@@ -143,7 +143,8 @@ def test_forever_api_transport_and_cache_are_site_specific(tmp_path) -> None:
             "report_url": "https://forever.warcraftlogs.com/reports/AbC123#fight=last",
         })
         assert parsed.json() == {"report_code": "AbC123", "site": "forever"}
-        assert client.get("/api/reports/AbC123").json()["title"] == "fresh.warcraftlogs.com"
+        assert client.get("/api/reports/AbC123?site=fresh").json()["title"] == "fresh.warcraftlogs.com"
+        assert client.get("/api/reports/AbC123").json()["title"] == "www.warcraftlogs.com"
         assert client.get("/api/reports/AbC123?site=forever").json()["title"] == "www.warcraftlogs.com"
         assert len(client.get("/api/reports/AbC123/fights?site=forever").json()) == 3
         assert client.get("/api/reports/AbC123?site=unknown").status_code == 422

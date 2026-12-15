@@ -38,6 +38,7 @@ def create_app(
             "wcl_graphql_url": "https://www.warcraftlogs.com/api/v2/client",
         })
         application.state.report_service = fresh
+        application.state.default_site = "forever" if app_settings.wcl_forever_client_id else "fresh"
         application.state.report_services = {
             "fresh": fresh,
             "forever": ReportService(WCLClient(forever_settings, http=http, site="forever"), cache, site="forever"),
@@ -49,7 +50,7 @@ def create_app(
             await http.aclose()
             engine.dispose()
 
-    application = FastAPI(title=app_settings.app_name, version="0.4.0", lifespan=lifespan)
+    application = FastAPI(title=app_settings.app_name, version="0.5.0", lifespan=lifespan)
     application.state.settings = app_settings
     application.add_middleware(
         CORSMiddleware,

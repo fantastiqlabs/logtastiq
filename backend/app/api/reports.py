@@ -25,8 +25,8 @@ class ParseReportResponse(BaseModel):
     site: ReportSite = "fresh"
 
 
-def get_report_service(request: Request, site: ReportSite = Query(default="fresh")) -> ReportService:
-    return request.app.state.report_services[site]
+def get_report_service(request: Request, site: ReportSite | None = Query(default=None)) -> ReportService:
+    return request.app.state.report_services[site or request.app.state.default_site]
 
 
 def _raise_api_error(exc: Exception) -> None:
