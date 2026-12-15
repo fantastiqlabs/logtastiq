@@ -1,10 +1,12 @@
+import { foreverEncounters } from './forever.ts'
 export type BossAbilityGuide = { name: string; danger: 'tank' | 'raid' | 'position' | 'interrupt'; summary: string }
-export type BossGuide = { aliases: string[]; era: 'Classic' | 'TBC'; raid: string; summary: string; health: string; healthNote: string; source: string; abilities: BossAbilityGuide[] }
+export type BossGuide = { aliases: string[]; era: 'Classic' | 'TBC' | 'Forever'; raid: string; summary: string; health: string; healthNote: string; source: string; abilities: BossAbilityGuide[] }
 
 // Short encounter notes are references, not judgments about individual players.
 // Health and incoming damage vary across versions, raid sizes, and tuning; we only
 // show a numeric value when it is explicitly tied to a source and mode.
 export const BOSS_GUIDES: BossGuide[] = [
+  ...foreverEncounters.map(entry => entry.guide),
   { aliases: ['magtheridon'], era: 'TBC', raid: "Magtheridon's Lair", summary: 'Multi-phase encounter: control the Hellfire Channelers, then rotate five-person cube teams to stop Blast Nova.', health: 'Mode-specific', healthNote: 'The accessible reports may use different TBC builds; verify the source guide for the matching mode.', source: 'https://www.wowhead.com/tbc/guide/magtheridon-magtheridons-lair-strategy-burning-crusade-classic', abilities: [
     { name: 'Blast Nova', danger: 'raid', summary: 'Raid-wide fire damage over time. Five assigned players must activate their cubes together; a normal interrupt is not the mechanic.' },
     { name: 'Shadow Bolt Volley', danger: 'raid', summary: 'Channeler area damage. Spread channelers and interrupt or outrange their volleys.' },

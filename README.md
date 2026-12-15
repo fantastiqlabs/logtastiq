@@ -6,9 +6,23 @@
 
 **Turn Warcraft Logs into clear next steps.**
 
-Logtastiq is a self-hosted Warcraft Logs Fresh and Forever report reader. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
+Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
-Open **Deaths by ability** above Boss progression to filter the entire report by killing ability. The count separates deaths from unique players, so a player dying twice counts once toward the player total. Choose **All abilities** to reset. Uploaded logs include deaths between encounters and use the last recorded hit within 2.5 seconds as an estimate.
+## Prepare for a pull
+
+Open **What’s new** in the header for short release notes. The home page **Learning Center** lets you choose an encounter and role before you have a log. In a selected pull, open **Learning Center · Roles & consumables** and select your player, role, build and game version.
+
+Forever’s 13 Hyjal Summit encounters appear first. In a Forever loadout, expand **What fast Forever groups used** for individual source links and item counts from the top five public 20-player speed kills each of Bandalar, Kathris and The Wild King on December 15, 2026. Each kill counts at most once per item. Player counts deduplicate actors within a kill. The snapshot uses exact cast names for potions and pull-start auras for elixirs. Some effects have generic names and may be missing. The same player may appear in several fights.
+
+See the [Forever raid overview](https://www.icy-veins.com/wow-forever/hyjal-summit-overview), [buff stacking guide](https://www.wowhead.com/forever/news/how-consumables-stack-in-wow-forever-384115) and the consumable references for [casters](https://www.icy-veins.com/wow-forever/arcane-mage-ranged-dps-pve-consumables-consumables), [physical DPS](https://www.icy-veins.com/wow-forever/combat-rogue-melee-dps-pve-consumables-consumables), [tanks](https://www.icy-veins.com/wow-forever/protection-warrior-tank-pve-consumables-consumables) and [healers](https://www.icy-veins.com/wow-forever/discipline-priest-healer-pve-consumables-consumables).
+
+Potion and elixir choices are examples for the selected build. The app suggests a protection potion if a single supported school accounts for at least 2,000 damage and a quarter of your recorded incoming damage. These are review thresholds. Mixed and unknown schools count toward the total only. Check the encounter plan before spending your potion cooldown.
+
+![Learning Center with a player’s damage schools](docs/assets/learning.png)
+
+## Review raid survival
+
+Select **Deaths by ability** under **Raid survival** above Boss progression to filter the entire report by killing ability. The count separates deaths from unique players, so a player dying twice counts once toward the player total. Choose **All abilities** to reset. Uploaded logs include deaths between encounters and use the last recorded hit within 2.5 seconds as an estimate.
 
 Choose **Sort deaths** for ability A–Z, Z–A or chronological order across the raid. **Replay 10s** shows damage and healing before a death. Select **Survival & wipes** to compare boss pulls or **Hall of Shame** for optional guild rankings. The collapse filter hides deaths after three distinct players die within ten seconds on a recorded wipe. This estimate cannot identify a wipe call.
 
@@ -16,7 +30,7 @@ Choose **Sort deaths** for ability A–Z, Z–A or chronological order across th
 
 ![Optional guild rankings](docs/assets/hall.png)
 
-![Example of three Fire Nova deaths across two pulls](docs/assets/raid-deaths.png)
+## Review mechanics
 
 Open **Mechanics review** on a selected pull to inspect tracked ground effects, all incoming damage, or enemy casts and interrupt outcomes. The watchlist is encounter-specific. A completed cast may have been intentional or impossible to interrupt.
 
@@ -85,7 +99,7 @@ Live updates stop automatically after **2 hours** by default. Choose **Stop afte
 
 Choose **Live updates** to check an ongoing public report every 30 seconds, 1 minute (default), 2 minutes, or 5 minutes. Paste the report URL and choose **ANALYZE LOG**. The report page lets you change the interval or turn it **Off**, and preserves your selected pull while adding new fights. Checks pause in background tabs. Someone must be uploading to the same report through Warcraft Logs for new data to appear. Failed updates retain the last loaded report and retry at the selected interval. Live checks fetch a fresh overview instead of waiting for the normal server cache; benchmark comparisons retain their existing cache lifetime. The regular Warcraft Logs and file-upload tabs remain available.
 
-Paste a Fresh URL such as `https://fresh.warcraftlogs.com/reports/REPORTCODE`, choose **ANALYZE LOG**, then the app navigates to `/reports/REPORTCODE`. The backend validates Fresh and Forever report URLs, keeps their caches separate, and uses the matching endpoint. It retrieves and normalizes report/fight data, and caches the JSON representations in SQLite for `CACHE_TTL_SECONDS` (default 900 seconds).
+Paste a Forever URL such as `https://forever.warcraftlogs.com/reports/REPORTCODE` and choose **ANALYZE LOG**. For older Fresh bookmarks use `/reports/REPORTCODE?site=fresh`. The backend validates Fresh and Forever report URLs, keeps their caches separate, and uses the matching endpoint. It retrieves and normalizes report/fight data, and caches the JSON representations in SQLite for `CACHE_TTL_SECONDS` (default 900 seconds).
 
 ## Configuration
 

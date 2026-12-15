@@ -1,3 +1,5 @@
+import { LearningLibrary } from './LearningCenter'
+import { WhatsNew } from './WhatsNew'
 import { Mechanics } from './Mechanics'
 import type { Incoming } from './mechanics'
 import { HallOfShame } from './HallOfShame'
@@ -90,12 +92,12 @@ async function getHealth(): Promise<Health> {
 }
 
 function reportSite() {
-  return new URLSearchParams(window.location.search).get('site') === 'forever' ? 'forever' : 'fresh'
+  return new URLSearchParams(window.location.search).get('site') === 'fresh' ? 'fresh' : 'forever'
 }
 
 function reportPath(code: string, site: string, path = '', options: Record<string, string> = {}) {
   const params = new URLSearchParams(options)
-  if (site === 'forever') params.set('site', site)
+  params.set('site', site)
   return `/reports/${encodeURIComponent(code)}${path}${params.size ? '?' + params : ''}`
 }
 
@@ -488,7 +490,7 @@ function Header({ connected }: { connected?: boolean }) {
   const buildDateLabel = buildDate.length >= 16 ? `${buildDate.slice(0, 10)} ${buildDate.slice(11, 16)} UTC` : buildDate
   return <header className="topbar">
     <a className="brand" href="/" aria-label={`${brand.portal_name} home`}><span className="brand-mark">{brand.logo_url ? <img className="brand-logo" src={brand.logo_url} alt="" /> : <ScrollText size={17} />}</span><span className="brand-name">{brand.portal_name}</span><span className="version" title={`Built ${buildDate}`}>{versionLabel} · {buildDateLabel}</span></a>
-    <div className="topbar-tools"><AppearanceControls />
+    <WhatsNew /><div className="topbar-tools"><AppearanceControls />
     {connected !== undefined && <div className="system-status"><span className={`status-dot ${connected ? 'online' : ''}`} /> API {connected ? 'CONNECTED' : 'OFFLINE'}</div>}
     </div>
   </header>
@@ -545,7 +547,7 @@ function HomePage() {
   return <main className="shell">
     <Header connected={health.isSuccess} />
     <section className="intro">
-      <div className="eyebrow"><Activity size={14} /> WARCRAFT LOGS · FRESH</div>
+      <div className="eyebrow"><Activity size={14} /> WARCRAFT LOGS · FOREVER</div>
       <h1>Read the raid.</h1>
       <p>A private, self-hosted workspace for understanding every pull.</p>
     </section>
@@ -555,16 +557,17 @@ function HomePage() {
       {sourceTab !== 'upload' ? <>
       <form className="report-form" onSubmit={analyzeReport}>
         <label htmlFor="report-url">REPORT URL</label>
-        <div className="input-row"><input id="report-url" type="url" required value={reportUrl} onChange={(event) => setReportUrl(event.target.value)} placeholder="https://fresh.warcraftlogs.com/reports/…" /><button type="submit" disabled={submitting}>{submitting ? <LoaderCircle className="spin" size={15} /> : 'ANALYZE LOG'} {!submitting && <ArrowUpRight size={15} />}</button></div>
+        <div className="input-row"><input id="report-url" type="url" required value={reportUrl} onChange={(event) => setReportUrl(event.target.value)} placeholder="https://forever.warcraftlogs.com/reports/…" /><button type="submit" disabled={submitting}>{submitting ? <LoaderCircle className="spin" size={15} /> : 'ANALYZE LOG'} {!submitting && <ArrowUpRight size={15} />}</button></div>
         {sourceTab === 'live' && <div className="live-settings"><RefreshInterval value={refreshSeconds} onChange={setRefreshSeconds} /><SessionDuration value={sessionMinutes} onChange={setSessionMinutes} /><p>Check for new pulls until the selected time limit, then stop automatically. Checks pause in background tabs; time away still counts toward the limit.</p></div>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
-      <div className="panel-foot"><span>Paste a public Fresh or Forever report link to begin.</span><span>PRIVATE BY DESIGN</span></div></> : <>
+      <div className="panel-foot"><span>Paste a public Forever or Fresh report link to begin.</span><span>PRIVATE BY DESIGN</span></div></> : <>
       <form className="report-form" onSubmit={async (event) => { event.preventDefault(); const file = (event.currentTarget.elements.namedItem('combat-log') as HTMLInputElement).files?.[0]; if (!file) return; setLocalLoading(true); setLocalError(''); setLocalLog(null); try { setLocalLog(await uploadCombatLog(file)) } catch (err) { setLocalError(err instanceof Error ? err.message : 'Could not analyze this combat log.') } finally { setLocalLoading(false) } }}>
         <label htmlFor="combat-log">WOW ADVANCED COMBAT LOG (.TXT OR .LOG, UP TO 160 MB · LARGE FILES COMPRESSED)</label><div className="input-row"><input id="combat-log" name="combat-log" type="file" accept=".txt,.log,text/plain" required /><button type="submit" disabled={localLoading}>{localLoading ? <LoaderCircle className="spin" size={15} /> : 'ANALYZE FILE'} {!localLoading && <ArrowUpRight size={15} />}</button></div>{localError && <p className="form-error" role="alert">{localError}</p>}
       </form><div className="panel-foot"><span>Analysis runs locally on this server. The file is not sent to Warcraft Logs.</span><span>UPLOAD</span></div>
       </>}
     </section>
+    {!localLog && <LearningLibrary />}
     {localLog && <LocalLogView log={localLog} />}
     {!localLog && <section className="empty-state"><div className="empty-icon"><Swords size={19} /></div><div><h3>Awaiting encounter data</h3><p>Report overview, boss progression, kills, wipes, and fight durations appear after analysis.</p></div><span className="empty-index">— / —</span></section>}
     <Footer />
@@ -583,16 +586,13 @@ function LocalLogView({ log }: { log: LocalLog }) {
   const maximumDamage = Math.max(1, ...encounter.damage_sources.flatMap((row) => row.sources.map((source) => source.amount)))
   const formatFightTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
   return <section className="local-log-panel"><div className="card-heading"><div><h3>Combat log overview</h3><p>{log.file_name} · {log.encounter_count} boss encounters</p></div><span>{log.line_count.toLocaleString()} LINES</span></div>
-    <details className="raid-deaths">
-      <summary>Deaths by ability · Entire log · Survival &amp; wipes</summary>
-      <DeathFilter local pulls={log.encounters.map((fight, index) => ({
+    <RaidSurvival local>{view => <DeathFilter view={view} local pulls={log.encounters.map((fight, index) => ({
         id: index + 1, boss: fight.name, kill: fight.kill, roster: fight.roster,
       }))} rows={log.raid_deaths.map(death => ({
         id: death.player_id, elapsed: death.elapsed_ms, pull: death.pull, replay: death.replay, player: death.player, time: death.timestamp_seconds * 1000,
         ability: death.last_hit?.ability ?? 'Unknown ability',
         fight: death.pull ? `#${death.pull} · ${log.encounters[death.pull - 1].name}` : 'Outside fights',
-      }))} />
-    </details>
+      }))} />}</RaidSurvival>
     <div className="local-encounter-control"><label className="local-select-label" htmlFor="encounter-select">BOSS ENCOUNTER</label><select id="encounter-select" value={selected} onChange={(event) => setSelected(Number(event.target.value))}>{log.encounters.map((fight, index) => <option key={`${fight.id}-${index}`} value={index}>{fight.name} · {fight.kill ? 'Kill' : fight.kill === false ? 'Wipe' : 'Unknown'}</option>)}</select></div>
     <div className="local-statline"><strong>{encounter.name}</strong><span>{formatFightTime(encounter.duration_seconds)}</span><span>{encounter.kill ? 'KILL' : encounter.kill === false ? 'WIPE' : 'INCOMPLETE'}</span></div>
     <div className="local-summary-grid"><article><span>FIGHT LENGTH</span><strong>{formatFightTime(encounter.duration_seconds)}</strong><small>selected encounter</small></article><article><span>ROSTER</span><strong>{encounter.roster.length}</strong><small>players observed</small></article><article className={encounter.deaths.length ? 'local-summary-alert' : ''}><span>DEATHS</span><strong>{encounter.deaths.length}</strong><small>player deaths recorded</small></article><article><span>DAMAGE TAKEN</span><strong>{totalDamageTaken.toLocaleString()}</strong><small>logged player damage</small></article></div>
@@ -618,8 +618,8 @@ function LocalLogView({ log }: { log: LocalLog }) {
       <p className="data-note">Only buffs recorded on at least one player are listed. “Not seen” means the log contains no application or active interval for that player; verify assignments and logging coverage before treating it as a miss.</p>
     </section>
     <ObservedRaidBuffCard rows={encounter.raid_buffs} />
-    <section className="local-analysis-section"><div className="local-section-heading"><div><span className="local-section-kicker">05 / ARMOR</span><h4>Estimated armor reduction</h4></div><span>ESTIMATES</span></div>{encounter.armor_reduction.length ? <div className="armor-grid">{encounter.armor_reduction.map((item) => <article key={item.ability}><span>{item.ability}</span><strong>{item.estimated_armor_reduction.toLocaleString()} armor</strong><small>{item.uptime_seconds}s applied · {item.targets} targets</small></article>)}</div> : <p className="analysis-empty">No recognized armor-reduction debuffs were recorded.</p>}</section>
-    <details className="local-compare"><summary>Compare with a Warcraft Logs report</summary><form onSubmit={(event) => { event.preventDefault(); const url = new URL(wclUrl); const match = url.pathname.match(/^\/reports\/([A-Za-z0-9]+)\/?$/); if (match && ['fresh.warcraftlogs.com', 'forever.warcraftlogs.com'].includes(url.hostname)) window.open(reportPath(match[1], url.hostname.split('.')[0]), '_blank', 'noopener,noreferrer') }}><label htmlFor="local-wcl-url">PUBLIC FRESH OR FOREVER REPORT URL</label><div className="input-row"><input id="local-wcl-url" type="url" value={wclUrl} onChange={(event) => setWclUrl(event.target.value)} placeholder="https://fresh.warcraftlogs.com/reports/…" required /><button type="submit">OPEN COMPARISON <ExternalLink size={14} /></button></div></form><small>Opens the WCL report analyzer in a second tab for side-by-side review.</small></details>
+    <section className="local-analysis-section"><div className="local-section-heading"><div><span className="local-section-kicker">05 / ARMOR</span><h4>Armor debuff coverage</h4></div><span>OBSERVED</span></div>{encounter.armor_reduction.length ? <div className="armor-grid">{encounter.armor_reduction.map((item) => <article key={item.ability}><span>{item.ability}</span><strong>{item.uptime_seconds}s applied</strong><small>{item.targets} targets</small></article>)}</div> : <p className="analysis-empty">No recognized armor-reduction debuffs were recorded.</p>}</section>
+    <details className="local-compare"><summary>Compare with a Warcraft Logs report</summary><form onSubmit={(event) => { event.preventDefault(); const url = new URL(wclUrl); const match = url.pathname.match(/^\/reports\/([A-Za-z0-9]+)\/?$/); if (match && ['fresh.warcraftlogs.com', 'forever.warcraftlogs.com'].includes(url.hostname)) window.open(reportPath(match[1], url.hostname.split('.')[0]), '_blank', 'noopener,noreferrer') }}><label htmlFor="local-wcl-url">PUBLIC FOREVER OR FRESH REPORT URL</label><div className="input-row"><input id="local-wcl-url" type="url" value={wclUrl} onChange={(event) => setWclUrl(event.target.value)} placeholder="https://forever.warcraftlogs.com/reports/…" required /><button type="submit">OPEN COMPARISON <ExternalLink size={14} /></button></div></form><small>Opens the WCL report analyzer in a second tab for side-by-side review.</small></details>
   </section>
 }
 
@@ -631,12 +631,28 @@ function LocalDebuffBucket({ title, rows, duration }: { title: string; rows: Loc
 
 type RaidEvents = { players: Actor[]; events: Record<string, unknown>[]; abilities: FightAnalysis['abilities'] }
 
-function ReportDeaths({ report, updated }: { report: Report; updated: number }) {
-  const [open, setOpen] = useState(false)
+type SurvivalView = 'deaths' | 'survival' | 'hall'
+const survivalViews = [
+  ['deaths', 'Deaths by ability'], ['survival', 'Survival & wipes'], ['hall', 'Hall of Shame'],
+] as const
+
+function RaidSurvival({ local, children }: { local?: boolean; children: (view: SurvivalView) => ReactNode }) {
+  const [view, setView] = useState<SurvivalView | null>(null)
+  return <section className="raid-deaths" aria-label="Raid survival">
+    <div className="survival-nav">
+      <h3>Raid survival <small>· Entire {local ? 'log' : 'report'}</small></h3>
+      <div className="review-switch">{survivalViews.map(([id,label]) =>
+        <button key={id} aria-expanded={view === id} onClick={() => setView(view === id ? null : id)}>{label}</button>
+      )}</div>
+    </div>
+    {view && children(view)}
+  </section>
+}
+
+function ReportDeaths({ report, updated, view }: { report: Report; updated: number; view: SurvivalView }) {
   const query = useQuery<RaidEvents>({
     queryKey: ['raid-deaths', reportSite(), report.code, updated],
     placeholderData: keepPreviousData,
-    enabled: open,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
     retry: false,
@@ -669,31 +685,22 @@ function ReportDeaths({ report, updated }: { report: Report; updated: number }) 
       }]
     })
   }, [query.data, report.fights])
-  return <details className="raid-deaths" onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>Deaths by ability · Entire report · Survival &amp; wipes</summary>
-    {query.isError ? <p role="alert">Could not load the complete death list. <button onClick={() => query.refetch()}>Retry</button></p>
-      : query.data ? <DeathFilter pulls={pulls} rows={rows} /> : <p role="status">Loading deaths…</p>}
-  </details>
+  if (query.isError) return <p role="alert">Could not load the complete death list. <button onClick={() => query.refetch()}>Retry</button></p>
+  return query.data ? <DeathFilter view={view} pulls={pulls} rows={rows} /> : <p role="status">Loading deaths…</p>
 }
 
-function DeathFilter({ rows, pulls, local = false }: { pulls: Pull[]; rows: RaidDeath[]; local?: boolean }) {
+function DeathFilter({ rows, pulls, view, local = false }: { pulls: Pull[]; rows: RaidDeath[]; view: SurvivalView; local?: boolean }) {
   const [selected, setSelected] = useState('')
   const [order, setOrder] = useState<DeathOrder>('first')
-  const [view, setView] = useState<'deaths' | 'survival' | 'hall'>('deaths')
+  if (view === 'hall') return <HallOfShame rows={rows} pulls={pulls} local={local} />
+  if (view === 'survival') return <Survival rows={rows} pulls={pulls} local={local} />
+  if (!rows.length) return <p>No player deaths recorded.</p>
   const counts = new Map<string, number>()
   for (const row of rows) counts.set(row.ability, (counts.get(row.ability) ?? 0) + 1)
   const ability = counts.has(selected) ? selected : ''
   const matches = orderDeaths(ability ? rows.filter(row => row.ability === ability) : rows, order)
   const players = new Set(matches.map(row => row.id)).size
   return <>
-    <div className="review-switch">
-      <button aria-pressed={view === 'deaths'} onClick={() => setView('deaths')}>Deaths by ability</button>
-      <button aria-pressed={view === 'survival'} onClick={() => setView('survival')}>Survival &amp; wipes</button>
-      <button aria-pressed={view === 'hall'} onClick={() => setView('hall')}>Hall of Shame</button>
-    </div>
-    {view === 'hall' ? <HallOfShame rows={rows} pulls={pulls} local={local} />
-      : view === 'survival' ? <Survival rows={rows} pulls={pulls} local={local} /> : <>
-    {!rows.length ? <p>No player deaths recorded.</p> : <>
     <div className="death-controls">
       <label>{local ? 'Last logged hit' : 'Killing ability'}
         <select value={ability} onChange={event => setSelected(event.target.value)}>
@@ -717,8 +724,7 @@ function DeathFilter({ rows, pulls, local = false }: { pulls: Pull[]; rows: Raid
         <td>{row.player}</td><td>{row.ability}</td><td>{row.fight}</td><td>{formatDuration(row.time)}</td>
         <td><DeathReplay key={row.replayUrl ?? row.time} death={row} /></td>
       </tr>)}</tbody>
-    </table></div></>}
-    </>}
+    </table></div>
   </>
 }
 
@@ -801,7 +807,7 @@ function ReportPage({ code }: { code: string }) {
       {live && !active && <p role="status">Live updates stopped. Choose a refresh interval to start a new timed session.</p>}
       {report.isError && report.data && <p role="alert">Update failed. Showing the last loaded report. {active ? 'Will retry at the selected interval until the session ends.' : ''}</p>}
     </section>
-    {report.isLoading && <section className="loading-panel"><LoaderCircle className="spin" size={18} /> FETCHING REPORT FROM FRESH WARCRAFT LOGS</section>}
+    {report.isLoading && <section className="loading-panel"><LoaderCircle className="spin" size={18} /> FETCHING REPORT FROM {reportSite().toUpperCase()} WARCRAFT LOGS</section>}
     {report.isError && !report.data && <section className="error-panel"><CircleHelp size={18} /><div><h2>Report could not be loaded</h2><p>{report.error.message}</p><a href="/">Try another report <ArrowUpRight size={13} /></a></div></section>}
     {report.data && <>
       <section className="report-heading">
@@ -815,7 +821,7 @@ function ReportPage({ code }: { code: string }) {
         <Stat icon={<Trophy size={15} />} label="KILLS" value={String(report.data.kill_count).padStart(2, '0')} tint="mint" />
         <Stat icon={<Skull size={15} />} label="WIPES" value={String(report.data.wipe_count).padStart(2, '0')} tint="pink" />
       </section>
-      <ReportDeaths report={report.data} updated={report.dataUpdatedAt} />
+      <RaidSurvival>{view => <ReportDeaths view={view} report={report.data!} updated={report.dataUpdatedAt} />}</RaidSurvival>
       <section className="progression-section">
         <div className="section-heading"><div><span className="step">02</span><h2>Boss progression</h2></div><span>{report.data.fight_count} TOTAL FIGHTS</span></div>
         {report.data.bosses.length === 0 ? <div className="no-bosses">No boss encounters were found in this report.</div> : <div className="boss-list">
@@ -1131,13 +1137,14 @@ function BossReferenceCard({ fightName, durationMs, casts, damageSources, observ
   damageSources.forEach((row) => { if (!row.ability || row.amount <= 0) return; const key = `${row.source}:${row.ability}`; const item = incoming.get(key) ?? { ability: row.ability, amount: 0, hits: 0, source: row.source }; item.amount += row.amount; item.hits += row.hits; incoming.set(key, item) })
   const incomingRows = [...incoming.entries()].map(([key, row]) => ({ key, ...row })).sort((a, b) => b.amount - a.amount).slice(0, 6)
   const maximumDamage = Math.max(1, ...incomingRows.map((row) => row.amount))
+  const foreverSearch = `https://www.wowhead.com/forever/search?q=${encodeURIComponent(fightName)}`
   const classicSearch = `https://www.wowhead.com/classic/search?q=${encodeURIComponent(fightName)}`
   const tbcSearch = `https://www.wowhead.com/tbc/search?q=${encodeURIComponent(fightName)}`
-  return <article className="analysis-card boss-reference-card"><div className="card-heading"><div><span className="guide-kicker">ENCOUNTER FIELD GUIDE</span><h3>{fightName}</h3><p>{guide ? `${guide.era} · ${guide.raid}` : 'Classic / Burning Crusade encounter'}</p></div><span>{guide ? 'REFERENCE + LOG DATA' : 'LOG DATA'}</span></div>
+  return <article className="analysis-card boss-reference-card"><div className="card-heading"><div><span className="guide-kicker">ENCOUNTER FIELD GUIDE</span><h3>{fightName}</h3><p>{guide ? `${guide.era} · ${guide.raid}` : 'Encounter reference'}</p></div><span>{guide ? 'REFERENCE + LOG DATA' : 'LOG DATA'}</span></div>
     <div className="boss-guide-summary"><div><b>Encounter</b><p>{guide?.summary ?? 'Encounter reference is available from the linked database. This panel still summarizes abilities and incoming damage actually recorded for this selected pull.'}</p></div><div><b>Boss health</b><p>{guide?.health ?? 'Not reported in the uploaded combat-log encounter header.'}<small>{guide?.healthNote ?? 'Health varies by game version and raid tuning; open the matching guide/NPC record for the applicable value.'}</small></p></div></div>
     {guide?.abilities.length ? <section className="boss-guide-abilities"><h4>Key abilities and what they threaten</h4><div>{guide.abilities.map((ability) => { const matchedCasts = [...observedCasts.entries()].filter(([name]) => guideAbilityMatch(name, ability.name)); const castCount = matchedCasts.reduce((sum, [, row]) => sum + row.count, 0); const stoppedCount = matchedCasts.reduce((sum, [, row]) => sum + row.stopped, 0); const damageNames = [...new Set(allObservedDamageAbilities.filter((name) => guideAbilityMatch(name, ability.name)))]; const seen = castCount > 0 || damageNames.length > 0; return <article className={`guide-ability ${ability.danger}`} key={ability.name}><span>{ability.danger === 'tank' ? 'TANK' : ability.danger === 'raid' ? 'RAID DAMAGE' : ability.danger === 'position' ? 'POSITIONING' : 'INTERRUPT'}</span><div><b>{ability.name}</b><p>{ability.summary}</p></div><small>{castCount ? `${castCount} casts${stoppedCount ? ` · ${stoppedCount} stopped` : ''}` : seen ? 'Damage ability observed' : 'Not observed in cast or damage events'}</small></article>})}</div></section> : <section className="boss-guide-abilities"><h4>Abilities observed in this pull</h4>{observedCasts.size ? <div>{[...observedCasts.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 8).map(([ability, row]) => <article className="guide-ability raid" key={ability}><span>CASTS</span><div><b>{ability}</b><p>{row.count} recorded cast events in this encounter.</p></div><small>{row.stopped} stopped</small></article>)}</div> : <p className="analysis-empty">No enemy cast events were available for this pull.</p>}</section>}
     <section className="boss-observed-damage"><h4>Largest recorded incoming abilities</h4>{incomingRows.length ? <div>{incomingRows.map((row) => <div className="boss-observed-row" key={row.key}><span><b>{row.ability}</b><small>{row.source} · {row.hits || '—'} hits</small></span><i><em style={{ width: `${Math.max(2, 100 * row.amount / maximumDamage)}%` }} /></i><strong>{row.amount.toLocaleString()}</strong></div>)}</div> : <p className="analysis-empty">No per-ability damage-taken breakdown was available.</p>}</section>
-    <footer className="boss-guide-links">{guide ? <a href={guide.source} target="_blank" rel="noreferrer">Open encounter strategy source <ExternalLink size={12} /></a> : <><a href={classicSearch} target="_blank" rel="noreferrer">Wowhead Classic lookup <ExternalLink size={12} /></a><a href={tbcSearch} target="_blank" rel="noreferrer">Wowhead TBC lookup <ExternalLink size={12} /></a></>}<small>{(durationMs / 1000).toFixed(0)}s selected fight · log observations are pull-specific; guide notes are reference material.</small></footer>
+    <footer className="boss-guide-links">{guide ? <a href={guide.source} target="_blank" rel="noreferrer">Open encounter strategy source <ExternalLink size={12} /></a> : <><a href={foreverSearch} target="_blank" rel="noreferrer">Wowhead Forever lookup <ExternalLink size={12} /></a><a href={classicSearch} target="_blank" rel="noreferrer">Wowhead Classic lookup <ExternalLink size={12} /></a><a href={tbcSearch} target="_blank" rel="noreferrer">Wowhead TBC lookup <ExternalLink size={12} /></a></>}<small>{(durationMs / 1000).toFixed(0)}s selected fight · log observations are pull-specific; guide notes are reference material.</small></footer>
   </article>
 }
 
@@ -1219,18 +1226,23 @@ function BossDebuffApplicationsCard({ fightName, durationMs, startTimeMs, rows, 
 function BossDebuffPriorityCard({ fightName, durationMs, startTimeMs = 0, rows, actors = [], enemies = [], abilities = [] }: { fightName: string; durationMs: number; startTimeMs?: number; rows: unknown; actors?: Actor[]; enemies?: Actor[]; abilities?: NonNullable<FightAnalysis['abilities']> }) {
   const parsedRows = tableRows(rows)
   const sourceRows: BossEffectRow[] = actors.length ? bossEffectRows(rows, fightName, durationMs, startTimeMs, actors, enemies, abilities) : parsedRows.filter((row) => row.target_is_boss === true).map((row) => ({ name: String(row.ability ?? ''), provider: String(row.provider ?? ''), target: String(row.target ?? fightName), providerIsPlayer: row.provider_is_player === true, applications: Number(row.applications ?? 0), appliedAtSeconds: [], uptimePercent: Number(row.uptime_percent ?? 0) }))
-  const groups = [...new Set(TBC_BOSS_DEBUFFS.map((item) => item.group))]
+  const rules = reportSite() === 'fresh' ? TBC_BOSS_DEBUFFS :
+    [...new Set(sourceRows.filter(row => row.providerIsPlayer).map(row => row.name))].sort().map(name => ({
+      name, aliases: [name.toLowerCase()], group: 'Observed player debuffs', note: 'Review provider timing against your assignment.',
+    }))
+  const groups = [...new Set(rules.map(item => item.group))]
   const eventsComplete = actors.length ? eventDataComplete(rows) : true
   return <article className="boss-debuff-priority"><header><div><strong>High-value boss effects</strong><small>{fightName} · player applications · fight-relative uptime</small></div><span>{eventsComplete ? `${sourceRows.length} PROVIDER EFFECTS` : 'EVENT DATA PARTIAL'}</span></header>
-    {groups.map((group) => <section key={group}><h5>{group}{group === 'Armor reduction' && <small> strongest applicable effect wins</small>}</h5>{TBC_BOSS_DEBUFFS.filter((rule) => rule.group === group).map((rule) => {
+    {groups.map((group) => <section key={group}><h5>{group}{group === 'Armor reduction' && <small> strongest applicable effect wins</small>}</h5>{rules.filter((rule) => rule.group === group).map((rule) => {
       const matches = sourceRows.filter((row) => {
         const name = row.name.toLowerCase()
-        return rule.aliases.some((alias) => name.includes(alias))
+        return reportSite() === 'fresh' ? rule.aliases.some(alias => name.includes(alias)) : rule.name === row.name
       })
       const playerMatches = matches.filter((row) => row.providerIsPlayer)
       const percent = playerMatches.length ? Math.max(...playerMatches.map((row) => row.uptimePercent)) : null
       return <div className={`priority-debuff-row ${percent === null ? 'no-debuff-evidence' : ''}`} key={rule.name}><div><b>{rule.name}</b><small>{rule.note}</small>{playerMatches.map((row) => <small className="effect-provider" key={`${row.provider}-${row.target}`}>{row.provider} → {row.target}: {row.applications} applies · {row.uptimePercent.toFixed(1)}% uptime</small>)}{matches.some((row) => !row.providerIsPlayer) && <small>Also observed from non-player sources</small>}</div><i><em style={{ width: `${Math.min(100, percent ?? 0)}%` }} /></i><strong>{percent === null ? (eventsComplete ? 'No log evidence' : 'Unavailable') : `${percent.toFixed(1)}%`}</strong></div>
     })}</section>)}
+    {!rules.length && <p>No player debuff applications matched this boss.</p>}
     <p>“No log evidence” is a prompt to check roster, assignment, immunity, and phase. It does not by itself mean the raid missed an effect.</p>
   </article>
 }
@@ -1284,7 +1296,7 @@ function BossCastCard({ incoming, fightName, durationMs, startTimeMs = 0, casts,
   const available = localCasts !== undefined || eventDataAvailable(casts) || eventDataAvailable(interrupts)
   const duration = Math.max(1, durationMs)
   return <>
-    <Mechanics incoming={incoming} fight={fightName} casts={normalized}
+    <Mechanics forever={!!localCasts || reportSite() === 'forever'} incoming={incoming} fight={fightName} casts={normalized}
       complete={!!localCasts || (eventDataComplete(casts) && eventDataComplete(interrupts))} />
     <article className={`analysis-card boss-cast-card ${localCasts ? 'local-analysis-section' : ''}`}><div className="card-heading"><div><h3>Boss cast priorities</h3><p>Enemy casts, successful stops, and encounter-specific review flags</p></div><span>{completed} CASTS · {stopped} INTERRUPTS</span></div>
     {!available ? <p className="analysis-empty">Enemy cast events were not returned for this pull.</p> : !normalized.length ? <p className="analysis-empty">No boss casts or interrupt events were recorded in the available data.</p> : <>
@@ -1360,7 +1372,7 @@ function UptimeCard({ title, sources, durationMs }: { title: string; sources: Ar
       if (percent !== null && percent > 100) percent = null
       const ability = isRecord(row.ability) ? String(row.ability.name ?? row.name ?? 'Unknown ability') : String(row.name ?? 'Unknown ability')
       const source = typeof row.sourceName === 'string' ? row.sourceName : isRecord(row.source) && typeof row.source.name === 'string' ? row.source.name : null
-      const armorPerApplication = /sunder armor/i.test(ability) ? 520 : /expose armor/i.test(ability) ? 3075 : /faerie fire/i.test(ability) ? 610 : /curse of recklessness/i.test(ability) ? 800 : 0
+      const armorPerApplication = reportSite() === 'forever' ? 0 : /sunder armor/i.test(ability) ? 520 : /expose armor/i.test(ability) ? 3075 : /faerie fire/i.test(ability) ? 610 : /curse of recklessness/i.test(ability) ? 800 : 0
       const stacks = /sunder armor/i.test(ability) ? Number(row.stacks ?? row.stackCount ?? 5) : 1
       const applications = numericValue(row, ['totalUses', 'applications', 'uses'])
       const fightSeconds = durationMs / 1000
@@ -1372,7 +1384,7 @@ function UptimeCard({ title, sources, durationMs }: { title: string; sources: Ar
   const ordered = labels.flatMap((label) => [...rows.filter((row) => row.label === label)].sort((a, b) => (b.percent ?? -1) - (a.percent ?? -1)).slice(0, 10))
   return <article className="analysis-card uptime-card"><div className="card-heading"><div><h3>{title}</h3><p>Reported aura presence in this pull</p></div><span>{rows.length ? `${rows.length} ROWS` : 'NO DATA'}</span></div>
     {!ordered.length ? <p className="analysis-empty">No readable uptime rows were returned for this pull.</p> : <div className="uptime-list">{ordered.map((item, index) => <div className="uptime-row" key={`${item.label}-${item.ability}-${index}`}><div><strong>{item.ability}</strong><small>{item.source ? `${item.label} · provided by ${item.source}` : `${item.label} · provider not identified`}{item.activeSeconds === null ? '' : ` · ${item.activeSeconds.toFixed(0)}s / ${item.fightSeconds.toFixed(0)}s`}{item.applications === null ? '' : ` · ${item.applications} applications`}{item.label === 'Debuff' && item.armorEstimate > 0 ? ` · ~${item.armorEstimate.toLocaleString()} armor` : ''}</small></div><span className="uptime-meter"><i style={{ width: `${Math.max(0, Math.min(100, item.percent ?? 0))}%` }} /></span><b>{item.percent === null ? '—' : `${item.percent.toFixed(1)}%`}</b></div>)}</div>}
-    <p className="data-note">Percentages use Warcraft Logs total uptime over the reported table time. Debuff uptime shows time present on logged targets; multiple targets can contribute to an ability total. Armor reduction is an estimate based on TBC spell rank (five Sunder Armor stacks assumed when unavailable), not a directly measured boss armor value.</p>
+    <p className="data-note">Percentages use Warcraft Logs total uptime over the reported table time. Debuff uptime shows time present on logged targets; multiple targets can contribute to an ability total.{reportSite() === 'fresh' && ' Armor estimates use TBC spell ranks and assume five Sunder Armor stacks if unknown.'}</p>
   </article>
 }
 

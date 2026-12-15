@@ -34,6 +34,8 @@ def test_incoming_pagination_and_roster(cursor: int | None) -> None:
         cache.set.assert_not_called()
     else:
         rows = asyncio.run(service.incoming_damage("abc", 5))
+        assert "endTime: $end" in client.query.call_args.args[0]
+        assert client.query.call_args.args[1]["end"] == 1000
         assert rows == [{"player": "Mage", "playerId": 1, "ability": "Doomfire",
                          "amount": 300, "hits": 2, "school": "4"}]
-        cache.set.assert_called_once_with("forever:incoming:v1:abc:5:1000", rows)
+        cache.set.assert_called_once_with("forever:incoming:v2:abc:5:1000", rows)

@@ -9,11 +9,11 @@ from app.services.wcl_client import WCLClient
 
 
 INCOMING_QUERY = """
-query IncomingDamage($code: String!, $fight: Int!, $start: Float!, $metadata: Boolean!) {
+query IncomingDamage($code: String!, $fight: Int!, $end: Float!, $start: Float!, $metadata: Boolean!) {
   reportData {
     report(code: $code) {
       masterData @include(if: $metadata) { actors { id name type } abilities { gameID name type } }
-      incoming: events(dataType: DamageTaken, fightIDs: [$fight], startTime: $start,
+      incoming: events(dataType: DamageTaken, fightIDs: [$fight], startTime: $start, endTime: $end,
         limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
     }
   }
@@ -377,7 +377,7 @@ query LogtastiqEncounterBenchmarks($encounterId: Int!, $difficulty: Int!, $size:
     encounter(id: $encounterId) {
       id
       name
-      fightRankings(difficulty: $difficulty, size: $size, metric: Execution, includeOtherPlayers: true)
+      fightRankings(difficulty: $difficulty, size: $size, metric: execution, includeOtherPlayers: true)
     }
   }
 }
@@ -437,7 +437,7 @@ class ReportService:
                 if previous_fights.get(fight["fight_id"]) != fight:
                     old = previous_fights.get(fight["fight_id"])
                     if old:
-                        self.cache.delete(f"{self.cache_prefix}incoming:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
+                        self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                     self.cache.delete(f"{self.cache_prefix}analysis:v7:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
         self.cache.set(f"{self.cache_prefix}fights:v3:{code}", normalized["fights"])
@@ -481,7 +481,7 @@ class ReportService:
         fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
         if not fight:
             raise ReportNotFoundError("Fight unavailable.")
-        key = f"{self.cache_prefix}incoming:v1:{code}:{fight_id}:{fight['end_time_ms']}"
+        key = f"{self.cache_prefix}incoming:v2:{code}:{fight_id}:{fight['end_time_ms']}"
         cached = self.cache.get(key)
         if cached is not None:
             return cached
@@ -490,7 +490,7 @@ class ReportService:
         totals: dict[tuple[int, str, str], dict[str, Any]] = {}
         for page in range(20):
             raw = self._report_from_response(await self.client.query(INCOMING_QUERY, {
-                "code": code, "fight": fight_id, "start": start, "metadata": page == 0,
+                "code": code, "fight": fight_id, "start": start, "end": fight["end_time_ms"], "metadata": page == 0,
             }))
             if page == 0:
                 metadata = raw.get("masterData") or {}

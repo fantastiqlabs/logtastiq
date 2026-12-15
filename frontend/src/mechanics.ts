@@ -8,6 +8,11 @@ export type CastOutcome = {
 // Only classify exact names on their corresponding encounter. Cleaves and
 // assigned soaks are intentionally excluded from the ground effect list.
 const ground = new Map([
+  ['time-lost battalion', ['fel fire']],
+  ['sylvestris dusksong', ['rain of arrows']],
+  ['gharalis the abyssal', ['boiling water']],
+  ['anara chillwind', ['collapsing star']],
+  ['council of thorns', ['hurricane']],
   ['gruul', ['cave in']],
   ["kael'thas", ['flamestrike']],
   ['prince malchezaar', ['hellfire']],
