@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['0.6.0', 'Check class assignments', 'Open Class review to compare casts across pulls, check curse assignments on each target and see who had raid buffs.'],
   ['0.5.0', 'Prepare for the next pull', 'Explore Forever guides, role loadouts and consumables from 15 ranked kills. Open Hall of Shame directly under Raid survival.'],
   ['0.4.0', 'Review mechanics', 'Find ground damage by player and compare interrupts with enemy casts that got through.'],
   ['0.3.0', 'Learn from wipes', 'Sort deaths by time or ability, replay the last ten seconds, and see who died first. Try the optional Hall of Shame.'],

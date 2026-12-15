@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Class review in v0.6.0
+
+Forever and Fresh use on-demand fight event streams. Uploaded logs use GUIDs and signature spells. Assignment windows are temporary and coverage estimates assume an observed aura lasts until removal or window end. Only observed evidence can establish a target switch.
+
 ## Product
 
 Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aimed at Classic Fresh reports. The user wants a guild improvement tool with raid-wide and per-player views: damage, healing, ability/buff uptime, deaths, interrupts, and practical suggestions. The intent is to keep expanding this into an evidence-led review tool, not just a report viewer.

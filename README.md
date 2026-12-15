@@ -8,6 +8,12 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Review class assignments
+
+Select a fight and expand **Class review**. Compare casts per minute across attempts, then choose **Assignments**, an effect, a provider and a target. Set the time window to the relevant phase. Expand a player row to inspect events. **Buff Police** shows aura evidence per recipient. Missing events, dispels and immunity can leave gaps. Uploads infer Warlocks from spells and leave other classes unknown.
+
+![Example curse assignment review](docs/assets/class-review.png)
+
 ## Prepare for a pull
 
 Open **What’s new** in the header for short release notes. The home page **Learning Center** lets you choose an encounter and role before you have a log. In a selected pull, open **Learning Center · Roles & consumables** and select your player, role, build and game version.
