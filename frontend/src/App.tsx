@@ -1,3 +1,5 @@
+import { Mechanics } from './Mechanics'
+import type { Incoming } from './mechanics'
 import { HallOfShame } from './HallOfShame'
 import { Survival, DeathReplay } from './Survival'
 import { orderDeaths, type DeathOrder, type RaidDeath, type Pull, type ReplayHit } from './survival'
@@ -77,7 +79,7 @@ type LocalBuffPlayer = { id: string; name: string; uptime_seconds: number; uptim
 type LocalBuff = { ability: string; covered_players: number; roster_size: number; players: LocalBuffPlayer[] }
 type LocalDamageSource = { source: string; ability: string; damage_type: string; amount: number; hits: number }
 type LocalBossCast = { timestamp_seconds: number; source: string; ability: string; status: 'completed' | 'interrupted' | 'unknown'; priority: 'critical' | 'high' | 'review'; reason: string | null; interrupted_by?: string; cast_ms: number }
-type LocalEncounter = { id: string; name: string; kill: boolean | null; duration_seconds: number; roster: Array<{ id: string; name: string }>; debuffs: LocalDebuff[]; long_buffs: LocalBuff[]; raid_buffs: Array<{ family: string; ability: string; target: string; provider: string; uptime_seconds: number; uptime_percent: number }>; deaths: Array<{ timestamp_seconds: number; player: string; last_hit: LocalDamageSource | null }>; damage_sources: Array<{ player: string; sources: LocalDamageSource[] }>; boss_casts: LocalBossCast[]; armor_reduction: Array<{ ability: string; estimated_armor_reduction: number; uptime_seconds: number; targets: number }> }
+type LocalEncounter = { id: string; name: string; kill: boolean | null; duration_seconds: number; roster: Array<{ id: string; name: string }>; debuffs: LocalDebuff[]; long_buffs: LocalBuff[]; raid_buffs: Array<{ family: string; ability: string; target: string; provider: string; uptime_seconds: number; uptime_percent: number }>; deaths: Array<{ timestamp_seconds: number; player: string; last_hit: LocalDamageSource | null }>; damage_sources: Array<{ player_id: string; player: string; sources: LocalDamageSource[] }>; boss_casts: LocalBossCast[]; armor_reduction: Array<{ ability: string; estimated_armor_reduction: number; uptime_seconds: number; targets: number }> }
 type LocalLog = { raid_deaths: Array<LocalEncounter["deaths"][number] & { player_id: string; elapsed_ms: number; pull: number | null; replay: ReplayHit[] }>; file_name: string; encounter_count: number; line_count: number; encounters: LocalEncounter[] }
 type PlayerStats = Actor & { specName: string | null; durationSeconds: number; casts: SpellUse[]; damage: number | null; dps: number | null; healing: number | null; hps: number | null; damageTaken: number | null; damageTakenSources: LocalDamageSource[]; friendlyDamage: number | null; friendlyDamageReliable: boolean; friendlyDamageAbilities: Array<{ name: string; amount: number; hits: number }>; deaths: Array<Record<string, unknown>>; interrupts: Array<Record<string, unknown>>; interruptsAvailable: boolean; consumables: string[]; gear: Array<Record<string, unknown>>; averageItemLevel: number | null; enchantCount: number | null; gemCount: number | null; auras: string[]; preparationAuras: PreparationAura[]; uptimes: AbilityUptime[]; uptimeAverage: number | null; recentPercentile: number | null; bestPercentile: number | null }
 
@@ -599,7 +601,9 @@ function LocalLogView({ log }: { log: LocalLog }) {
       <p className="data-note">Death recaps show the last logged damage event immediately before the death when available; this may not prove the single lethal blow.</p>
     </section>
     <BossReferenceCard fightName={encounter.name} durationMs={encounter.duration_seconds * 1000} casts={encounter.boss_casts} damageSources={encounter.damage_sources.flatMap((player) => player.sources)} />
-    <BossCastCard fightName={encounter.name} durationMs={encounter.duration_seconds * 1000} localCasts={encounter.boss_casts} casts={null} interrupts={null} actors={[]} />
+    <BossCastCard key={selected} incoming={encounter.damage_sources.flatMap(player => player.sources.map(hit => ({
+      player: player.player, playerId: player.player_id, ability: hit.ability, school: hit.damage_type, amount: hit.amount, hits: hit.hits,
+    })))} fightName={encounter.name} durationMs={encounter.duration_seconds * 1000} localCasts={encounter.boss_casts} casts={null} interrupts={null} actors={[]} />
     <section className="local-analysis-section"><div className="local-section-heading"><div><span className="local-section-kicker">02 / INCOMING DAMAGE</span><h4>Damage taken · source breakdown</h4></div><span>{encounter.damage_sources.reduce((sum, row) => sum + row.sources.length, 0)} SOURCES</span></div>
       {encounter.damage_sources.length ? <div className="local-player-source-grid">{encounter.damage_sources.map((player) => <article key={player.player}><header><strong>{player.player}</strong><span>{player.sources.reduce((sum, source) => sum + source.amount, 0).toLocaleString()} total</span></header>{player.sources.slice(0, 5).map((source) => <div className="local-source-row" key={`${source.source}-${source.ability}-${source.damage_type}`}><span><b>{source.ability}</b><small>{source.source} · {source.damage_type} · {source.hits} hits</small></span><i><em style={{ width: `${Math.max(2, source.amount * 100 / maximumDamage)}%` }} /></i><strong>{source.amount.toLocaleString()}</strong></div>)}</article>)}</div> : <p className="analysis-empty">No player damage events were recorded for this encounter.</p>}
     </section>
@@ -843,7 +847,9 @@ function ReportPage({ code }: { code: string }) {
           </section>
           <TimelineCard deaths={deathEvents} interrupts={interruptEvents} analysis={analysis.data} />
           <BossReferenceCard fightName={analysis.data.fight.name} durationMs={analysis.data.fight.duration_ms} casts={tableRows(analysis.data.events.boss_casts).filter((row) => String(row.type ?? '').toLowerCase() === 'cast').map((row) => { const ability = eventAbilityName(row, analysis.data.abilities); const source = actorName(row, 'source', encounterActors); const priority = castPriority(analysis.data.fight.name, source, ability); return { timestamp_seconds: Math.max(0, (Number(row.timestamp) - analysis.data.fight.start_time_ms) / 1000), source, ability, status: 'completed' as const, priority: priority.priority, reason: priority.reason, cast_ms: numericValue(row, ['castTime', 'duration']) ?? 0 } })} damageSources={playerStats.flatMap((player) => player.damageTakenSources)} observedDamageAbilities={enemyDamageAbilityNames(analysis.data.tables.damage_taken, analysis.data.enemy_actors ?? [])} />
-          <BossCastCard fightName={analysis.data.fight.name} durationMs={analysis.data.fight.duration_ms} startTimeMs={analysis.data.fight.start_time_ms} casts={analysis.data.events.boss_casts} interrupts={analysis.data.events.interrupts} actors={encounterActors} abilities={analysis.data.abilities} />
+          <BossCastCard key={analysis.data.fight.fight_id}
+            incoming={'/api' + reportPath(code, reportSite(), `/fights/${analysis.data.fight.fight_id}/incoming`, { end: String(analysis.data.fight.end_time_ms) })}
+            fightName={analysis.data.fight.name} durationMs={analysis.data.fight.duration_ms} startTimeMs={analysis.data.fight.start_time_ms} casts={analysis.data.events.boss_casts} interrupts={analysis.data.events.interrupts} actors={encounterActors} abilities={analysis.data.abilities} />
           <BenchmarkCard benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
           <LearningPlan fightName={analysis.data.fight.name} players={playerStats} deaths={deathEvents} interruptCount={interruptEvents.length} interruptsAvailable={eventDataAvailable(analysis.data.events.interrupts)} deathsAvailable={eventDataAvailable(analysis.data.events.deaths)} />
           <div className="leader-grid">
@@ -1242,7 +1248,7 @@ function castPriority(fightName: string, source: string, ability: string): { pri
   return { priority: 'review', reason: 'Review this cast against the encounter plan and assigned response.' }
 }
 
-function BossCastCard({ fightName, durationMs, startTimeMs = 0, casts, interrupts, actors, abilities = [], localCasts }: {
+function BossCastCard({ incoming, fightName, durationMs, startTimeMs = 0, casts, interrupts, actors, abilities = [], localCasts }: {
   fightName: string
   durationMs: number
   startTimeMs?: number
@@ -1250,6 +1256,7 @@ function BossCastCard({ fightName, durationMs, startTimeMs = 0, casts, interrupt
   interrupts: unknown
   actors: Actor[]
   abilities?: Array<{ gameID?: number | string; id?: number | string; guid?: number | string; name: string }>
+  incoming: Incoming[] | string
   localCasts?: LocalBossCast[]
 }) {
   const normalized = localCasts
@@ -1263,7 +1270,9 @@ function BossCastCard({ fightName, durationMs, startTimeMs = 0, casts, interrupt
       }),
       ...tableRows(interrupts).map((row) => {
         const extra = isRecord(row.extraAbility) ? row.extraAbility.name : row.extraAbilityName ?? row.interruptedAbilityName
-        const ability = typeof extra === 'string' ? extra : 'Interrupted cast'
+        const interruptedId = row.extraAbilityGameID ?? row.extraAbilityGameId ?? row.extraAbilityID
+        const ability = typeof extra === 'string' ? extra : interruptedId != null
+          ? eventAbilityName({ abilityGameID: interruptedId }, abilities) : 'Interrupted cast'
         const source = actorName(row, 'target', actors)
         return { ability, source, status: 'interrupted' as const, timeMs: Number(row.timestamp) - startTimeMs, cast_ms: 0, interrupted_by: actorName(row, 'source', actors), ...castPriority(fightName, source, ability) }
       }),
@@ -1274,14 +1283,18 @@ function BossCastCard({ fightName, durationMs, startTimeMs = 0, casts, interrupt
   const stopped = normalized.filter((cast) => cast.status === 'interrupted').length
   const available = localCasts !== undefined || eventDataAvailable(casts) || eventDataAvailable(interrupts)
   const duration = Math.max(1, durationMs)
-  return <article className={`analysis-card boss-cast-card ${localCasts ? 'local-analysis-section' : ''}`}><div className="card-heading"><div><h3>Boss cast priorities</h3><p>Enemy casts, successful stops, and encounter-specific review flags</p></div><span>{completed} CASTS · {stopped} INTERRUPTS</span></div>
+  return <>
+    <Mechanics incoming={incoming} fight={fightName} casts={normalized}
+      complete={!!localCasts || (eventDataComplete(casts) && eventDataComplete(interrupts))} />
+    <article className={`analysis-card boss-cast-card ${localCasts ? 'local-analysis-section' : ''}`}><div className="card-heading"><div><h3>Boss cast priorities</h3><p>Enemy casts, successful stops, and encounter-specific review flags</p></div><span>{completed} CASTS · {stopped} INTERRUPTS</span></div>
     {!available ? <p className="analysis-empty">Enemy cast events were not returned for this pull.</p> : !normalized.length ? <p className="analysis-empty">No boss casts or interrupt events were recorded in the available data.</p> : <>
       <div className="boss-cast-track" role="img" aria-label={`${completed} boss casts and ${stopped} interrupts over ${formatDuration(durationMs)}`}><span>0:00</span><div>{normalized.slice(0, 250).map((cast, index) => <i key={`${cast.ability}-${index}`} className={`${cast.status} ${cast.priority}`} style={{ left: `${Math.min(100, cast.timeMs * 100 / duration)}%` }} title={`${formatDuration(cast.timeMs)} · ${cast.ability} · ${cast.status}`} />)}</div><span>{formatDuration(durationMs)}</span></div>
       <div className="boss-cast-legend"><span><i className="critical" /> Critical</span><span><i className="high" /> High</span><span><i className="review" /> Other cast</span><span><i className="interrupted" /> Interrupted</span></div>
       <div className="boss-cast-list">{normalized.map((cast, index) => <div className={`boss-cast-row ${cast.priority}`} key={`${cast.ability}-${cast.timeMs}-${index}`}><time>{formatDuration(cast.timeMs)}</time><b>{cast.ability}</b><span>{cast.source}</span><em className={cast.status}>{cast.status === 'completed' ? 'CAST COMPLETED' : cast.status === 'interrupted' ? `STOPPED${cast.interrupted_by ? ` · ${cast.interrupted_by}` : ''}` : 'OUTCOME UNKNOWN'}</em><small>{cast.reason}</small></div>)}</div>
     </>}
     <p className="data-note">Critical flags are a small, encounter-specific guide set—not a complete tactics script. Completed casts are observations, not proof that a player failed an assignment; phase and encounter strategy still matter.</p>
-  </article>
+    </article>
+  </>
 }
 
 function tableTotalTime(value: unknown, depth = 0): number | null {

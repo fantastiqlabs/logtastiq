@@ -8,6 +8,18 @@ from app.services.sqlite_cache import SQLiteCache
 from app.services.wcl_client import WCLClient
 
 
+INCOMING_QUERY = """
+query IncomingDamage($code: String!, $fight: Int!, $start: Float!, $metadata: Boolean!) {
+  reportData {
+    report(code: $code) {
+      masterData @include(if: $metadata) { actors { id name type } abilities { gameID name type } }
+      incoming: events(dataType: DamageTaken, fightIDs: [$fight], startTime: $start,
+        limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
+    }
+  }
+}
+"""
+
 REPLAY_QUERY = """
 query DeathReplay($code: String!, $start: Float!, $end: Float!, $target: Int!) {
   reportData {
@@ -423,6 +435,9 @@ class ReportService:
             previous_fights = {fight["fight_id"]: fight for fight in (cached or {}).get("fights", [])}
             for fight in normalized["fights"]:
                 if previous_fights.get(fight["fight_id"]) != fight:
+                    old = previous_fights.get(fight["fight_id"])
+                    if old:
+                        self.cache.delete(f"{self.cache_prefix}incoming:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                     self.cache.delete(f"{self.cache_prefix}analysis:v7:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
         self.cache.set(f"{self.cache_prefix}fights:v3:{code}", normalized["fights"])
@@ -460,6 +475,58 @@ class ReportService:
                 break
             start = cursor
         raise ValueError("Incomplete death stream")
+
+    async def incoming_damage(self, code: str, fight_id: int) -> list[dict[str, Any]]:
+        report = await self.get_report(code)
+        fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
+        if not fight:
+            raise ReportNotFoundError("Fight unavailable.")
+        key = f"{self.cache_prefix}incoming:v1:{code}:{fight_id}:{fight['end_time_ms']}"
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        start = fight["start_time_ms"]
+        roster = set(fight.get("friendly_players") or [])
+        totals: dict[tuple[int, str, str], dict[str, Any]] = {}
+        for page in range(20):
+            raw = self._report_from_response(await self.client.query(INCOMING_QUERY, {
+                "code": code, "fight": fight_id, "start": start, "metadata": page == 0,
+            }))
+            if page == 0:
+                metadata = raw.get("masterData") or {}
+                players = {a["id"]: a["name"] for a in metadata.get("actors") or []
+                           if a.get("type") == "Player" and (not roster or a["id"] in roster)}
+                spells = {a["gameID"]: a for a in metadata.get("abilities") or []}
+                if not players:
+                    raise ValueError("Missing player roster")
+            events = raw.get("incoming") or {}
+            if not isinstance(events.get("data"), list):
+                raise ValueError("Missing incoming damage")
+            for event in events["data"]:
+                target = event.get("targetID")
+                amount = event.get("amount")
+                if (target not in players or event.get("type") != "damage"
+                        or not isinstance(amount, (int, float)) or amount <= 0):
+                    continue
+                spell = event.get("abilityGameID")
+                info = spells.get(spell, {})
+                school = str(event.get("school") or info.get("type") or "Unknown")
+                ability = info.get("name") or event.get("abilityName") or f"Ability {spell or '?'}"
+                row = totals.setdefault((target, ability, school), {
+                    "playerId": target, "school": school,
+                    "player": players[target], "ability": ability, "amount": 0, "hits": 0,
+                })
+                row["amount"] += amount
+                row["hits"] += 1
+            cursor = events.get("nextPageTimestamp")
+            if cursor is None:
+                rows = list(totals.values())
+                self.cache.set(key, rows)
+                return rows
+            if not isinstance(cursor, (float, int)) or not start < cursor <= fight["end_time_ms"]:
+                break
+            start = cursor
+        raise ValueError("Incomplete damage stream")
 
     async def death_replay(self, code: str, target: int, timestamp: int) -> list[dict[str, Any]]:
         deaths = await self.get_raid_deaths(code)

@@ -7,6 +7,7 @@ This file is the persistent handoff for contributors continuing Logtastiq. Read 
 Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aimed at Classic Fresh reports. The user wants a guild improvement tool with raid-wide and per-player views: damage, healing, ability/buff uptime, deaths, interrupts, and practical suggestions. The intent is to keep expanding this into an evidence-led review tool, not just a report viewer.
 
 ## Current state
+- v0.4.0 adds on-demand per-pull incoming damage and an encounter-specific ground effect and interrupt review. WCL pages must complete before totals are displayed. Uploads retain all damage sources by player GUID.
 
 - v0.3.0 adds chronological and alphabetical raid death sorting, boss survival and wipe summaries, an optional Hall of Shame and ten-second damage and healing replays. Public report replays require a recorded death and load on demand. Uploaded log rosters are inferred.
 
