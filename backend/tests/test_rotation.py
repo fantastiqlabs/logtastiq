@@ -1,0 +1,35 @@
+import asyncio
+from unittest.mock import AsyncMock, Mock
+
+from app.services.rotation import ranked_peers, peer_sample
+
+
+RANK = dict(report=dict(code="xyz", fightID=1), name="Demo", spec="Demo", **{"class": "Warlock"})
+FIGHT = dict(id=1, encounterID=3337, size=20, difficulty=3, startTime=500, endTime=3000, kill=True, friendlyPlayers=[2])
+PLAYER = dict(id=2, type="Player", name="Demo", subType="Warlock")
+REPORT = {
+    "masterData": {"actors": [PLAYER], "abilities": [dict(gameID=3, name="Shadow Bolt")]},
+    "fights": [FIGHT],
+    "events": {"data": [dict(type="cast", timestamp=900, abilityGameID=3, sourceID=i) for i in (1, 2)]},
+}
+
+
+def test_ranked_peer_deduplication_and_cache():
+    responses = [{"worldData": {"encounter": {"characterRankings": {"rankings": [RANK, RANK]}}}},
+                 {"reportData": {"report": REPORT}}]
+    cache = {}
+    service = Mock(cache_prefix="forever:", cache=Mock(get=cache.get, set=cache.__setitem__),
+                   client=Mock(query=AsyncMock(side_effect=responses)))
+    for _ in range(2):
+        assert asyncio.run(ranked_peers(service, 3337, 3, 20, "Warlock", "dps")) == [
+            dict(code="xyz", fight=1, spec="Demo", duration=2500, casts=[[400, "Shadow Bolt"]])]
+    assert service.client.query.call_count == 2
+
+
+def test_reject_ambiguous_partial_and_unmatched_peers():
+    filters = {"class": "Warlock", "size": 20, "difficulty": 3, "boss": 3337}
+    for report in [dict(REPORT, fights=[dict(FIGHT, kill=False)]),
+                   dict(REPORT, events=dict(REPORT["events"], nextPageTimestamp=1001)),
+                   dict(REPORT, masterData=dict(REPORT["masterData"], actors=[PLAYER, PLAYER])),
+                   dict(REPORT, fights=[dict(FIGHT, encounterID=3338)])]:
+        assert peer_sample(report, RANK, filters) is None

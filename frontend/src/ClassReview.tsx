@@ -1,3 +1,4 @@
+import { Rotation } from './Rotation'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { coverage, playerClass, time, unique, type Pull, type Sample, type Review } from './coverage'
@@ -53,12 +54,13 @@ function Panel({ samples }: { samples: Sample[] }) {
   const spells = unique(casts.map(e => e[5]))
   return <>
     <div className="review-controls review-switch">
-      {['Abilities', 'Assignments', 'Buff Police'].map(t => <button key={t} aria-expanded={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+      {['Abilities', 'Assignments', 'Buff Police', 'Rotation Inspector'].map(t => <button key={t} aria-expanded={tab === t} onClick={() => setTab(t)}>{t}</button>)}
       {tab !== 'Buff Police' && <label>Class <select value={group} onChange={e => setGroup(e.target.value)}>
         {['All', ...classes].map(c => <option key={c}>{c}</option>)}</select></label>}
     </div>
     {!samples[0].url && <p>Uploads infer Warlocks from signature spells. Choose All to include unknown classes.</p>}
     {samples.map(p => p.data.incomplete.length > 0 && <p key={p.id}>Pull {p.id} · Incomplete {p.data.incomplete.join(', ')}. Counts are lower bounds.</p>)}
+    {tab === 'Rotation Inspector' && <Rotation key={group} samples={samples} roster={roster} />}
     {tab === 'Abilities' && <>
       <p>Each cell shows casts and casts per minute over pulls where that player appeared. Expand an ability for targets.</p>
       <div className="review-scroll"><table><thead><tr><th>Ability</th>{roster.map(p => <th key={p.id}>{p.name}</th>)}</tr></thead>

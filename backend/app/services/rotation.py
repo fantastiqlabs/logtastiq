@@ -1,0 +1,86 @@
+"""Small, anonymous samples from distinct ranked reports."""
+from typing import Any
+
+from app.services.wcl_client import WCLAPIError
+
+RANKINGS = """
+query RankedPlayers($boss: Int!, $difficulty: Int!, $size: Int!, $class: String!) {
+  worldData { encounter(id: $boss) {
+    characterRankings(difficulty: $difficulty, size: $size, metric: METRIC, className: $class)
+  } }
+}
+"""
+CASTS = """
+query RankedCasts($code: String!, $fight: Int!) {
+  reportData { report(code: $code) {
+    fights(fightIDs: [$fight]) { id encounterID difficulty size kill friendlyPlayers startTime endTime }
+    masterData { actors { id name type subType } abilities { gameID name } }
+    events(fightIDs: [$fight], dataType: Casts, limit: 10000, useAbilityIDs: true, useActorIDs: true) {
+      data nextPageTimestamp
+    }
+  } }
+}
+"""
+
+
+def peer_sample(report: dict, rank: dict, filters: dict) -> dict | None:
+    event_page = report.get("events") or {}
+    fights = report.get("fights") or []
+    if len(fights) != 1 or event_page.get("nextPageTimestamp") is not None:
+        return None
+    fight = fights[0]
+    if not (fight.get("kill") and fight.get("id") == rank["report"]["fightID"]
+            and fight.get("encounterID") == filters["boss"] and fight.get("difficulty") == filters["difficulty"]
+            and fight.get("size") == filters["size"]):
+        return None
+    master = report.get("masterData") or {}
+    matches = [a["id"] for a in master.get("actors") or [] if a.get("type") == "Player"
+               and a.get("name") == rank.get("name") and a.get("subType") == filters["class"]
+               and a.get("id") in (fight.get("friendlyPlayers") or [])]
+    if len(matches) != 1:
+        return None
+    spells = {a["gameID"]: a["name"] for a in master.get("abilities") or []}
+    start, end = fight.get("startTime"), fight.get("endTime")
+    if not isinstance(start, (int, float)) or not isinstance(end, (int, float)) or end <= start:
+        return None
+    casts = [[e["timestamp"] - start, spells[e["abilityGameID"]]] for e in event_page.get("data") or []
+             if e.get("type") == "cast" and e.get("sourceID") == matches[0]
+             and e.get("abilityGameID") in spells and start <= e.get("timestamp", -1) <= end]
+    if not casts:
+        return None
+    return {"code": rank["report"]["code"], "fight": fight["id"], "spec": rank.get("spec"),
+            "duration": end - start, "casts": casts}
+
+
+async def ranked_peers(service: Any, boss: int, difficulty: int, size: int, player_class: str, metric: str) -> list:
+    if metric not in ("dps", "hps"):
+        raise ValueError("Unknown metric")
+    key = f"{service.cache_prefix}rotation:v1:{boss}:{difficulty}:{size}:{player_class}:{metric}"
+    cached = service.cache.get(key)
+    if cached is not None:
+        return cached
+    filters = {"boss": boss, "difficulty": difficulty, "size": size, "class": player_class}
+    response = await service.client.query(RANKINGS.replace("METRIC", metric), filters)
+    encounter = (response.get("worldData") or {}).get("encounter") or {}
+    ranks = (encounter.get("characterRankings") or {}).get("rankings") or []
+    seen = set()
+    samples = []
+    for rank in ranks:
+        ref = rank.get("report") or {}
+        code = ref.get("code")
+        if not code or code in seen or not ref.get("fightID") or rank.get("class") != player_class:
+            continue
+        seen.add(code)
+        try:
+            raw = await service.client.query(CASTS, {"code": code, "fight": ref["fightID"]})
+        except WCLAPIError:
+            break
+        report = (raw.get("reportData") or {}).get("report") or {}
+        sample = peer_sample(report, rank, filters)
+        if sample:
+            samples.append(sample)
+        if len(samples) == 3 or len(seen) == 5:
+            break
+    if samples:
+        service.cache.set(key, samples)
+    return samples

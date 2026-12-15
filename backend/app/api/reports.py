@@ -5,6 +5,7 @@ import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from app.services.rotation import ranked_peers
 from app.services.report_normalizer import ReportNormalizationError
 from app.services.report_parser import InvalidReportURL, ReportSite, parse_report_link
 from app.services.report_service import ReportNotFoundError, ReportService
@@ -159,5 +160,17 @@ async def class_review(
 ) -> dict[str, Any]:
     try:
         return await service.class_review(report_code, fight_id)
+    except Exception as exc:
+        _raise_api_error(exc)
+
+
+@router.get("/comparisons/ranked/rotations")
+async def ranked_rotations(
+    boss: int = Query(gt=0, le=100000), difficulty: int = Query(ge=0, le=100),
+    size: int = Query(gt=0, le=40), player_class: str = Query(pattern="^(Warlock|Warrior|Hunter|Mage|Paladin|Druid|Priest|Rogue|Shaman)$"),
+    metric: str = Query(pattern="^(dps|hps)$"), service: ReportService = Depends(get_report_service),
+) -> list[dict[str, Any]]:
+    try:
+        return await ranked_peers(service, boss, difficulty, size, player_class, metric)
     except Exception as exc:
         _raise_api_error(exc)
