@@ -19,7 +19,7 @@
 .spell-tip>button { text-align:left; font:inherit; color:inherit; text-decoration:underline dotted; text-underline-offset:4px; min-height:32px; }
 .spell-text { display:block; font-size:.84rem; font-weight:400; white-space:pre-line; overflow-wrap:anywhere; line-height:1.6; padding:12px; border:1px solid currentColor; border-radius:8px; margin:6px 0; }
 .spell-text a { display:block; text-decoration:underline; }
-@media(max-width:1150px) {
+@media(max-width:999px) {
   .report-views div { display:none; }
   .report-views label { display:flex; width:100%; gap:12px; align-items:center; font-size:.85rem; }
   .report-views select { min-width:0; flex:1; width:100%; height:44px; background:var(--panel); color:var(--ink); border:1px solid var(--edge); border-radius:8px; padding:0 10px; }
@@ -43,4 +43,55 @@
  .modern .recap .review-controls label { flex:1 1 40%; }
  .modern .analysis-section .review { margin:10px 0; padding:12px; }
  .modern .analysis-section .leader-grid { grid-template-columns:100%; }
+}
+
+/* Wide reports keep navigation and the active pull in view together. */
+.report-tools,.report-workspace,.report-content { display:contents; }
+@media (min-width:1000px) {
+  body .modern.report-shell { max-width:1660px; padding-inline:clamp(24px,3vw,48px); }
+  .modern .report-tools { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 0; }
+  .modern .report-back { gap:24px; flex:none; font-size:.65rem; padding:0; }
+  .modern .live-settings { justify-content:flex-end; margin:0; }
+  body .modern .report-heading { padding:12px 0 19px; }
+  body .modern .report-heading h1 { margin:6px 0; font-size:clamp(1.8rem,2.4vw,2.35rem); }
+  body .modern .stat-card { min-height:78px; padding:12px 18px; }
+  .modern .report-workspace { display:grid; grid-template-columns:clamp(188px,15vw,234px) minmax(0,1fr); align-items:start; gap:clamp(16px,1.6vw,28px); margin-top:22px; scroll-margin-top:14px; }
+  .modern .report-content { display:block; min-width:0; }
+  .modern .report-views { display:flex; flex-direction:column; align-items:stretch; gap:16px; margin:0; padding:12px 0 0; border:0; max-height:calc(100vh - 22px); overflow:auto; flex-wrap:nowrap; }
+  .modern .report-views div { display:flex; flex-direction:column; gap:3px; }
+  .modern .report-views div+div { padding-top:16px; border-top:1px solid var(--edge); }
+  .modern .report-views small { flex-basis:auto; margin:0 10px 5px; }
+  .modern .report-views button { justify-content:flex-start; padding:0 11px; gap:11px; font-size:.92rem; }
+  .modern .report-views button svg { flex:none; }
+  .modern .report-views label { display:none; }
+  .modern .view-hint { padding:12px 10px; border-top:1px solid var(--edge); line-height:1.5; }
+  .modern .report-content :is(.recap,.analysis-section,.raid-deaths,.progression-section) { margin-top:0; }
+  .modern .report-content .analysis-section { display:grid; grid-template-columns:minmax(150px,1fr) minmax(300px,2fr); align-items:center; }
+  .modern .report-content .analysis-section[hidden] { display:none; }
+  .modern .analysis-section>* { grid-column:1/-1; min-width:0; }
+  .modern .analysis-section>.section-heading { grid-column:1; border:0; }
+  .modern .analysis-section>.section-heading>span,.modern .analysis-section>.section-heading .step { display:none; }
+  .modern .analysis-section>.analysis-controls { grid-column:2; margin:0; padding:14px 18px; justify-content:flex-end; }
+  .modern .analysis-section>.analysis-controls select { min-width:0; max-width:100%; font-size:.88rem; }
+  .modern .analysis-section .view-panel>* { grid-column:1/-1; min-width:0; }
+  .modern .analysis-section .view-panel>.review { margin:0 0 12px; }
+  .modern .report-content .recap-grid { grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); }
+  .modern .report-content .review p { font-size:.875rem; }
+  .modern .report-content .review h4 { font-size:1rem; }
+  .modern .report-content .review { font-size:.9rem; }
+  .modern .report-content .leader-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .modern .local-log-panel .report-workspace { grid-template-columns:188px minmax(0,1fr); }
+  .modern .report-content .practice { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:14px; align-items:start; }
+  .modern .practice>* { grid-column:1/-1; min-width:0; }
+  .modern .practice>.playback { grid-column:1; }
+  .modern .practice>.playback+.practice-grid { grid-column:2; grid-template-columns:100%; margin:0; }
+  .modern .practice>.playback+.practice-grid section:first-child { max-height:390px; overflow:auto; }
+  .modern .practice .practice-bars { height:86px; }
+  .modern .practice .practice-event { font-size:.85rem; min-height:36px; }
+}
+@media(min-width:1500px) {
+  .modern .report-content .leader-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@media(max-width:999px) {
+  .modern .report-workspace { display:block; scroll-margin-top:0; }
 }

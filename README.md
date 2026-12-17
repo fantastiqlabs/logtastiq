@@ -10,7 +10,7 @@ Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Foreve
 
 ## Find stats and practice a fight
 
-Modern separates **Entire raid** from **Selected pull**. On smaller screens use the **View** menu. Start at **Recap**, open **Survival** for deaths and wipe progression, or select a pull under **Bosses**. **Stats** lists player rankings. **My Performance** offers coaching. **Learn** covers mechanics and preparation. **Team** groups assignments, buff coverage and boss debuffs. **Compare** shows raid benchmarks.
+Modern separates **Entire raid** from **Selected pull**. On desktop, use the sidebar to keep the pull in view while switching tools. Below 1,000 pixels use the **View** menu. Start at **Recap**, open **Survival** for deaths and wipe progression, or select a pull under **Bosses**. **Stats** lists player rankings. **My Performance** offers coaching. **Learn** covers mechanics and preparation. **Team** groups assignments, buff coverage and boss debuffs. **Compare** shows raid benchmarks.
 
 ![Modern report views on a sample raid](docs/assets/views.png)
 

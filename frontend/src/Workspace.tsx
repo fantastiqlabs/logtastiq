@@ -61,7 +61,7 @@ export function useWorkspace(modern:boolean,local=false) {
   const choose=(next:View)=>{
     setView(next)
     requestAnimationFrame(()=>{
-      const nav=document.querySelector<HTMLElement>('.report-views')
+      const nav=document.querySelector<HTMLElement>('.report-workspace')
       nav?.scrollIntoView({block:'start'})
       if (nav) {
         const selector=next==='coach'?'.coaching':next==='compare'?'.local-compare':''

@@ -620,7 +620,9 @@ function LocalLogView({ log }: { log: LocalLog }) {
   const maximumDamage = Math.max(1, ...encounter.damage_sources.flatMap((row) => row.sources.map((source) => source.amount)))
   const formatFightTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
   return <section className="local-log-panel"><div className="card-heading"><div><h3>Combat log overview</h3><p>{log.file_name} · {log.encounter_count} boss encounters</p></div><span>{log.line_count.toLocaleString()} LINES</span></div>
-    {space.nav}
+    <div className="report-workspace">
+      {space.nav}
+      <div className="report-content">
     <Panel active={space.view} show="recap">
     <Recap local pulls={attempts} go={(id,plan)=>{
       setSelected(id-1)
@@ -703,6 +705,8 @@ function LocalLogView({ log }: { log: LocalLog }) {
     <Panel active={space.view} show="compare">
     <details className="local-compare"><summary>Compare with a Warcraft Logs report</summary><form onSubmit={(event) => { event.preventDefault(); const url = new URL(wclUrl); const match = url.pathname.match(/^\/reports\/([A-Za-z0-9]+)\/?$/); if (match && ['fresh.warcraftlogs.com', 'forever.warcraftlogs.com'].includes(url.hostname)) window.open(reportPath(match[1], url.hostname.split('.')[0]), '_blank', 'noopener,noreferrer') }}><label htmlFor="local-wcl-url">PUBLIC FOREVER OR FRESH REPORT URL</label><div className="input-row"><input id="local-wcl-url" type="url" value={wclUrl} onChange={(event) => setWclUrl(event.target.value)} placeholder="https://forever.warcraftlogs.com/reports/…" required /><button type="submit">OPEN COMPARISON <ExternalLink size={14} /></button></div></form><small>Opens the WCL report analyzer in a second tab for side-by-side review.</small></details>
     </Panel>
+      </div>
+    </div>
   </section>
 }
 
@@ -901,6 +905,7 @@ function ReportPage({ code }: { code: string }) {
           </div>
   return <main className={modern?"shell report-shell modern":"shell report-shell"}>
     <Header connected />
+    <div className="report-tools">
     <div className="report-back"><a href="/"><ArrowLeft size={14} /> ALL REPORTS</a><a href={`https://${reportSite()}.warcraftlogs.com/reports/${encodeURIComponent(code)}`} target="_blank" rel="noreferrer">OPEN IN WARCRAFT LOGS <ExternalLink size={13} /></a></div>
     <section className="live-settings" aria-label="Report updates">
       <RefreshInterval value={active ? session.refreshSeconds : 0} onChange={(seconds) => setSession((current) => changeLiveInterval(current, seconds, sessionMinutes))} allowOff />
@@ -910,6 +915,7 @@ function ReportPage({ code }: { code: string }) {
       {live && !active && <p role="status">Live updates stopped. Choose a refresh interval to start a new timed session.</p>}
       {report.isError && report.data && <p role="alert">Update failed. Showing the last loaded report. {active ? 'Will retry at the selected interval until the session ends.' : ''}</p>}
     </section>
+    </div>
     {report.isLoading && <section className="loading-panel"><LoaderCircle className="spin" size={18} /> FETCHING REPORT FROM {reportSite().toUpperCase()} WARCRAFT LOGS</section>}
     {report.isError && !report.data && <section className="error-panel"><CircleHelp size={18} /><div><h2>Report could not be loaded</h2><p>{report.error.message}</p><a href="/">Try another report <ArrowUpRight size={13} /></a></div></section>}
     {report.data && <>
@@ -925,7 +931,9 @@ function ReportPage({ code }: { code: string }) {
         <Stat icon={<Trophy size={15} />} label="KILLS" value={String(report.data.kill_count).padStart(2, '0')} tint="mint" />
         <Stat icon={<Skull size={15} />} label="WIPES" value={String(report.data.wipe_count).padStart(2, '0')} tint="pink" />
       </section>
-    {space.nav}
+    <div className="report-workspace">
+      {space.nav}
+      <div className="report-content">
       <Panel active={space.view} show="recap">
       <div className="recap-anchor">
         <ReportRecap code={code} updated={report.dataUpdatedAt} load={loadProgression} go={(id,plan)=>{
@@ -1053,6 +1061,8 @@ function ReportPage({ code }: { code: string }) {
         {fights.data?.some((fight) => fight.encounter_id === 0) && <details className="trash-encounters"><summary>Trash encounters · {fights.data.filter((fight) => fight.encounter_id === 0).length}</summary><div>{fights.data.filter((fight) => fight.encounter_id === 0).slice(0, 12).map((fight) => <div className="trash-row" key={fight.fight_id}><span>TRASH</span><strong>{fight.name}</strong><span>{formatDuration(fight.duration_ms)}</span></div>)}{fights.data.filter((fight) => fight.encounter_id === 0).length > 12 && <small>{fights.data.filter((fight) => fight.encounter_id === 0).length - 12} more trash entries hidden</small>}</div></details>}
       </section>
       </Panel>
+      </div>
+    </div>
     </>}
     <Footer />
   </main>
