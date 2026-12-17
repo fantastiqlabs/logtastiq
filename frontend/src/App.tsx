@@ -55,6 +55,7 @@ async function fetchPublicConfig(): Promise<PublicConfig> {
   return response.json()
 }
 
+const Readiness=lazy(()=>import('./Readiness'))
 const NightReview=lazy(()=>import('./NightReview').then(m=>({default:m.NightReview})))
 
 type Fight = {
@@ -1002,6 +1003,11 @@ function ReportPage({ code }: { code: string }) {
             <article className="overview-card composition-card"><span className="overview-icon tint-mint"><Swords size={17} /></span><div><strong>{playerStats.length}</strong><span>Raid roster</span></div><div className="comp-bars">{composition.map(([name, count]) => <span key={name} title={`${name}: ${count}`}><i style={{ width: `${100 * count / Math.max(1, playerStats.length)}%` }} />{name}<b>{count}</b></span>)}</div></article>
           </section>
           </Panel>
+          {(space.view==='readiness'||!modern)&&<Suspense fallback={<p>Loading readiness…</p>}>
+            <Readiness key={analysis.data.fight.fight_id} code={code} site={reportSite()} fight={analysis.data.fight.fight_id}
+              end={analysis.data.fight.end_time_ms} profiles={playerStats} duration={report.data.duration_ms}
+              pulls={report.data.wipe_count+report.data.kill_count} wipes={report.data.wipe_count}/>
+          </Suspense>}
           <Panel active={space.view} show="coach">
           <Coaching active={space.view==='coach'} key={'coach'+analysis.data.fight.fight_id} profiles={playerStats} site={reportSite()}
             history={{code,site:reportSite(),updated:report.dataUpdatedAt,load:loadProgression,replay:id=>{setSelectedFightId(id);modern?space.choose("practice"):jump(".practice")}}}

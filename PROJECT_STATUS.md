@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid readiness in v1.7.0
+
+Open Readiness on a boss pull to check gear, class buffs, world buffs, potion timing and protection needs. Estimate supplies using raid duration and recorded wipes. See #93.
+
 ## Player report cards in v1.6.0
 
 My Performance shows six inspectable measures for #92. Survival uses completed attempts against the selected boss and difficulty in this report. Rotation activity counts five-second windows with non-auto casts. Peer comparisons require recorded role, class and average item level within five levels. Consumables use measured buff uptime. Mechanics use user-selected raid damage windows. Cooldown and utility targets require user input. These measures are separate and do not imply overall player skill.

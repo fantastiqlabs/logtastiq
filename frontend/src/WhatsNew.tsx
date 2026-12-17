@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['1.7.0', 'Raid readiness', 'Open Readiness on a boss pull to check gear, class buffs, world buffs, potion timing and protection needs. Estimate supplies using raid duration and recorded wipes.'],
   ['1.6.0', 'Player report cards', 'In My Performance, choose a player and explore six evidence-backed measures. Review survival streaks, compare similar teammates and set personal utility and cooldown targets. Follow View on Warcraft Logs to inspect source data.'],
   ['1.5.0', 'Wipe Detective and Raid Awards', 'Find recurring death clusters and compare raid pressure with a kill. Reveal ten raid and pull awards, then download anonymous cards for Discord.'],
   ['1.4.0', 'Raid support', 'Open Replay to review dispels, healer mana and defensives during damage spikes. In Survival → Progression, set a wipe call after a chosen number of deaths.'],

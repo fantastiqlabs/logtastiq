@@ -95,3 +95,8 @@
 @media(max-width:999px) {
   .modern .report-workspace { display:block; scroll-margin-top:0; }
 }
+.readiness .case-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:16px; }
+.readiness article { padding:14px; border:1px solid var(--line); border-radius:10px; }
+.readiness article h4 { margin-top:0; }
+.readiness button[aria-pressed=true] { color:var(--accent); }
+.readiness input { background:transparent; color:inherit; padding:6px; border:1px solid var(--line); width:86px; }
