@@ -1,3 +1,5 @@
+import { SectionNav, Skyline, jump } from './Workspace'
+import { Link2, UploadCloud, Radio, ChevronRight, PanelsTopLeft } from 'lucide-react'
 import { Progression } from './Progression'
 import type { Attempt, Moment } from './progression'
 import { playerClass } from './coverage'
@@ -465,7 +467,10 @@ function formatDate(date: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(date)) + ' UTC'
 }
 
+const LayoutContext = createContext({ modern: true, change: (_modern:boolean) => {} })
+
 function AppearanceControls() {
+  const {modern,change} = useContext(LayoutContext)
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('logtastiq-theme') ?? localStorage.getItem('htl-theme')
     if (saved === 'hellothere') return 'logtastiq'
@@ -483,6 +488,11 @@ function AppearanceControls() {
   }, [theme, fontScale])
   return <div className="appearance-controls" aria-label="Display settings">
     <label className="font-scale-control" title="Adjust interface text size"><span>A</span><input aria-label="Text size" type="range" min="0.9" max="1.3" step="0.05" value={fontScale} onChange={(event) => setFontScale(Number(event.target.value))} /><span className="large-a">A</span></label>
+    <label className="layout-picker"><PanelsTopLeft size={15} aria-hidden="true"/>
+      <select className="theme-toggle" aria-label="Layout" value={modern?'modern':'classic'} onChange={e=>change(e.target.value==='modern')}>
+        <option value="modern">Modern</option><option value="classic">Classic</option>
+      </select>
+    </label>
     <label className="theme-picker"><span className="sr-only">Color theme</span><select className="theme-toggle" aria-label="Color theme" value={theme} onChange={(event) => setTheme(event.target.value)}><option value="dark">Dark</option><option value="light">Light</option><option value="catppuccin-mocha">Catppuccin Mocha</option><option value="tokyo-night">Tokyo Night</option><option value="nord">Nord</option><option value="logtastiq">Logtastiq</option><option value="oiler">Oiler</option><option value="freedom">FREEDOM</option><option value="sotabror">SOTABROR</option></select></label>
   </div>
 }
@@ -515,6 +525,7 @@ function SessionDuration({ value, onChange }: { value: number; onChange: (value:
 }
 
 function HomePage() {
+  const {modern} = useContext(LayoutContext)
   const health = useQuery({ queryKey: ['health'], queryFn: getHealth, retry: 1 })
   const [reportUrl, setReportUrl] = useState('')
   const [error, setError] = useState('')
@@ -549,16 +560,17 @@ function HomePage() {
     }
   }
 
-  return <main className="shell">
+  return <main className={modern?"shell modern":"shell"}>
     <Header connected={health.isSuccess} />
     <section className="intro">
+      {modern && <Skyline />}
       <div className="eyebrow"><Activity size={14} /> WARCRAFT LOGS · FOREVER</div>
       <h1>Read the raid.</h1>
       <p>A private, self-hosted workspace for understanding every pull.</p>
     </section>
     <section className="connect-panel">
       <div className="panel-heading"><div><span className="step">01</span><h2>Connect a report</h2></div><span className="ready"><Check size={14} /> READY FOR INPUT</span></div>
-      <div className="source-tabs" role="tablist" aria-label="Log source"><button className={sourceTab === 'wcl' ? 'active' : ''} role="tab" aria-selected={sourceTab === 'wcl'} onClick={() => setSourceTab('wcl')}>Warcraft Logs</button><button className={sourceTab === 'upload' ? 'active' : ''} role="tab" aria-selected={sourceTab === 'upload'} onClick={() => setSourceTab('upload')}>Upload combat log</button><button className={sourceTab === 'live' ? 'active' : ''} role="tab" aria-selected={sourceTab === 'live'} onClick={() => setSourceTab('live')}>Live updates</button></div>
+      <div className="source-tabs" role="tablist" aria-label="Log source"><button className={sourceTab === 'wcl' ? 'active' : ''} role="tab" aria-selected={sourceTab === 'wcl'} onClick={() => setSourceTab('wcl')}>{modern && <Link2 aria-hidden="true" size={17}/>}Warcraft Logs</button><button className={sourceTab === 'upload' ? 'active' : ''} role="tab" aria-selected={sourceTab === 'upload'} onClick={() => setSourceTab('upload')}>{modern && <UploadCloud aria-hidden="true" size={17}/>}Upload combat log</button><button className={sourceTab === 'live' ? 'active' : ''} role="tab" aria-selected={sourceTab === 'live'} onClick={() => setSourceTab('live')}>{modern && <Radio aria-hidden="true" size={17}/>}Live updates</button></div>
       {sourceTab !== 'upload' ? <>
       <form className="report-form" onSubmit={analyzeReport}>
         <label htmlFor="report-url">REPORT URL</label>
@@ -572,7 +584,7 @@ function HomePage() {
       </form><div className="panel-foot"><span>Analysis runs locally on this server. The file is not sent to Warcraft Logs.</span><span>UPLOAD</span></div>
       </>}
     </section>
-    {!localLog && <LearningLibrary />}
+    {!localLog && <LearningLibrary modern={modern} />}
     {localLog && <LocalLogView log={localLog} />}
     {!localLog && <section className="empty-state"><div className="empty-icon"><Swords size={19} /></div><div><h3>Awaiting encounter data</h3><p>Report overview, boss progression, kills, wipes, and fight durations appear after analysis.</p></div><span className="empty-index">— / —</span></section>}
     <Footer />
@@ -580,6 +592,7 @@ function HomePage() {
 }
 
 function LocalLogView({ log }: { log: LocalLog }) {
+  const {modern} = useContext(LayoutContext)
   const [selected, setSelected] = useState(0)
   const [wclUrl, setWclUrl] = useState('')
   const encounter = log.encounters[Math.min(selected, log.encounters.length - 1)]
@@ -591,6 +604,7 @@ function LocalLogView({ log }: { log: LocalLog }) {
   const maximumDamage = Math.max(1, ...encounter.damage_sources.flatMap((row) => row.sources.map((source) => source.amount)))
   const formatFightTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
   return <section className="local-log-panel"><div className="card-heading"><div><h3>Combat log overview</h3><p>{log.file_name} · {log.encounter_count} boss encounters</p></div><span>{log.line_count.toLocaleString()} LINES</span></div>
+    {modern && <SectionNav local />}
     <RaidSurvival local>{view => view === 'progression' ? <Progression select={id => setSelected(id-1)}
       local={log.encounters.map((f,i) => ({
         id:i+1, boss:f.name, duration:f.duration_seconds*1000, kill:f.kill, phases:[], revives:false,
@@ -753,6 +767,7 @@ function DeathFilter({ rows, pulls, view, local = false }: { pulls: Pull[]; rows
 }
 
 function ReportPage({ code }: { code: string }) {
+  const {modern} = useContext(LayoutContext)
   const queryClient = useQueryClient()
   const [session, setSession] = useState(() => readLiveSession(window.location.search))
   const [sessionMinutes, setSessionMinutes] = useState(defaultSessionMinutes)
@@ -820,7 +835,7 @@ function ReportPage({ code }: { code: string }) {
   }, [playerStats])
   const metricLeaders = (key: 'damage' | 'healing' | 'damageTaken' | 'friendlyDamage') => [...playerStats].filter((player) => player[key] !== null && (key !== 'friendlyDamage' || player.friendlyDamageReliable)).sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0)).slice(0, playerStats.length)
 
-  return <main className="shell report-shell">
+  return <main className={modern?"shell report-shell modern":"shell report-shell"}>
     <Header connected />
     <div className="report-back"><a href="/"><ArrowLeft size={14} /> ALL REPORTS</a><a href={`https://${reportSite()}.warcraftlogs.com/reports/${encodeURIComponent(code)}`} target="_blank" rel="noreferrer">OPEN IN WARCRAFT LOGS <ExternalLink size={13} /></a></div>
     <section className="live-settings" aria-label="Report updates">
@@ -835,6 +850,7 @@ function ReportPage({ code }: { code: string }) {
     {report.isError && !report.data && <section className="error-panel"><CircleHelp size={18} /><div><h2>Report could not be loaded</h2><p>{report.error.message}</p><a href="/">Try another report <ArrowUpRight size={13} /></a></div></section>}
     {report.data && <>
       <section className="report-heading">
+        {modern && <Skyline />}
         <div className="eyebrow"><Activity size={14} /> REPORT / {report.data.code}</div>
         <h1>{report.data.title}</h1>
         <div className="report-meta"><span>{report.data.zone ?? 'Unknown zone'}</span>{report.data.guild && <><i /> <span>{report.data.guild}</span></>}<i /><span>{formatDate(report.data.start_time)}</span></div>
@@ -845,6 +861,7 @@ function ReportPage({ code }: { code: string }) {
         <Stat icon={<Trophy size={15} />} label="KILLS" value={String(report.data.kill_count).padStart(2, '0')} tint="mint" />
         <Stat icon={<Skull size={15} />} label="WIPES" value={String(report.data.wipe_count).padStart(2, '0')} tint="pink" />
       </section>
+      {modern && <SectionNav analysis={!!analysis.data} />}
       <RaidSurvival>{view => view === 'progression' ? <Progression code={code} updated={report.dataUpdatedAt}
         load={loadProgression} link={(c,id) => `https://${reportSite()}.warcraftlogs.com/reports/${c}#fight=${id}&type=deaths`} />
         : <ReportDeaths view={view} report={report.data!} updated={report.dataUpdatedAt} />}</RaidSurvival>
@@ -854,6 +871,8 @@ function ReportPage({ code }: { code: string }) {
           {report.data.bosses.map((boss, index) => <article className="boss-row" key={boss.encounter_id}>
             <div className="boss-summary"><span className="boss-index">{String(index + 1).padStart(2, '0')}</span><span className="boss-mark"><Swords size={16} /></span><div className="boss-name"><h3>{boss.name}</h3><span>ENCOUNTER {boss.encounter_id} · {boss.attempts} {boss.attempts === 1 ? 'ATTEMPT' : 'ATTEMPTS'}</span></div><div className="boss-results"><span className="kill-count"><Trophy size={13} /> {boss.kills}</span><span className="wipe-count"><Skull size={13} /> {boss.wipes}</span></div><div className={`boss-state ${boss.kills ? 'boss-killed' : 'boss-open'}`}>{boss.kills ? 'DEFEATED' : 'IN PROGRESS'}</div></div>
             <div className="attempt-list">{boss.fights.map((fight, attempt) => <div className="attempt" key={fight.fight_id}>
+              {modern && <button className="open-attempt" aria-label={`Review ${boss.name} pull ${attempt+1}`}
+                onClick={() => {setSelectedFightId(fight.fight_id); jump('.analysis-section')}}><ChevronRight size={17} /></button>}
               <span className="attempt-number">PULL {String(attempt + 1).padStart(2, '0')}</span>
               <span className={`attempt-status ${fight.kill ? 'attempt-kill' : fight.kill === false ? 'attempt-wipe' : 'attempt-unknown'}`}>{fight.kill ? 'KILL' : fight.kill === false ? 'WIPE' : 'UNKNOWN'}</span>
               <div className="attempt-track"><span className={fight.kill ? 'track-kill' : 'track-wipe'} style={{ width: `${fight.kill ? 100 : Math.max(4, Math.min(100, fight.fight_percentage ?? 4))}%` }} /></div>
@@ -1466,6 +1485,11 @@ function Footer() {
 }
 
 export default function App() {
+  const [modern, setModern] = useState(() => localStorage.getItem('logtastiq-layout') !== 'classic')
+  function change(value:boolean) {
+    setModern(value)
+    localStorage.setItem('logtastiq-layout', value ? 'modern' : 'classic')
+  }
   const config = useQuery({ queryKey: ['public-config'], queryFn: fetchPublicConfig, staleTime: Infinity, retry: 1 })
   const brand = config.data?.brand ?? defaultBrand
   useEffect(() => {
@@ -1473,5 +1497,5 @@ export default function App() {
     document.documentElement.style.setProperty('--brand-accent', brand.accent_color)
   }, [brand.primary_color, brand.accent_color])
   const match = window.location.pathname.match(/^\/reports\/([A-Za-z0-9]+)\/?$/)
-  return <BrandContext.Provider value={brand}>{match ? <ReportPage code={match[1]} /> : <HomePage />}</BrandContext.Provider>
+  return <LayoutContext.Provider value={{modern,change}}><BrandContext.Provider value={brand}>{match ? <ReportPage code={match[1]} /> : <HomePage />}</BrandContext.Provider></LayoutContext.Provider>
 }

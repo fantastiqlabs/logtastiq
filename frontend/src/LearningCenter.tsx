@@ -1,3 +1,5 @@
+import { ArrowUpRight, Flame, Mountain, Trees, BookOpen } from 'lucide-react'
+import { useRef } from 'react'
 import { RankedEvidence } from './RankedEvidence'
 import { useState } from 'react'
 import { BOSS_GUIDES, bossGuideFor, type BossGuide } from './boss-guides'
@@ -99,12 +101,28 @@ function Lesson({ guide, rows, casts, fight, forever }: { forever?: boolean; gui
   </>
 }
 
-export function LearningLibrary() {
+export function LearningLibrary({modern=false}:{modern?:boolean}) {
+  const library = useRef<HTMLDetailsElement>(null)
   const [index,setIndex] = useState(0)
   const [raid,setRaid] = useState('')
   const guide = BOSS_GUIDES[index]
-  return <details className="review learning">
-    <summary>Learning Center · Prepare without a log</summary>
+  return <>
+    {modern && <section className="guide-shortcuts" aria-label="Forever raid guides">
+      <h2><BookOpen aria-hidden="true" size={20}/> Learning Center</h2><p>Prepare without a log</p>
+      <div>{([
+        ['Onyxia','Up to 40 players',Flame],['Barrow Deeps','10 players',Trees],['Hyjal Summit','20 players',Mountain],
+      ] as const).map(([name,size,Icon])=><button key={name} onClick={()=>{
+        setRaid(name)
+        setIndex(BOSS_GUIDES.findIndex(g=>g.era==='Forever' && g.raid===name))
+        if(library.current){
+          library.current.open=true
+          library.current.querySelector('select')?.focus({preventScroll:true})
+          library.current.scrollIntoView({block:'start'})
+        }
+      }}><Icon aria-hidden="true" size={24}/><span><strong>{name}</strong><small>{size} · {BOSS_GUIDES.filter(g=>g.era==='Forever' && g.raid===name).length} {name==='Onyxia'?'boss':'bosses'}</small></span><ArrowUpRight aria-hidden="true" size={16}/></button>)}</div>
+    </section>}
+    <details className="review learning" ref={library}>
+    <summary>{modern?'Browse all encounters and versions':'Learning Center · Prepare without a log'}</summary>
     <div className="review-controls">
       <label>Raid <select aria-label="Raid" value={raid} onChange={e => {
         const value = e.target.value
@@ -118,7 +136,7 @@ export function LearningLibrary() {
       {BOSS_GUIDES.map((g,i) => (!raid || g.raid === raid && g.era === 'Forever') && <option key={i} value={i}>{g.era} · {g.raid} · {lessons[g.aliases[0]]?.name ?? g.aliases[0]}</option>)}
     </select></label></div>
     <Lesson key={index} guide={guide} fight={guide.aliases[0]} />
-  </details>
+  </details></>
 }
 
 export function PullLesson({ forever, fight, rows, casts }: { forever: boolean; fight: string; rows?: Incoming[]; casts: CastOutcome[] }) {

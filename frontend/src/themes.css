@@ -56,7 +56,7 @@ body[data-theme='freedom'] .topbar {
 body[data-theme='freedom'] .topbar::before {
   position: absolute;
   z-index: -1;
-  inset: 0 -100vw;
+  inset: 0; margin-inline: calc(50% - 50vw);
   border-bottom: 2px solid #fff;
   background: #06459b;
   content: '';

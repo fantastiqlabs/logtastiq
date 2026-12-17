@@ -8,6 +8,16 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Choose a layout
+
+Use **Layout** beside the color theme in the header. **Modern** opens by default. Pick **Classic** to keep the previous layout. Your browser remembers layout, theme and text size separately.
+
+Select a raid in the Learning Center to prepare without a log. In a report, use the section bar to jump between tools or select a pull under **Boss progression** to review it.
+
+![Modern home](docs/assets/modern.png)
+
+![Report shortcuts on an example raid](docs/assets/modern-report.png)
+
 ## Plan raid assignments
 
 Open **Class review → Raid planner** on a pull. Set a primary, optional backup, phase label and time window in seconds. Use a separate assignment for each rotation turn or handoff. For interrupts enter the enemy spell, and for dispels enter the removed effect. Select **Between pulls** for a compact checklist.

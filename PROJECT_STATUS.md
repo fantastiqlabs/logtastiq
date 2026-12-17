@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Layouts in v0.9.1
+
+Modern is the default. The header also offers Classic and keeps the existing themes and text scale. Layout persists in browser storage under `logtastiq-layout`. Report navigation follows available sections, including uploaded logs. No server configuration or data migration is needed.
+
 ## Raid planner in v0.9.0
 
 Planner-only event streams load on demand for the selected pull. The planner stores timed assignments in browser local storage and keeps ready checks in memory. Explicit targets define eligible party members. Healing is grouped by provider and recipient in three-second buckets. These logs cannot establish exact totem range or healing intent.
