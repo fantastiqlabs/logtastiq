@@ -1,3 +1,5 @@
+import { SupportReview } from './SupportReview'
+import type { Playback } from './support'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Play, Pause, RotateCcw } from 'lucide-react'
@@ -5,12 +7,11 @@ import { playerClass, type EventRow, type Review } from './coverage'
 import { matchPeers, roleFor, type Profile, type Ranked } from './coaching'
 import { stamp, type Attempt } from './progression'
 import { foreverFight } from './forever-raids'
-import { movement, practiceNotes, targetSwaps, windows, type Snapshot } from './practice'
+import { movement, practiceNotes, targetSwaps, windows } from './practice'
 import './practice.css'
 
 type Props={active:string|null;pulls?:Attempt[];local?:Review;id:number;code?:string;site?:string;updated?:number
   load?:(code:string)=>Promise<Attempt[]>; select:(id:number)=>void;encounter?:number;profiles?:Profile[]}
-type Playback=Review & {samples?:Snapshot[]}
 const url=(site:string,code:string,id:number)=>'https://'+site+'.warcraftlogs.com/reports/'+code+'#fight='+id
 async function read<T>(path:string,signal:AbortSignal):Promise<T>{
   const res=await fetch('/api/reports/'+path,{signal})
@@ -102,6 +103,8 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       <Track bins={output} label="Player damage dealt" {...{bucket,seek}}/>
       <p>Three-second windows. Select a peak to review it. Targets include logged enemies. Add identity and pet attribution may be incomplete.</p>
     </div>
+    {data.support && props.code && <SupportReview {...{data,pull,pulls,seek}} code={props.code} site={props.site!}
+      load={(id,signal)=>read<Playback>(props.code+"/fights/"+id+"/class-review?replay=true&site="+props.site,signal)}/>}
     <div className="practice-grid">
       <section><h4>Events near {stamp(at)}</h4>
         {rows.slice(Math.max(0,focus-3),focus+6).map((r,i)=><button className="practice-event" key={i}

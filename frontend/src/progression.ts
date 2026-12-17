@@ -69,3 +69,10 @@ export function compareNights(current:Slice[], prior:Slice[]) {
     return before.total && after.total ? [{member:m, before, after}] : []
   })
 }
+
+export function wipeLimit(p:Attempt, threshold:number, manual?:number) {
+  if (p.kill!==false || manual!==undefined || !threshold) return p.kill===false ? manual : undefined
+  const roster = new Set(p.roster.map(m=>m.id))
+  const deaths = p.events.filter(e=>e.kind==='death' && roster.has(e.id)).sort((a,b)=>a.at-b.at)
+  return deaths[threshold-1]?.at
+}

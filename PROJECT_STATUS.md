@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid support in v1.4.0
+
+Survival → Progression can truncate a wipe at the Nth raid death, retaining ties and manual overrides. Replay → Raid support uses the on-demand v2 playback cache for dispel windows, sampled caster mana, incoming damage and paired defensive buffs. Earlier pull comparisons stay within one report, boss and difficulty. Unmatched removals have no inferred expiry cause. Defensive IDs and names are deliberately limited. Buff overlap cannot establish actual mitigation. The three support tabs require Warcraft Logs data. Tracked in #86–#89.
+
 ## Raid efficiency in v1.3.0
 
 Entire raid → Efficiency reads existing Warcraft Logs report intervals. Boss intervals take precedence over overlapping trash. A reset requires an immediate retry of the same encounter after a wipe. The savings estimate excludes resets of ten minutes or longer by default. Missing trash records, travel, planned breaks and logging gaps can all affect the results. Compare nights accepts another report on the active site. Local uploads lack the full report clock. Tracked in #85.

@@ -3,13 +3,14 @@ from typing import Any
 
 from app.services.class_review import normalize_review
 from app.services.planner import normalize_plan
+from app.services.support import support_evidence
 
-STREAMS = ["casts", "deaths", "enemy", "interrupts", "dispels", "hits", "heals", "outgoing"]
+STREAMS = ["casts", "deaths", "enemy", "interrupts", "dispels", "hits", "heals", "outgoing", "afflictions", "buffs"]
 
 
 def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str]) -> dict[str, Any]:
     review = normalize_review(fight, raw, {k: pages.get(k, []) for k in ("casts", "deaths")}, incomplete)
-    plan = normalize_plan(fight, raw, {k: v for k, v in pages.items() if k not in ("outgoing", "casts", "deaths")}, incomplete)
+    plan = normalize_plan(fight, raw, {k: v for k, v in pages.items() if k not in ("outgoing", "casts", "deaths", "afflictions", "buffs")}, incomplete)
     names = {a["id"]: a["name"] for a in raw["masterData"]["actors"]}
     players = {int(p["id"]) for p in review["players"]}
     buckets: dict[tuple, int] = {}
@@ -33,4 +34,4 @@ def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str
                 buckets[key] = buckets.get(key, 0) + max(0, row["overheal"])
     events = [e for e in review["events"] if e[1] in ("cast", "death")] + plan["events"]
     events.extend([*key, value] for key, value in buckets.items())
-    return {**review, "events": sorted(events, key=lambda e: e[0]), "samples": samples}
+    return {**review, "support": support_evidence(fight, raw, pages), "events": sorted(events, key=lambda e: e[0]), "samples": samples}

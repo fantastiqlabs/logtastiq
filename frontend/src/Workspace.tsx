@@ -51,7 +51,7 @@ const views = [
   ['bosses','Bosses',Swords,'Choose a pull to review'],
   ['stats','Stats',ChartNoAxesCombined,'Damage, healing, deaths and player breakdowns'],
   ['coach','My Performance',Target,'Personal coaching, gear and shopping list'],
-  ['practice','Replay',PlayCircle,'Practice the pull and compare openers'],
+  ['practice','Replay',PlayCircle,'Dispels, healer mana, defensive coverage and opener comparisons'],
   ['learn','Learn',BookOpen,'Mechanics, abilities and preparation'],
   ['team','Team',Users,'Assignments, buffs, debuffs and rotations'],
   ['compare','Compare',GitCompare,'Compare your pull with another raid'],

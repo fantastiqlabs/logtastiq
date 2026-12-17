@@ -1,0 +1,14 @@
+.support-review { border:1px solid var(--line); background:var(--panel,transparent); padding:14px 18px; border-radius:12px; margin:12px 0; font-variant-numeric:tabular-nums; }
+.support-review h4,.support-review .review-controls { margin:0 0 10px; }
+.support-review .review-controls h4 { margin:0 10px 0 0; font-size:1rem; }
+.support-review .review-controls button[aria-pressed=true] { color:var(--accent); background:color-mix(in srgb,var(--accent) 12%,transparent); }
+.support-review .review-controls label { display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:0; }
+.support-review .review-controls select { max-width:min(100%,340px); }
+.support-review .review-scroll { margin-bottom:12px; }
+.support-review meter { width:65px; vertical-align:middle; }
+.support-spikes { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)); gap:16px; margin:14px 0; }
+.support-spikes details { border-top:1px solid var(--line); padding:10px 0; }
+.support-spikes summary { cursor:pointer; }
+.support-spikes details[open] summary { color:var(--accent); margin-bottom:8px; }
+.support-spikes details div { padding:5px 0; }
+.support-review .prior-key { color:var(--accent); margin-top:4px; }

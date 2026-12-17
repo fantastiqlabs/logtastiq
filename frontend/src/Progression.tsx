@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { bestWipe, compareNights, rates, stamp, viewPull, type Attempt, type Slice } from './progression'
+import { bestWipe, compareNights, rates, stamp, viewPull, wipeLimit, type Attempt, type Slice } from './progression'
 
 type Props = {
   code?:string; updated?:number; local?:Attempt[]; load?:(code:string)=>Promise<Attempt[]>
@@ -51,12 +51,13 @@ function Dashboard({attempts, prior, other, link, code, select}:Props & {attempt
   const [chosen,setChosen] = useState(0)
   const [reference,setReference] = useState(0)
   const [time,setTime] = useState<number>()
+  const [threshold,setThreshold] = useState(0)
   const [cuts,setCuts] = useState<Record<number,number>>({})
   const [match,setMatch] = useState(false)
   const roster = attempts.flatMap(p => p.roster)
   const phases = unique(attempts.flatMap(p => viewPull(p,{job:'',role:'',phase:''})?.phases.map(s => s.key) ?? []))
   const slices = (ps:Attempt[], current:boolean) => ps.flatMap(p => {
-    const x = viewPull(p,{job,role,phase},current ? cuts[p.id] : undefined)
+    const x = viewPull(p,{job,role,phase},current ? wipeLimit(p,threshold,cuts[p.id]) : undefined)
     return x ? [x] : []
   })
   const rows = slices(attempts,true)
@@ -78,10 +79,16 @@ function Dashboard({attempts, prior, other, link, code, select}:Props & {attempt
       <option value="">All</option>{options.map(o => <option key={o}>{o}</option>)}</select></label>
   return <>
     <div className="review-controls">
+      <label>Wipe call <select value={threshold} onChange={e=>{setThreshold(+e.target.value);setCuts({});setTime(undefined)}}>
+        <option value={0}>Full pull</option>
+        {[1,2,3,4,5,10].map(n=><option key={n} value={n}>After {n} raid {n===1?'death':'deaths'}</option>)}
+      </select></label>
+      {(threshold>0 || Object.keys(cuts).length>0) && <button onClick={()=>{setThreshold(0);setCuts({});setTime(undefined)}}>Restore full pulls</button>}
       {filters('Class',unique(roster.map(m => m.job)),job,setJob)}
       {filters('Role',unique(roster.map(m => m.role)),role,setRole)}
       {phases.length > 0 && filters('Phase · occurrence',phases,phase,v => {setPhase(v);setTime(undefined)})}
     </div>
+    {(threshold>0 || Object.keys(cuts).length>0) && <p role="status">Selected boss · {rows.reduce((n,x)=>n+x.excluded,0)} later deaths excluded in matching pulls. The cutoff includes tied deaths. Kills and original log totals stay intact. Set seconds on a pull to override.</p>}
     <p>{!phases.length && 'No phase markers recorded. '}{code ? 'Roles reflect the report. ' : 'Uploads use observed players and inferred classes. '}
       Survival estimates use recorded deaths and revives. Health is reported at pull end. A dash means unavailable.</p>
     <div className="review-stats">
@@ -111,8 +118,8 @@ function Dashboard({attempts, prior, other, link, code, select}:Props & {attempt
         return <article key={x.p.id}><strong>{jump(x,x.start+at,'#'+x.p.id+' · '+outcome(x.p))} · {stamp(x.start+at)}</strong>
           <p>{x.alive(x.start+at) ?? '—'} / {x.people.size} {x.p.revives ? 'alive' : 'without recorded death'} · {chain.length} {chain.length === 1 ? "death" : "deaths"}</p>
           {chain.slice(0,3).map((d,i) => <div key={i}>{jump(x,d.at,stamp(d.at))} · {x.people.get(d.id)?.name} · {d.ability}</div>)}
-          {x.p.kill === false && <details><summary>Wipe call · {x.excluded} excluded</summary>
-            <label>Seconds from pull <input type="number" min={1} max={Math.ceil(x.p.duration/1000)} key={cuts[x.p.id] ?? 'none'} defaultValue={cuts[x.p.id] ? cuts[x.p.id]/1000 : ''}
+          {x.p.kill === false && <details><summary>Wipe call · {x.excluded} excluded · {x.p.events.filter(e=>e.kind==='death').length} total raid deaths</summary>
+            <label>Seconds from pull <input type="number" min={0.001} step="0.001" max={Math.ceil(x.p.duration/1000)} key={cuts[x.p.id] ?? 'none'} defaultValue={cuts[x.p.id] ? cuts[x.p.id]/1000 : ''}
               onBlur={e => {
                 const v=Number(e.target.value)*1000
                 setCuts({...cuts,[x.p.id]:v > x.start && v <= x.p.duration ? v : x.p.duration})

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { viewPull, bestWipe, compareNights, rates } from '../src/progression.ts'
+import { wipeLimit, viewPull, bestWipe, compareNights, rates } from '../src/progression.ts'
 const player={id:'a',name:'Sol',job:'Warlock',role:'DPS'}
 const filters={phase:'',job:'',role:''}
 const pull = {id:1,kill:false,boss:'Test',duration:30000,roster:[player],hp:12,
@@ -34,4 +34,15 @@ test('match different report ids only with unique name and class',()=>{
   assert.equal(trend.before.fraction,1)
   assert.deepEqual(compareNights(current([other,player]),past),[])
   assert.deepEqual(compareNights(current([{...other,job:'Priest'}]),past),[])
+})
+
+test('wipe calls retain ties, skip kills and allow manual overrides',()=>{
+  const p={...pull,events:[900,100,100].map(at=>({kind:'death',at,id:'a',ability:'Fire'}))}
+  const slice=viewPull(p,filters,wipeLimit(p,1))
+  assert.equal(slice.deaths.length,2)
+  assert.equal(slice.excluded,1)
+  assert.equal(wipeLimit({...p,kill:true},1,200),undefined)
+  assert.equal(wipeLimit(p,1,300),300)
+  assert.equal(wipeLimit(p,5),undefined)
+  assert.equal(wipeLimit(p,0),undefined)
 })
