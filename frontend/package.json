@@ -1,7 +1,7 @@
 {
   "name": "logtastiq-frontend",
   "private": true,
-  "version": "0.7.2",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {"dev": "vite --host 0.0.0.0", "test": "node --experimental-strip-types --test tests/*.test.mjs", "build": "tsc -b && vite build", "preview": "vite preview --host 0.0.0.0"},
   "dependencies": {

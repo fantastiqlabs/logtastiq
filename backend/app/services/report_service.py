@@ -2,6 +2,7 @@ import asyncio
 import json
 from typing import Any
 
+from app.services.progression import QUERY as PROGRESSION_QUERY, timelines
 from app.services.raid_peers import MATCHES, speed_rows
 from app.services.class_review import STREAMS, normalize_review, review_query
 from app.services.report_normalizer import normalize_fight, normalize_report
@@ -411,6 +412,23 @@ query LogtastiqBenchmarkReport($code: String!, $fightId: Int!) {
 
 
 class ReportService:
+    async def progression(self, code: str) -> dict[str, Any]:
+        report = await self.get_report(code)
+        key = f"{self.cache_prefix}progression:v1:{code}"
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        deaths = await self.get_raid_deaths(code)
+        try:
+            data = await self.client.query(PROGRESSION_QUERY, {"code": code, "end": report["duration_ms"]})
+            context = self._report_from_response(data)
+        except WCLAPIError:
+            context = {}
+        result = {"attempts": timelines(report, deaths, context), "abilities": deaths["abilities"]}
+        if context:
+            self.cache.set(key, result)
+        return result
+
     def __init__(self, client: WCLClient, cache: SQLiteCache, site: ReportSite = "fresh"):
         self.client = client
         self.cache = cache
@@ -434,6 +452,7 @@ class ReportService:
         normalized = normalize_report(self._report_from_response(data))
         if refresh:
             self.cache.delete(f"{self.cache_prefix}raid-deaths:v1:{code}")
+            self.cache.delete(f"{self.cache_prefix}progression:v1:{code}")
             previous_fights = {fight["fight_id"]: fight for fight in (cached or {}).get("fights", [])}
             for fight in normalized["fights"]:
                 if previous_fights.get(fight["fight_id"]) != fight:

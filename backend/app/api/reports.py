@@ -174,3 +174,13 @@ async def ranked_rotations(
         return await ranked_peers(service, boss, difficulty, size, player_class, metric)
     except Exception as exc:
         _raise_api_error(exc)
+
+
+@router.get("/{report_code}/progression")
+async def progression(
+    report_code: str = REPORT_CODE_PATH, service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    try:
+        return await service.progression(report_code)
+    except Exception as exc:
+        _raise_api_error(exc)
