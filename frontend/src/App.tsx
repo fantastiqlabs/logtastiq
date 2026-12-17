@@ -1,3 +1,4 @@
+import { formatRaidDuration } from './recap'
 import { foreverFight } from "./forever-raids"
 import { Tooltip } from './Tooltip'
 import { Practice } from './Practice'
@@ -926,7 +927,7 @@ function ReportPage({ code }: { code: string }) {
         <div className="report-meta"><span>{report.data.zone ?? 'Unknown zone'}</span>{report.data.guild && <><i /> <span>{report.data.guild}</span></>}<i /><span>{formatDate(report.data.start_time)}</span></div>
       </section>
       <section className="stat-grid" aria-label="Report summary">
-        <Stat icon={<Clock3 size={15} />} label="RAID DURATION" value={formatDuration(report.data.duration_ms)} tint="blue" />
+        <Stat icon={<Clock3 size={15} />} label="RAID DURATION" value={formatRaidDuration(report.data.duration_ms)} tint="blue" />
         <Stat icon={<Swords size={15} />} label="BOSS ENCOUNTERS" value={String(report.data.boss_count).padStart(2, '0')} tint="lavender" />
         <Stat icon={<Trophy size={15} />} label="KILLS" value={String(report.data.kill_count).padStart(2, '0')} tint="mint" />
         <Stat icon={<Skull size={15} />} label="WIPES" value={String(report.data.wipe_count).padStart(2, '0')} tint="pink" />

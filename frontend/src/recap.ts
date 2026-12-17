@@ -110,3 +110,10 @@ export function discord(data:ReturnType<typeof summarize>, names:boolean) {
     'Check assignments and wipe calls before drawing conclusions.',
   ].filter(Boolean).join('\n')
 }
+
+export function formatRaidDuration(milliseconds: number): string {
+  const minutes = Math.floor(milliseconds / 60_000)
+  if (minutes < 1 && milliseconds > 0) return '<1m'
+  if (minutes < 60) return `${minutes}m`
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+}

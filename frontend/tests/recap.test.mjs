@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {summarize, discord, defaults, filters, sharePath} from '../src/recap.ts'
+import {formatRaidDuration, summarize, discord, defaults, filters, sharePath} from '../src/recap.ts'
 
 const roster = [{id:'privateId',name:'Ember',job:'Mage'}, {id:'second',name:'Lark',job:'Priest'}]
 const pull = (id,at,opts={}) => ({id,boss:'Onyxia',duration:90000,kill:false,roster,
@@ -48,4 +48,12 @@ test('live reports retain player selection when new players join later',()=>{
   const hash=sharePath(pulls,{...defaults,player:'second'})
   const next=pull(4,3000,{roster:[{id:'001',name:'New',job:'Mage'}]})
   assert.equal(filters([...pulls,next],hash).player,'second')
+})
+
+test('raid duration shows elapsed hours and whole minutes', () => {
+  assert.equal(formatRaidDuration(0), '0m')
+  assert.equal(formatRaidDuration(30_000), '<1m')
+  assert.equal(formatRaidDuration(3_599_999), '59m')
+  assert.equal(formatRaidDuration(3_600_000), '1h 0m')
+  assert.equal(formatRaidDuration(125 * 60_000 + 59_999), '2h 5m')
 })
