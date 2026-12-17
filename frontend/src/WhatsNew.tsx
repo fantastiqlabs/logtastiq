@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['0.9.0', 'Plan the next pull', 'Open Class review → Raid planner to save assignments and backups, check roster coverage and review casts, dispels, healing and damage together.'],
   ['0.8.0', 'Track progression', 'Open Raid survival → Progression to compare wipes and kills at the same time, review repeated deaths and compare two raid nights.'],
   ['0.7.2', 'Choose your comparison', 'Compare with slightly faster raids that bring similar classes, or switch to top speed kills. Pick a matched raid in Rotation Inspector to review its casts.'],
   ['0.7.1', 'Review every Forever raid', 'Find Onyxia, Barrow Deeps and Hyjal Summit in the Learning Center. Uploaded logs now use the raid’s size for ranked comparisons.'],

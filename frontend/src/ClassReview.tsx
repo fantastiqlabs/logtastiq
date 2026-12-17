@@ -1,3 +1,4 @@
+import { RaidPlanner } from './RaidPlanner'
 import { Rotation } from './Rotation'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -25,7 +26,7 @@ export function ClassReview({ pulls, current }: { pulls: Pull[]; current: number
     return data ? [{ ...p, data }] : []
   })
   return <details className="review class-review" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>Class review · Abilities, assignments &amp; buffs</summary>
+    <summary>Class review · Abilities, assignments, buffs &amp; raid planner</summary>
     {open && <>
       <div className="review-controls"><strong>{selected[0]?.boss}</strong>
         <label><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> All attempts ({pulls.length})</label>
@@ -54,12 +55,13 @@ function Panel({ samples }: { samples: Sample[] }) {
   const spells = unique(casts.map(e => e[5]))
   return <>
     <div className="review-controls review-switch">
-      {['Abilities', 'Assignments', 'Buff Police', 'Rotation Inspector'].map(t => <button key={t} aria-expanded={tab === t} onClick={() => setTab(t)}>{t}</button>)}
-      {tab !== 'Buff Police' && <label>Class <select value={group} onChange={e => setGroup(e.target.value)}>
+      {['Abilities', 'Assignments', 'Buff Police', 'Rotation Inspector', 'Raid planner'].map(t => <button key={t} aria-expanded={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+      {tab !== 'Raid planner' && tab !== 'Buff Police' && <label>Class <select value={group} onChange={e => setGroup(e.target.value)}>
         {['All', ...classes].map(c => <option key={c}>{c}</option>)}</select></label>}
     </div>
-    {!samples[0].url && <p>Uploads infer Warlocks from signature spells. Choose All to include unknown classes.</p>}
+    {tab !== 'Raid planner' && !samples[0].url && <p>Uploads infer Warlocks from signature spells. Choose All to include unknown classes.</p>}
     {samples.map(p => p.data.incomplete.length > 0 && <p key={p.id}>Pull {p.id} · Incomplete {p.data.incomplete.join(', ')}. Counts are lower bounds.</p>)}
+    {tab === 'Raid planner' && <RaidPlanner samples={samples} />}
     {tab === 'Rotation Inspector' && <Rotation key={group} samples={samples} roster={roster} />}
     {tab === 'Abilities' && <>
       <p>Each cell shows casts and casts per minute over pulls where that player appeared. Expand an ability for targets.</p>
