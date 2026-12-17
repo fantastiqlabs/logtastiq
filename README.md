@@ -8,6 +8,20 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Find stats and practice a fight
+
+Modern separates **Entire raid** from **Selected pull**. On smaller screens use the **View** menu. Start at **Recap**, open **Survival** for deaths and wipe progression, or select a pull under **Bosses**. **Stats** lists player rankings. **My Performance** offers coaching. **Learn** covers mechanics and preparation. **Team** groups assignments, buff coverage and boss debuffs. **Compare** shows raid benchmarks.
+
+![Modern report views on a sample raid](docs/assets/views.png)
+
+Open **Replay**, choose a player and press **Play**. Use the slider, jump to an event or phase, or select a three-second damage peak. Select an enemy to isolate target damage. Mana and position changes reflect individual cast samples. Missing data cannot establish movement, resource use or fault.
+
+Use **Reference** for a same-boss guild kill from this report or another public report code. Ranked comparisons sample up to three reports before matching by encounter, difficulty, class, inferred role, available spec and duration within 25%. Guild selections stay separate. Uploads have fewer streams and assume standard Forever difficulty for ranked comparisons.
+
+![Replay timing and damage windows](docs/assets/practice.png)
+
+In **Team → Boss debuffs**, hover or select an underlined spell. Warcraft Logs provides the spell ID and observed timing. The server fetches current English spell text from [Warcraft DB Forever](https://forever.warcraftdb.com/tool/tooltip), using the numeric ID alone. The result shows its source and check time. A missing or mismatched entry stays unavailable. Current descriptions may differ from the historical version during the raid.
+
 ## Plan your next raid
 
 Select a pull and open **My Performance** above Class review. Choose a player and check the suggested class, build and role. Uploads infer classes from observed spells. Use the selectors to correct them. Gear checks flag explicit empty fields only.
@@ -32,7 +46,7 @@ Open a report or upload a log. **Raid recap** groups the selected boss pulls by 
 
 Use **Layout** beside the color theme in the header. **Modern** opens by default. Pick **Classic** to keep the previous layout. Your browser remembers layout, theme and text size separately.
 
-Select a raid in the Learning Center to prepare without a log. In a report, use the section bar to jump between tools or select a pull under **Boss progression** to review it.
+Select a raid in the Learning Center to prepare without a log. In a report, use the view picker to switch between tools or select a pull under **Boss progression** to review it.
 
 ![Modern home](docs/assets/modern.png)
 

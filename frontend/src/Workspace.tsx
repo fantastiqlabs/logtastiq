@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { Target, Flag, ArrowUp, BookOpen, ChartNoAxesCombined, HeartPulse, List, Shield, Swords, Users, WandSparkles, Waypoints } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Target, Flag, BookOpen, ChartNoAxesCombined, HeartPulse, Swords, Users, GitCompare, PlayCircle } from 'lucide-react'
 
 export function Skyline() {
   return <svg className="skyline" aria-hidden="true" viewBox="0 0 540 208" preserveAspectRatio="xMaxYMax meet">
@@ -34,14 +34,6 @@ export function Skyline() {
   </svg>
 }
 
-const destinations = [
-  ['Overview','.report-heading',ChartNoAxesCombined],['Recap','.recap-anchor, .local-log-panel .recap',Flag],['Survival','.raid-deaths',HeartPulse],
-  ['Bosses','.progression-section',Swords],['Pull review','.analysis-section, .local-encounter-control',List],
-  ['My Performance','.coaching',Target],['Class & plans','.class-review',Users],['Learn','.learning',BookOpen],['Mechanics','.mechanics',Waypoints],
-  ['Compare','.benchmark-card',WandSparkles],['Players','.leader-grid, .local-player-source-grid',Users],
-  ['Buffs','.long-buff-coverage, .long-buff-section',Shield],
-] as const
-
 export function jump(selector:string) {
   const element = document.querySelector<HTMLElement>(selector)
   if (!element) return
@@ -52,33 +44,56 @@ export function jump(selector:string) {
   element.scrollIntoView({block:'start'})
 }
 
-export function SectionNav({local=false, analysis=false}:{local?:boolean;analysis?:boolean}) {
-  const nav=useRef<HTMLElement>(null)
-  const [active,setActive]=useState('')
-  const [available,setAvailable]=useState<string[]>([])
-  useEffect(()=>{
-    const items=destinations.map(([label,selector])=>({
-      label,element:document.querySelector(local ? '.local-log-panel :is('+selector+')' : selector)
-    })).filter(item=>item.element)
-    setAvailable(items.map(i=>i.label))
-    function update() {
-      const top=(nav.current?.offsetHeight ?? 0)+28
-      const current=items.filter(i=>i.element!.getBoundingClientRect().top <= top).sort((a,b)=>b.element!.getBoundingClientRect().top-a.element!.getBoundingClientRect().top)[0]
-      setActive(current?.label ?? items[0]?.label ?? '')
-    }
-    update()
-    window.addEventListener('scroll',update,{passive:true})
-    return ()=>window.removeEventListener('scroll',update)
-  },[local,analysis])
-  useEffect(()=>{
-    const el=nav.current?.querySelector<HTMLElement>('[aria-current]')
-    if (el && nav.current) nav.current.scrollLeft=el.offsetLeft-nav.current.clientWidth/2+el.offsetWidth/2
-  },[active])
-  return <nav className="section-nav" ref={nav} aria-label="Report sections">
-    {destinations.filter(([label])=>available.includes(label)).map(([label,selector,Icon])=>
-      <button key={label} aria-current={active===label?'location':undefined} onClick={()=>jump(local ? '.local-log-panel :is('+selector+')' : selector)}>
-        <Icon size={16} aria-hidden="true"/>{label}
-      </button>)}
-    <button aria-label="Back to top" title="Back to top" onClick={()=>jump('.topbar')}><ArrowUp size={16}/></button>
+const views = [
+  ['recap','Recap',Flag,'Raid priorities, highlights and sharing'],
+  ['survival','Survival',HeartPulse,'Deaths by ability, wipes, Hall of Shame and progression'],
+  ['bosses','Bosses',Swords,'Choose a pull to review'],
+  ['stats','Stats',ChartNoAxesCombined,'Damage, healing, deaths and player breakdowns'],
+  ['coach','My Performance',Target,'Personal coaching, gear and shopping list'],
+  ['practice','Replay',PlayCircle,'Practice the pull and compare openers'],
+  ['learn','Learn',BookOpen,'Mechanics, abilities and preparation'],
+  ['team','Team',Users,'Assignments, buffs, debuffs and rotations'],
+  ['compare','Compare',GitCompare,'Compare your pull with another raid'],
+] as const
+export type View=typeof views[number][0]
+export function useWorkspace(modern:boolean,local=false) {
+  const [view,setView]=useState<View>('recap')
+  const choose=(next:View)=>{
+    setView(next)
+    requestAnimationFrame(()=>{
+      const nav=document.querySelector<HTMLElement>('.report-views')
+      nav?.scrollIntoView({block:'start'})
+      if (nav) {
+        const selector=next==='coach'?'.coaching':next==='compare'?'.local-compare':''
+        const details=selector && document.querySelector<HTMLDetailsElement>(selector)
+        if (details) details.open=true
+      }
+    })
+  }
+  const whole=views.slice(0,3).filter(([id])=>!local || id!=='bosses')
+  const groups=[['Entire raid',whole],['Selected pull',views.slice(3)]] as const
+  const pulling=modern && !whole.some(([id])=>id===view)
+  const nav=modern && <nav className="report-views" aria-label="Report views">
+    {groups.map(([label,items])=><div key={label} role="group" aria-label={label}>
+      <small>{label}</small>
+      {items.map(([id,title,Icon,hint])=><button key={id} title={hint} aria-pressed={view===id} onClick={()=>choose(id)}>
+        <Icon aria-hidden="true" size={16}/>{title}</button>)}
+    </div>)}
+    <label>View<select aria-label="Report view" value={view} onChange={e=>choose(e.target.value as View)}>
+      {groups.map(([label,items])=><optgroup key={label} label={label}>
+        {items.map(([id,title,,hint])=><option key={id} value={id}>{title} · {hint}</option>)}
+      </optgroup>)}
+    </select></label>
+    <span className="view-hint" aria-live="polite">{views.find(v=>v[0]===view)?.[3]}</span>
   </nav>
+  return {view:modern?view:null,title:modern?views.find(v=>v[0]===view)?.[1]:null,nav,pulling,choose}
+}
+
+export function Panel({active,show,children}:{active:View|null;show:View;children:ReactNode}) {
+  if(!active) return <>{children}</>
+  return <div className="view-panel" hidden={active!==show}>{children}</div>
+}
+
+export function Topic({modern,title,children}:{modern:boolean;title:string;children:ReactNode}) {
+  return modern?<details className="topic"><summary>{title}</summary>{children}</details>:<>{children}</>
 }

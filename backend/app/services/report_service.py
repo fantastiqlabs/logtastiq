@@ -1,3 +1,4 @@
+from app.services.practice import STREAMS as PRACTICE, normalize_practice
 from app.services.planner import STREAMS as PLANNER, normalize_plan
 import asyncio
 import json
@@ -500,19 +501,19 @@ class ReportService:
             start = cursor
         raise ValueError("Incomplete death stream")
 
-    async def class_review(self, code: str, fight_id: int, planner: bool = False) -> dict[str, Any]:
+    async def class_review(self, code: str, fight_id: int, planner: bool = False, replay: bool = False) -> dict[str, Any]:
         report = await self.get_report(code)
         fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
         if not fight:
             raise ReportNotFoundError("Fight unavailable.")
-        scope = "planner:v1" if planner else "class:v2"
-        streams = PLANNER if planner else STREAMS
+        scope = "practice:v1" if replay else "planner:v1" if planner else "class:v2"
+        streams = PRACTICE if replay else PLANNER if planner else STREAMS
         key = f"{self.cache_prefix}{scope}:{code}:{fight_id}:{fight['end_time_ms']}"
         cached = self.cache.get(key)
         if cached is not None:
             return cached
         variables = {"code": code, "fight": fight_id, "start": fight["start_time_ms"], "end": fight["end_time_ms"]}
-        raw = self._report_from_response(await self.client.query(review_query(list(streams), True), variables))
+        raw = self._report_from_response(await self.client.query(review_query(list(streams), True, replay), variables))
         pages: dict[str, list] = {key: [] for key in streams}
         incomplete = []
         for stream in streams:
@@ -530,9 +531,9 @@ class ReportService:
                     incomplete.append(stream)
                     break
                 start = cursor
-                result = await self.client.query(review_query([stream], False), {**variables, "start": start})
+                result = await self.client.query(review_query([stream], False, replay), {**variables, "start": start})
                 page = self._report_from_response(result).get(stream)
-        review = (normalize_plan if planner else normalize_review)(fight, raw, pages, incomplete)
+        review = (normalize_practice if replay else normalize_plan if planner else normalize_review)(fight, raw, pages, incomplete)
         if not incomplete:
             self.cache.set(key, review)
         return review

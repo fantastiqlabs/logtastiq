@@ -22,16 +22,17 @@ UPLOAD_KINDS = {
 }
 
 
-def review_query(streams: list[str], metadata: bool) -> str:
+def review_query(streams: list[str], metadata: bool, replay: bool = False) -> str:
     fields = []
     if metadata:
         fields.append("fights(fightIDs: [$fight]) { size }")
         fields.append("masterData { actors { id name type subType } abilities { gameID name } }")
         fields.append("info: events(dataType: CombatantInfo, fightIDs: [$fight], limit: 500, useActorIDs: true) { data }")
-    sources = {**STREAMS, **PLANNER}
+    sources = {**STREAMS, **PLANNER, "outgoing": "DamageDone"}
     for key in streams:
+        resources = "includeResources: true, " if replay and key == "casts" else ""
         fields.append(
-            f"{key}: events(dataType: {sources[key]}, fightIDs: [$fight], startTime: $start, "
+            f"{key}: events({resources}dataType: {sources[key]}, fightIDs: [$fight], startTime: $start, "
             "endTime: $end, limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }"
         )
     return """query ClassReview($code: String!, $fight: Int!, $start: Float!, $end: Float!) {

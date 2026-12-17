@@ -2,11 +2,17 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Boss practice and report navigation in v1.2.0
+
+Replay requests a separate paginated class-review stream on demand. Three-second totals retain provider and target attribution for player output and healing. Mana and position are cast samples. No interpolation is used. The modern interface groups report and pull views, while Classic keeps scrolling. The board tracks the release in #69.
+
+Warcraft Logs Forever report and game ability types did not expose descriptions during verification. The separate Forever spell endpoint caches plain text by spell ID in SQLite for at most 15 minutes. A new lookup checks the upstream title, and the client compares the ID and name against the report. The backend requires outbound HTTPS to forever.warcraftdb.com for this optional feature. Do not infer a historical rank or substitute another game's text.
+
 ## Personal coaching in v1.1.0
 
 My Performance uses selected-pull class events, personal incoming damage and equipment metadata. Overrides are transient. Uploaded reports default to Forever. Ranked preparation uses rotation cache v2, up to three distinct reports before filtering, and optional pull-start aura and temporary weapon enchant evidence. Tank peers, unknown gear, charge counts and exact resource levels remain unavailable. The tool reports timing prompts without estimating lost casts or DPS.
 
-Next planned release is v1.2.0 for practice and replay (#69).
+Practice and replay shipped in v1.2.0 (#69).
 
 ## Raid recap in v1.0.0
 

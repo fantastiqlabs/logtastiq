@@ -83,19 +83,8 @@ body .modern .empty-state { background:transparent; padding:16px 0; margin:12px 
 .modern .empty-state p { font-size:.78rem; }
 .modern footer { margin-top:22px; font-size:.68rem; color:var(--sub); }
 
-.modern .section-nav {
-  display:flex; position:sticky; top:0; z-index:8; gap:4px; padding:9px 0;
-  margin:12px 0 20px; overflow-x:auto; scrollbar-width:thin;
-  background:var(--ground); border-bottom:1px solid var(--edge);
-}
-.section-nav button {
-  display:flex; align-items:center; flex:none; gap:7px; padding:0 12px; min-height:42px;
-  color:var(--sub); border-radius:9px; font-size:.85rem; font-weight:550;
-}
-.section-nav button:last-child { margin-left:auto; }
-.section-nav button:hover,.modern .attempt:hover { background:var(--soft); color:var(--ink); }
-.section-nav button[aria-current] { background:color-mix(in srgb,var(--pop) 13%,transparent); color:var(--pop); }
-.section-nav button:focus-visible,.modern .open-attempt:focus-visible { outline-offset:-3px; }
+.modern .attempt:hover { background:var(--soft); color:var(--ink); }
+.modern .open-attempt:focus-visible { outline-offset:-3px; }
 .modern .local-log-panel { overflow:clip; }
 body .modern .report-heading { padding:24px 0; }
 body .modern .report-heading h1 { font-size:clamp(1.8rem,3vw,2.5rem); max-width:65%; overflow-wrap:anywhere; }
@@ -141,8 +130,6 @@ body .modern .stat-label { margin:0; font-size:.67rem; color:var(--sub); letter-
   .modern .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   body .modern .stat-card { min-height:76px; }
   body .modern .stat-label { font-size:.6rem; letter-spacing:.02em; }
-  .modern .section-nav { margin:6px 0 12px; }
-  .section-nav button { padding-inline:9px; }
   .modern .attempt { padding:0 20px 0 0; gap:4px; }
   .modern .attempt-duration:last-child { margin-right:46px; }
   .modern .open-attempt { padding:0; }

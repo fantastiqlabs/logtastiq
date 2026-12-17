@@ -156,11 +156,11 @@ async def incoming_damage(
 @router.get("/{report_code}/fights/{fight_id}/class-review")
 async def class_review(
     fight_id: int, report_code: str = REPORT_CODE_PATH,
-    planner: bool = False,
+    planner: bool = False, replay: bool = False,
     service: ReportService = Depends(get_report_service),
 ) -> dict[str, Any]:
     try:
-        return await service.class_review(report_code, fight_id, planner)
+        return await service.class_review(report_code, fight_id, planner, replay)
     except Exception as exc:
         _raise_api_error(exc)
 
@@ -185,3 +185,16 @@ async def progression(
         return await service.progression(report_code)
     except Exception as exc:
         _raise_api_error(exc)
+
+
+@router.get("/forever/spells/{spell}/tooltip")
+async def forever_tooltip(request: Request, spell: int = Path(gt=0, le=2147483647)) -> dict:
+    from app.services.tooltips import spell_tooltip
+
+    try:
+        result = await spell_tooltip(spell, request.app.state.report_services["forever"].cache)
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Spell source unavailable") from exc
+    if result is None:
+        raise HTTPException(status_code=404, detail="No verified spell text")
+    return result

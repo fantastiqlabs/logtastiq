@@ -1,0 +1,46 @@
+.view-panel:not([hidden]) { display:contents; }
+.report-views { position:sticky; top:0; z-index:12; display:flex; align-items:end; flex-wrap:wrap; gap:8px 20px; padding:12px 0 10px; margin-top:10px; background:var(--ground); border-bottom:1px solid var(--edge); }
+.report-views div { display:flex; flex-wrap:wrap; gap:4px; }
+.report-views small { flex-basis:100%; text-transform:uppercase; font-size:.68rem; letter-spacing:.12em; color:var(--sub); margin-left:8px; }
+.report-views button { display:flex; align-items:center; justify-content:center; gap:6px; padding:0 10px; font-size:.85rem; min-height:44px; color:var(--ink); border-radius:9px; }
+.report-views button:hover { background:var(--panel); }
+.report-views button[aria-pressed=true] { color:var(--pop); background:color-mix(in srgb,var(--pop) 14%,var(--panel)); }
+.report-views label { display:none; min-width:0; }
+.view-hint { width:100%; color:var(--sub); font-size:.81rem; padding-left:8px; }
+.modern .view-panel>details { scroll-margin-top:170px; }
+.modern .analysis-section .analysis-controls select { max-width:100%; }
+.modern .analysis-section .analysis-controls { min-width:0; flex-wrap:wrap; }
+.modern .review-switch button { min-height:44px; }
+.modern .view-panel>.analysis-grid { display:grid; grid-template-columns:100%; }
+.modern .analysis-grid .boss-debuff-applications .debuff-application-group { max-height:430px; overflow:auto; }
+.modern .view-panel>.analysis-grid>* { grid-column:1; min-width:0; }
+.modern .view-panel .review { border-color:var(--edge); }
+.spell-tip { display:block; }
+.spell-tip>button { text-align:left; font:inherit; color:inherit; text-decoration:underline dotted; text-underline-offset:4px; min-height:32px; }
+.spell-text { display:block; font-size:.84rem; font-weight:400; white-space:pre-line; overflow-wrap:anywhere; line-height:1.6; padding:12px; border:1px solid currentColor; border-radius:8px; margin:6px 0; }
+.spell-text a { display:block; text-decoration:underline; }
+@media(max-width:1150px) {
+  .report-views div { display:none; }
+  .report-views label { display:flex; width:100%; gap:12px; align-items:center; font-size:.85rem; }
+  .report-views select { min-width:0; flex:1; width:100%; height:44px; background:var(--panel); color:var(--ink); border:1px solid var(--edge); border-radius:8px; padding:0 10px; }
+  .report-views .view-hint { padding-left:0; }
+}
+@media (max-height:520px){.report-views {position:relative}}
+.modern .topic { border:1px solid var(--edge); background:var(--panel); border-radius:12px; margin:12px 0; min-width:0; }
+.modern .topic>summary { padding:18px; font-weight:600; color:var(--ink); cursor:pointer; font-size:.95rem; }
+.modern .topic>summary::marker { color:var(--cool); }
+.modern .topic[open]>summary { border-bottom:1px solid var(--edge); }
+.modern .topic>summary:hover { color:var(--cool); }
+.modern .view-panel>.analysis-grid { gap:0; margin-block:0; }
+.modern .view-panel .coaching summary,.modern .view-panel .class-review summary { font-size:.95rem; }
+.modern .analysis-section[hidden],.view-panel[hidden] { display:none; }
+.modern .review .review-controls>* { min-width:0; max-width:100%; }
+.modern .view-panel .leader-card h3 { font-size:.95rem; }
+.modern .view-panel .leader-grid { margin-block:16px; }
+.modern .analysis-section .topic :is(.analysis-card,.leader-card) { margin:0; border:none; }
+.modern .report-views+div .recap { margin-top:12px; }
+@media(max-width:760px) {
+ .modern .recap .review-controls label { flex:1 1 40%; }
+ .modern .analysis-section .review { margin:10px 0; padding:12px; }
+ .modern .analysis-section .leader-grid { grid-template-columns:100%; }
+}
