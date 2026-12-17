@@ -1,0 +1,26 @@
+.night { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.night h3,.night button { display:inline-flex; align-items:center; gap:8px; }
+.night h3 { font-size:1.25rem; }
+.night h3 svg,.night time,.night .recurrence strong { color:var(--accent); }
+.night .review-controls label { display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+.night input:not([type=checkbox]),.night select { background:var(--panel,transparent); border:1px solid var(--line); color:inherit; font:inherit; border-radius:7px; padding:10px; min-width:0; max-width:100%; }
+.night input:not([type=checkbox]) { flex:1 1 240px; }
+.night .review-controls button,.night button:hover { color:var(--accent); }
+.case-summary { display:flex; flex-wrap:wrap; border-block:1px solid var(--line); gap:18px; padding:16px 0; margin:16px 0; }
+.case-summary div { flex:1 1 100px; }
+.case-summary div:last-child { flex:2 1 200px; }
+.case-summary strong { display:block; font-size:1.1rem; color:var(--accent); }
+.case-grid,.award-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr)); gap:14px; margin:14px 0; }
+.night article { background:var(--panel,transparent); padding:16px; border:1px solid var(--line); border-radius:12px; }
+.night article h4 { font-size:1rem; margin-top:0; }
+.chain-row,.recurrence { display:grid; grid-template-columns:52px 1fr 1fr; padding:7px 0; gap:8px; border-top:1px solid var(--line); }
+.recurrence { grid-template-columns:1fr auto; }
+.recurrence meter { width:100%; grid-column:1/-1; accent-color:var(--accent); }
+.night summary { cursor:pointer; color:var(--accent); }
+.night .review-scroll { margin-bottom:12px; }
+.award-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,254px),1fr)); }
+.night .award-card { display:flex; flex-direction:column; align-items:flex-start; gap:8px; background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 9%,transparent),transparent); }
+.night .award-card h4 { margin:0; color:var(--theme-accent,var(--accent)); }
+.award-card strong { font-size:1.22rem; }
+.award-card span { color:var(--accent); }
+.award-card button { margin-top:auto; }

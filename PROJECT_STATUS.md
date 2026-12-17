@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Wipe Detective and Raid Awards in v1.5.0
+
+The Entire raid sidebar includes Wipe Detective (#90) and Raid Awards (#91) for Warcraft Logs reports. Detective looks for three distinct deaths in five seconds, reports a window up to 15 seconds long and labels shorter kill comparisons. Playback v3 adds per-second incoming damage and healing, curse applications, low-health healing and first output timings. These observations do not establish cause. Three awards use completed pulls across the raid and seven use a selected pull. PNG exports use anonymous names by default. Most Improved needs a second report with matching bosses, difficulty, name and class.
+
 ## Raid support in v1.4.0
 
 Survival → Progression can truncate a wipe at the Nth raid death, retaining ties and manual overrides. Replay → Raid support uses the on-demand v2 playback cache for dispel windows, sampled caster mana, incoming damage and paired defensive buffs. Earlier pull comparisons stay within one report, boss and difficulty. Unmatched removals have no inferred expiry cause. Defensive IDs and names are deliberately limited. Buff overlap cannot establish actual mitigation. The three support tabs require Warcraft Logs data. Tracked in #86–#89.

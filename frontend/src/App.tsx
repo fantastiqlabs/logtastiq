@@ -1,3 +1,4 @@
+import { NightReview } from './NightReview'
 import { RaidEfficiency } from './RaidEfficiency'
 import { formatRaidDuration } from './recap'
 import { foreverFight } from "./forever-raids"
@@ -936,6 +937,9 @@ function ReportPage({ code }: { code: string }) {
     <div className="report-workspace">
       {space.nav}
       <div className="report-content">
+      {(['detective','awards'] as const).map(mode=>space.view===mode || !modern ?
+        <NightReview key={mode+code} mode={mode} code={code} site={reportSite()} updated={report.dataUpdatedAt}
+          load={loadProgression} go={id=>{setSelectedFightId(id); modern?space.choose('practice'):jump('.analysis-section')}}/>:null)}
       <Panel active={space.view} show="efficiency">
         <RaidEfficiency key={code} night={report.data} load={fetchReport} site={reportSite()} />
       </Panel>

@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['1.5.0', 'Wipe Detective and Raid Awards', 'Find recurring death clusters and compare raid pressure with a kill. Reveal ten raid and pull awards, then download anonymous cards for Discord.'],
   ['1.4.0', 'Raid support', 'Open Replay to review dispels, healer mana and defensives during damage spikes. In Survival → Progression, set a wipe call after a chosen number of deaths.'],
   ['1.3.0', 'Raid efficiency', 'See boss and trash time, review wipes, set a reset target and compare two raid nights under Entire raid → Efficiency.'],
   ['1.2.1', 'Raid duration', 'The raid overview now shows hours and minutes. Individual pull timers still show minutes and seconds.'],
