@@ -3,7 +3,7 @@ import type { Role } from './preparation'
 import type { Peer } from './rotation'
 
 export type Gear = Record<string,unknown>
-export type Profile = {id:number;gear:Gear[];specName:string|null;uptimes:{name:string;percent:number|null}[]}
+export type Profile = {id:number;averageItemLevel?:number|null;gear:Gear[];specName:string|null;uptimes:{name:string;percent:number|null}[]}
 export type Ranked = Peer & {buffs?:string[];weaponBuff?:boolean}
 export const consumable = /potion|elixir|flask|well fed$|wizard oil|mana oil|sharpening|weightstone|supreme power|distilled wisdom|winterfall firewater/i
 export const norm = (s:string)=>s.toLowerCase().replace(/[^a-z]/g,'')

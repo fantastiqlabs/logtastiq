@@ -1,3 +1,4 @@
+import {ReportCard,type History} from './ReportCard'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ShoppingBasket, Target } from 'lucide-react'
@@ -8,7 +9,7 @@ import { consumable, gearReview, hints, matchPeers, roleFor, shopping, type Prof
 import type { Incoming } from './mechanics'
 import './coaching.css'
 
-type Props = { boss:string; duration:number; fight:number; site?:string; difficulty?:number|null; encounter?:number
+type Props = { active?:boolean; history?:History; boss:string; duration:number; fight:number; site?:string; difficulty?:number|null; encounter?:number
   review:Review|string; incoming:Incoming[]|string; profiles?:Profile[] }
 
 async function read<T>(url:string,signal:AbortSignal):Promise<T> {
@@ -17,15 +18,15 @@ async function read<T>(url:string,signal:AbortSignal):Promise<T> {
   return res.json()
 }
 export function Coaching(props:Props) {
-  const [open,setOpen]=useState(false)
+  const [open,setOpen]=useState(!!props.active)
   const [id,setId]=useState('')
   const url=typeof props.review==='string'?props.review:''
-  const query=useQuery({queryKey:['class-review',[url]],enabled:open && !!url,retry:false,
+  const query=useQuery({queryKey:['class-review',[url]],enabled:(open || !!props.active) && !!url,retry:false,
     queryFn:async({signal})=>[await read<Review>(url,signal)],staleTime:60000,refetchOnWindowFocus:false})
   const data=typeof props.review==='string'?query.data?.[0]:props.review
   const player=data?.players.find(p=>p.id===id) ?? data?.players[0]
-  return <details className="review coaching" onToggle={e=>setOpen(e.currentTarget.open)}>
-    <summary>My Performance · Coaching, gear &amp; shopping list</summary>
+  return <details open={open || props.active} className="review coaching" onToggle={e=>setOpen(e.currentTarget.open)}>
+    <summary>My Performance · Report card, coaching, gear &amp; shopping list</summary>
     {open && !data && (query.isError?<p>Player history unavailable. <button onClick={()=>query.refetch()}>Retry</button></p>:<p>Reading pull…</p>)}
     {data && !player && <p>No roster recorded.</p>}
     {data && player && <>
@@ -75,6 +76,7 @@ function Personal({props,data,player}:{props:Props;data:Review;player:Player}) {
       <label>Coaching role <select value={role} onChange={e=>setRole(e.target.value as Role)}>
         {roles.map(r=><option key={r}>{r}</option>)}</select></label>
     </div>
+    <ReportCard player={player} profiles={props.profiles??[]} data={data} duration={props.duration} fight={props.fight} history={props.history} buffs={uptimes}/>
     <p>Confirm class, build and role before planning. Defaults use available log labels or signature casts. Mixed builds can be ambiguous.</p>
     {job==='Unknown'?<p>Select your class to get a loadout.</p>:<>
       <div className="coach-grid">

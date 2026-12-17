@@ -1,0 +1,14 @@
+.report-card .card-scores,.card-notes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.report-card .card-scores button { text-align:left; background:var(--ground,transparent); border:1px solid var(--line); padding:12px; border-radius:10px; min-width:0; }
+.report-card .card-scores button[aria-pressed=true] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 8%,transparent); }
+.card-scores strong { display:block; font-size:1.45rem; color:var(--accent); font-variant-numeric:tabular-nums; }
+.card-scores small { display:block; font-size:.77rem; }
+.card-evidence { margin:16px 0; padding:14px 0; border-block:1px solid var(--line); }
+.card-evidence input,.card-evidence select { max-width:100%; min-width:0; padding:8px; font:inherit; color:inherit; background:var(--ground,transparent); border:1px solid var(--line); border-radius:6px; }
+.card-evidence option { background:white; color:#191a20; }
+.card-evidence input { width:100px; }
+.card-streak { display:flex; gap:6px; flex-wrap:wrap; max-height:148px; overflow:auto; }
+.card-notes { grid-template-columns:2fr 1fr; }
+.report-card .card-notes button { display:block; text-align:left; border:none; padding:6px 0; text-decoration:underline; text-underline-offset:3px; }
+.card-notes button:hover { color:var(--accent); }
+@media(max-width:750px){.report-card .card-scores{grid-template-columns:repeat(2,minmax(0,1fr))}.card-notes{grid-template-columns:minmax(0,1fr)}}

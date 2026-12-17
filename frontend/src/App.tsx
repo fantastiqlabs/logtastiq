@@ -1,4 +1,5 @@
-import { NightReview } from './NightReview'
+import {LogLink} from './LogLink'
+import { lazy, Suspense } from 'react'
 import { RaidEfficiency } from './RaidEfficiency'
 import { formatRaidDuration } from './recap'
 import { foreverFight } from "./forever-raids"
@@ -53,6 +54,8 @@ async function fetchPublicConfig(): Promise<PublicConfig> {
   if (!response.ok) throw new Error('Public app configuration unavailable')
   return response.json()
 }
+
+const NightReview=lazy(()=>import('./NightReview').then(m=>({default:m.NightReview})))
 
 type Fight = {
   fight_id: number
@@ -660,7 +663,7 @@ function LocalLogView({ log }: { log: LocalLog }) {
         select={id=>setSelected(id-1)}/>
     </Panel>
     <Panel active={space.view} show="coach">
-    <Coaching key={'coach'+selected} boss={encounter.name} fight={selected+1} duration={encounter.duration_seconds*1000}
+    <Coaching active={space.view==='coach'} key={'coach'+selected} boss={encounter.name} fight={selected+1} duration={encounter.duration_seconds*1000}
       review={{players:encounter.roster,events:encounter.review_events??[],incomplete:encounter.review_events?[]:['events']}}
       incoming={encounter.damage_sources.flatMap(player=>player.sources.map(hit=>({
         player:player.player,playerId:player.player_id,ability:hit.ability,school:hit.damage_type,amount:hit.amount,hits:hit.hits,
@@ -787,10 +790,10 @@ function ReportDeaths({ report, updated, view }: { report: Report; updated: numb
     })
   }, [query.data, report.fights])
   if (query.isError) return <p role="alert">Could not load the complete death list. <button onClick={() => query.refetch()}>Retry</button></p>
-  return query.data ? <DeathFilter view={view} pulls={pulls} rows={rows} /> : <p role="status">Loading deaths…</p>
+  return query.data ? <DeathFilter code={report.code} view={view} pulls={pulls} rows={rows} /> : <p role="status">Loading deaths…</p>
 }
 
-function DeathFilter({ rows, pulls, view, local = false }: { pulls: Pull[]; rows: RaidDeath[]; view: SurvivalView; local?: boolean }) {
+function DeathFilter({ rows, pulls, view, code, local = false }: { code?:string; pulls: Pull[]; rows: RaidDeath[]; view: SurvivalView; local?: boolean }) {
   const [selected, setSelected] = useState('')
   const [order, setOrder] = useState<DeathOrder>('first')
   if (view === 'hall') return <HallOfShame rows={rows} pulls={pulls} local={local} />
@@ -823,7 +826,8 @@ function DeathFilter({ rows, pulls, view, local = false }: { pulls: Pull[]; rows
       <thead><tr><th>Player</th><th>Ability</th><th>Fight</th><th>Time</th><th>Last 10s</th></tr></thead>
       <tbody>{matches.map((row, index) => <tr key={index}>
         <td>{row.player}</td><td>{row.ability}</td><td>{row.fight}</td><td>{formatDuration(row.time)}</td>
-        <td><DeathReplay key={row.replayUrl ?? row.time} death={row} /></td>
+        <td><DeathReplay key={row.replayUrl ?? row.time} death={row} />
+          {code && row.pull && <LogLink site={reportSite()} code={code} fight={row.pull} tab="deaths" source={row.id}/>}</td>
       </tr>)}</tbody>
     </table></div>
   </>
@@ -909,7 +913,7 @@ function ReportPage({ code }: { code: string }) {
   return <main className={modern?"shell report-shell modern":"shell report-shell"}>
     <Header connected />
     <div className="report-tools">
-    <div className="report-back"><a href="/"><ArrowLeft size={14} /> ALL REPORTS</a><a href={`https://${reportSite()}.warcraftlogs.com/reports/${encodeURIComponent(code)}`} target="_blank" rel="noreferrer">OPEN IN WARCRAFT LOGS <ExternalLink size={13} /></a></div>
+    <div className="report-back"><a href="/"><ArrowLeft size={14} /> ALL REPORTS</a><a href={`https://${reportSite()}.warcraftlogs.com/reports/${encodeURIComponent(code)}`} target="_blank" rel="noreferrer">View on Warcraft Logs <ExternalLink size={13} /></a></div>
     <section className="live-settings" aria-label="Report updates">
       <RefreshInterval value={active ? session.refreshSeconds : 0} onChange={(seconds) => setSession((current) => changeLiveInterval(current, seconds, sessionMinutes))} allowOff />
       {!active && <SessionDuration value={sessionMinutes} onChange={setSessionMinutes} />}
@@ -938,8 +942,8 @@ function ReportPage({ code }: { code: string }) {
       {space.nav}
       <div className="report-content">
       {(['detective','awards'] as const).map(mode=>space.view===mode || !modern ?
-        <NightReview key={mode+code} mode={mode} code={code} site={reportSite()} updated={report.dataUpdatedAt}
-          load={loadProgression} go={id=>{setSelectedFightId(id); modern?space.choose('practice'):jump('.analysis-section')}}/>:null)}
+        <Suspense key={mode+code} fallback={<p>Loading raid review…</p>}><NightReview mode={mode} code={code} site={reportSite()} updated={report.dataUpdatedAt}
+          load={loadProgression} go={id=>{setSelectedFightId(id); modern?space.choose('practice'):jump('.analysis-section')}}/></Suspense>:null)}
       <Panel active={space.view} show="efficiency">
         <RaidEfficiency key={code} night={report.data} load={fetchReport} site={reportSite()} />
       </Panel>
@@ -981,6 +985,8 @@ function ReportPage({ code }: { code: string }) {
         <div className="analysis-controls"><label htmlFor="fight-select">SELECT A PULL</label><select id="fight-select" value={analysisFightId ?? ''} onChange={(event) => setSelectedFightId(Number(event.target.value))}>
           {report.data.fights.filter((fight) => fight.encounter_id > 0).map((fight, index) => <option key={fight.fight_id} value={fight.fight_id}>{fight.name} · Pull {index + 1} · {fight.kill ? 'Kill' : 'Wipe'} · {formatDuration(fight.duration_ms)}</option>)}
         </select></div>
+        {selectedFight && <LogLink code={code} site={reportSite()} fight={selectedFight.fight_id}
+          tab={space.view==='stats'?'damage-done':space.view==='team'?'buffs':space.view==='learn'?'damage-taken':'summary'}/>}
         <Panel active={space.view} show="practice">
           {selectedFight && <Practice active={space.view} code={code} site={reportSite()} updated={report.dataUpdatedAt}
             load={loadProgression} id={selectedFight.fight_id} select={setSelectedFightId} encounter={selectedFight.encounter_id} profiles={playerStats}/>}
@@ -997,7 +1003,8 @@ function ReportPage({ code }: { code: string }) {
           </section>
           </Panel>
           <Panel active={space.view} show="coach">
-          <Coaching key={'coach'+analysis.data.fight.fight_id} profiles={playerStats} site={reportSite()}
+          <Coaching active={space.view==='coach'} key={'coach'+analysis.data.fight.fight_id} profiles={playerStats} site={reportSite()}
+            history={{code,site:reportSite(),updated:report.dataUpdatedAt,load:loadProgression,replay:id=>{setSelectedFightId(id);modern?space.choose("practice"):jump(".practice")}}}
             boss={analysis.data.fight.name} duration={analysis.data.fight.duration_ms} fight={analysis.data.fight.fight_id}
             encounter={analysis.data.fight.encounter_id} difficulty={analysis.data.fight.difficulty}
             review={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/class-review`,{end:String(analysis.data.fight.end_time_ms)})}

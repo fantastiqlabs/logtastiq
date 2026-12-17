@@ -1,3 +1,4 @@
+import {LogLink} from './LogLink'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { clock, efficiency, potential, type Night } from './efficiency'
@@ -27,7 +28,7 @@ function Breakdown({data:r}:{data:Summary}) {
   </>
 }
 
-function Comparison({night,baseline,current}:{night:Night,baseline:Night,current:Summary}) {
+function Comparison({night,baseline,current,site}:{night:Night,baseline:Night,current:Summary,site:string}) {
   const prior = efficiency(baseline)
   const rows = [
     ['Raid duration',current.total,prior.total],
@@ -39,6 +40,7 @@ function Comparison({night,baseline,current}:{night:Night,baseline:Night,current
   ] as const
   return <div className="pace-compare">
     <p><strong>{baseline.title}</strong>{baseline.zone && baseline.zone!==baseline.title && " · "+baseline.zone} · {new Date(baseline.start_time).toLocaleDateString()}</p>
+    <LogLink code={baseline.code} site={site}/>
     {(night.zone !== baseline.zone || !baseline.zone) && <p>Raid zones differ or are unknown. Check the encounters before comparing times.</p>}
     {(!prior.trash || !current.trash) && <p>Missing trash records can increase apparent downtime.</p>}
     <div className="review-scroll"><table><thead><tr><th>Metric</th><th>This raid</th><th>Comparison</th><th>Difference</th></tr></thead>
@@ -105,6 +107,6 @@ export function RaidEfficiency({night,load,site}:{night:Night,load:(code:string)
     </form>
     {error && <p role="alert">{error}</p>}
     {code && compare.isError && <p role="alert">Could not load that report. Check the code and access on {site}.</p>}
-    {code && compare.data && <Comparison night={night} baseline={compare.data} current={r}/>}
+    {code && compare.data && <Comparison site={site} night={night} baseline={compare.data} current={r}/>}
   </section>
 }

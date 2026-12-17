@@ -1,0 +1,4 @@
+a.log-source { display:inline-flex; gap:5px; align-items:center; font-size:.8rem; color:var(--cool,var(--theme-accent-cool,currentColor)); text-decoration:underline; text-underline-offset:3px; margin:5px 8px; }
+a.log-source:hover { color:inherit; }
+a.log-source svg { flex-shrink:0; }
+.analysis-controls .log-source { flex-shrink:0; }

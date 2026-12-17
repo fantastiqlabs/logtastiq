@@ -1,3 +1,4 @@
+import {LogLink} from './LogLink'
 import {useMemo,useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {Award as Medal,Download,ScanSearch} from 'lucide-react'
@@ -66,6 +67,7 @@ function Detective(props:Props & {pulls:Attempt[]}) {
       <label>Wipe <select aria-label="Wipe attempt" value={p.id} onChange={e=>setPick(+e.target.value)}>
         {attempts.map(x=><option key={x.id} value={x.id}>#{x.id} · {stamp(x.duration)} · {deaths(x).length} deaths</option>)}</select></label>
       <button onClick={()=>props.go(p.id)}>Open pull in Replay</button>
+      <LogLink code={props.code} site={props.site} fight={p.id} tab="deaths"/>
     </div>
     <div className="case-summary">
       <div><strong>{attempts.length}</strong>Wipes</div><div><strong>{clusters}</strong>Death clusters</div>
@@ -89,6 +91,7 @@ function Detective(props:Props & {pulls:Attempt[]}) {
       {(live.data?.incomplete.length||win.data?.incomplete.length)?<p role="alert">Some streams are incomplete. Totals are lower bounds.</p>:null}
       <div className="review-scroll"><table><thead><tr><th>Pull</th><th>Damage taken</th><th>Healing</th><th>Hit seconds without healing</th><th>Tracked buff intervals</th></tr></thead>
         <tbody>{[stats,other].map((r,i)=>r&&<tr key={i}><td>{i?'Kill #'+kill?.id:'Wipe #'+p.id}</td><td>{number(r.damage)}</td><td>{number(r.healing)}</td><td>{r.quiet}</td><td>{r.guards.length}</td></tr>)}</tbody></table></div>
+      {kill&&<LogLink code={props.code} site={props.site} fight={kill.id} tab="damage-taken" label="View kill on Warcraft Logs"/>}
       {other && killEnd<to && <p>The kill ended earlier. Its last {to-from} full seconds ({stamp((killEnd-to+from)*1000)}–{stamp(killEnd*1000)}) are shown for context. Mechanics may differ.</p>}
       {!kill?<p>No matching kill in this report.</p>:win.isError?<button onClick={()=>win.refetch()}>Retry kill comparison</button>:!other&&<p>{win.isFetching?'Loading kill…':'The kill was too short for a full comparison.'}</p>}
       <p>Whole-second buckets across the raid. Healing can land before or after a hit. Buff overlap does not prove mitigation.</p>
@@ -170,6 +173,7 @@ function Awards(props:Props & {pulls:Attempt[]}) {
       {live.data&&<label>Avoidable fire ability <select value={fire} onChange={e=>setFire(e.target.value)}>
         <option value="">Choose an ability</option>{[...new Set(live.data.evidence.hits.map(r=>r[2]))].sort().map(n=><option key={n}>{n}</option>)}</select></label>}
     </div>
+    {named&&<LogLink code={props.code} site={props.site} fight={pull.id} tab="summary"/>}
     {live.isError?<button onClick={()=>live.refetch()}>Retry pull</button>:!live.data?<p>Reading pull events…</p>:live.data.incomplete.length?<p>Incomplete pull data. Awards withheld.</p>:
       <div className="award-grid">{awards.map(a=>card(a,'Pull #'+pull.id))}</div>}
   </>

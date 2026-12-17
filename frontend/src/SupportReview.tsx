@@ -1,3 +1,4 @@
+import {LogLink} from './LogLink'
 import {useMemo, useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {stamp, type Attempt} from './progression'
@@ -55,6 +56,8 @@ export function SupportReview({data,pull,pulls,seek,load,code,site}:Props){
         <option value={0}>This pull only</option>
         {[...earlier].reverse().map(p=><option key={p.id} value={p.id}>Pull #{p.id} · {stamp(p.duration)}</option>)}</select></label>}
     </div>
+    <LogLink code={code} site={site} fight={pull.id} source={view==='Healer mana'?healer:undefined}
+      tab={view==='Dispels'?'dispels':view==='Healer mana'?'resources':'damage-taken'}/>
     {view!=='Dispels' && !!prior && <div role="status">{query.isFetching?'Loading comparison…':query.isError?'Comparison unavailable.':previous?.incomplete.length?'Comparison has incomplete streams.':''}</div>}
     {view==='Dispels' && <>
       <div className="review-controls">
