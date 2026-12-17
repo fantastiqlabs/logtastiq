@@ -20,9 +20,9 @@ function sameScore(a: Score, b: Score) {
   return a.deaths === b.deaths && a.first === b.first && a.early === b.early
 }
 
-export function HallOfShame({ pulls, rows, local }: { pulls: Pull[]; rows: RaidDeath[]; local: boolean }) {
+export function HallOfShame({ pulls, rows, local, initialAbility='' }: { initialAbility?:string; pulls: Pull[]; rows: RaidDeath[]; local: boolean }) {
   const [boss, setBoss] = useState('')
-  const [ability, setAbility] = useState('')
+  const [ability, setAbility] = useState(initialAbility)
   const [limit, setLimit] = useState(0)
   const [wipesOnly, setWipesOnly] = useState(false)
   const [beforeCollapse, setBeforeCollapse] = useState(false)

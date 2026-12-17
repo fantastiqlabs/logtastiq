@@ -8,6 +8,16 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Read a raid recap
+
+Open a report or upload a log. **Raid recap** groups the selected boss pulls by killing ability. Pick a player for a personal summary. Expand a priority to see matching deaths, select a timestamp to review its pull, or choose **Assignments** to open that pull’s planner. Wipe calls and assigned duties can change the interpretation.
+
+**Survival MVP** counts kills without a recorded death. **Most improved survival** compares time to first death between the first and last selected wipes on the same boss and difficulty, capped at the shorter pull. Both use all abilities. Choose **Kills** to exclude wipes or **Show Hall of Shame** to review the full roster on the selected pulls.
+
+**Share recap** previews text for Discord with names off by default. Copying never posts. Filtered links open the original report where player names are visible. Uploads have no share link. Their last recorded hits are estimates.
+
+![Raid recap with example survival awards and pull shortcuts](docs/assets/recap.png)
+
 ## Choose a layout
 
 Use **Layout** beside the color theme in the header. **Modern** opens by default. Pick **Classic** to keep the previous layout. Your browser remembers layout, theme and text size separately.

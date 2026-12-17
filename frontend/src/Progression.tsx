@@ -14,7 +14,7 @@ const group = (p:Attempt) => p.boss + (p.difficulty == null ? '' : ' · difficul
 export function Progression(props:Props) {
   const [other,setOther] = useState('')
   const query = useQuery({queryKey:['progression',props.code,props.updated], enabled:!!props.code,
-    queryFn:() => props.load!(props.code!), retry:false, refetchOnWindowFocus:false})
+    queryFn:() => props.load!(props.code!), staleTime:60000, retry:false, refetchOnWindowFocus:false})
   const previous = useQuery({queryKey:['progression',other], enabled:!!other, queryFn:() => props.load!(other), retry:false})
   const attempts = props.local ?? query.data
   const [choice,setChoice] = useState('')

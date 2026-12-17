@@ -2,6 +2,12 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid recap in v1.0.0
+
+Recap reuses progression data and the upload parser. Missing event history offers a manual retry. The rankings describe recorded survival only. Filtered links use a report-relative roster position, so roster changes in live reports can shift player selection. Summary text and name consent stay in memory. The planner shortcut selects the relevant pull and opens the assignment editor.
+
+Personal coaching and consumables move to v1.1.0 (#68). Boss practice and replay move to v1.2.0 (#69).
+
 ## Layouts in v0.9.1
 
 Modern is the default. The header also offers Classic and keeps the existing themes and text scale. Layout persists in browser storage under `logtastiq-layout`. Report navigation follows available sections, including uploaded logs. No server configuration or data migration is needed.
