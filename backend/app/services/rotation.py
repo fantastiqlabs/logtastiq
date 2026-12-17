@@ -15,6 +15,7 @@ query RankedCasts($code: String!, $fight: Int!) {
   reportData { report(code: $code) {
     fights(fightIDs: [$fight]) { id encounterID difficulty size kill friendlyPlayers startTime endTime }
     masterData { actors { id name type subType } abilities { gameID name } }
+    info: events(fightIDs: [$fight], dataType: CombatantInfo, limit: 500, useActorIDs: true) { data nextPageTimestamp }
     events(fightIDs: [$fight], dataType: Casts, limit: 10000, useAbilityIDs: true, useActorIDs: true) {
       data nextPageTimestamp
     }
@@ -67,14 +68,26 @@ def peer_sample(report: dict, rank: dict, filters: dict) -> dict | None:
              and e.get("abilityGameID") in spells and start <= e.get("timestamp", -1) <= end]
     if not casts:
         return None
-    return {"code": rank["report"]["code"], "fight": fight["id"], "spec": rank.get("spec"),
-            "duration": end - start, "casts": casts}
+    result = {"code": rank["report"]["code"], "fight": fight["id"], "spec": rank.get("spec"),
+              "duration": end - start, "casts": casts}
+    page = report.get("info") or {}
+    for row in page.get("data") or []:
+        if row.get("sourceID") != matches[0] or page.get("nextPageTimestamp") is not None:
+            continue
+        if isinstance(row.get("auras"), list):
+            result["buffs"] = sorted({a["name"] for a in row["auras"] if isinstance(a, dict) and a.get("name")})
+        gear = row.get("gear")
+        if isinstance(gear, list) and len(gear) == 19:
+            result["weaponBuff"] = any(isinstance(item, dict) and item.get("temporaryEnchant")
+                                       for item in gear[15:17])
+        break
+    return result
 
 
 async def ranked_peers(service: Any, boss: int, difficulty: int, size: int, player_class: str, metric: str) -> list:
     if metric not in ("dps", "hps"):
         raise ValueError("Unknown metric")
-    key = f"{service.cache_prefix}rotation:v1:{boss}:{difficulty}:{size}:{player_class}:{metric}"
+    key = f"{service.cache_prefix}rotation:v2:{boss}:{difficulty}:{size}:{player_class}:{metric}"
     cached = service.cache.get(key)
     if cached is not None:
         return cached

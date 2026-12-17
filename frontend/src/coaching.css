@@ -1,0 +1,13 @@
+.coaching { overflow-wrap:anywhere; scroll-margin-top:84px; }
+.coaching summary { cursor:pointer; }
+.coaching .review-controls label { min-width:0; max-width:100%; }
+.coach-grid,.coach-items { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.review.coaching section { margin:12px 0; padding:16px; border:1px solid var(--edge,var(--line)); border-radius:12px; background:var(--panel,transparent); }
+.review.coaching h4 { display:flex; align-items:center; gap:9px; color:var(--cool,var(--accent)); font-size:1rem; }
+.review.coaching h4:first-child { margin-top:0; }
+.review.coaching p { font-size:.84rem; white-space:pre-line; }
+.coaching input { width:5em; background:transparent; color:inherit; border:1px solid var(--line); border-radius:6px; padding:6px; }
+.coaching :is(input,select,button) { min-height:40px; }
+.coach-items { margin-bottom:16px; }
+@media(max-width:720px){ .coach-grid,.coach-items { grid-template-columns:100%; gap:6px; } }
+.coaching input[type=text] { width:16em; max-width:100%; }

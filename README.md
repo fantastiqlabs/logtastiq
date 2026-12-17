@@ -8,6 +8,16 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Plan your next raid
+
+Select a pull and open **My Performance** above Class review. Choose a player and check the suggested class, build and role. Uploads infer classes from observed spells. Use the selectors to correct them. Gear checks flag explicit empty fields only.
+
+**Compare ranked consumables** looks for Forever kills with the same encounter, class and role within 25% of the pull duration. Selecting a build narrows the sample. Each source links to its original fight. The sample can be empty. Tank comparisons are unavailable.
+
+Set planned pulls, choose a potion and adjust quantities before copying your list. The starting estimate allows one of each item per pull. Replace food and weapon buff categories with your preferred items. Set a quantity to zero to omit it. Changes stay in the current view.
+
+![My Performance with an example Shadow protection shopping list](docs/assets/coaching.png)
+
 ## Read a raid recap
 
 Open a report or upload a log. **Raid recap** groups the selected boss pulls by killing ability. Pick a player for a personal summary. Expand a priority to see matching deaths, select a timestamp to review its pull, or choose **Assignments** to open that pull’s planner. Wipe calls and assigned duties can change the interpretation.

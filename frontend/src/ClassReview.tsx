@@ -67,7 +67,7 @@ function Panel({ samples, startPlanner }: { startPlanner:number; samples: Sample
       {tab !== 'Raid planner' && tab !== 'Buff Police' && <label>Class <select value={group} onChange={e => setGroup(e.target.value)}>
         {['All', ...classes].map(c => <option key={c}>{c}</option>)}</select></label>}
     </div>
-    {tab !== 'Raid planner' && !samples[0].url && <p>Uploads infer Warlocks from signature spells. Choose All to include unknown classes.</p>}
+    {tab !== 'Raid planner' && !samples[0].url && <p>Uploads infer classes from signature spells. Choose All to include unknown classes.</p>}
     {samples.map(p => p.data.incomplete.length > 0 && <p key={p.id}>Pull {p.id} · Incomplete {p.data.incomplete.join(', ')}. Counts are lower bounds.</p>)}
     {tab === 'Raid planner' && <RaidPlanner samples={samples} />}
     {tab === 'Rotation Inspector' && <Rotation key={group} samples={samples} roster={roster} />}

@@ -6,10 +6,30 @@ export type Sample = Pull & { data: Review }
 export const unique = (names: string[]) => [...new Set(names)].sort()
 export const time = (ms: number) => (ms / 1000).toFixed(1) + 's'
 
+export const signatures: Record<string,Record<string,string>> = {
+  Warlock:{Affliction:'Unstable Affliction',Demonology:'Demonic Empowerment',Destruction:'Chaos Bolt'},
+  Mage:{Fire:'Living Bomb',Frost:'Ice Barrier',Arcane:'Arcane Barrage'},
+  Priest:{Shadow:'Vampiric Touch',Holy:'Circle of Healing',Discipline:'Penance'},
+  Druid:{Guardian:'Mangle (Bear)',Balance:'Starfall',Restoration:'Wild Growth',Feral:'Mangle (Cat)'},
+  Paladin:{Protection:"Avenger's Shield",Holy:'Holy Shock',Retribution:'Crusader Strike'},
+  Warrior:{Protection:'Shield Slam',Arms:'Mortal Strike',Fury:'Bloodthirst'},
+  Hunter:{Marksmanship:'Chimera Shot',Survival:'Explosive Shot','Beast Mastery':'Bestial Wrath'},
+  Shaman:{Elemental:'Thunderstorm',Enhancement:'Stormstrike',Restoration:'Riptide'},
+  Rogue:{Assassination:'Mutilate',Combat:'Adrenaline Rush',Subtlety:'Shadow Dance'},
+}
 export function playerClass(player: Player, events: EventRow[]) {
-  if (player.className) return player.className
-  return events.some(([, kind, source,,, spell]) => source === player.id && ['cast', 'apply'].includes(kind)
-    && /^(Curse of |Shadow Bolt$|Life Tap$|Corruption$)/.test(spell)) ? 'Warlock' : 'Unknown'
+  if (player.className && player.className !== 'Unknown') return player.className
+  const spells = new Set(events.filter(e=>e[2]===player.id && ['cast','apply'].includes(e[1])).map(e=>e[5]))
+  const core:Record<string,RegExp> = {
+    Warlock:/^(Curse of |Shadow Bolt$|Life Tap$|Corruption$)/, Mage:/^(Frostbolt|Arcane Blast|Fireball)$/,
+    Priest:/^(Power Word: Shield|Mind Blast|Flash Heal)$/, Druid:/^(Rejuvenation|Moonfire|Wrath)$/,
+    Paladin:/^(Holy Light|Flash of Light|Judgement)$/, Warrior:/^(Heroic Strike|Sunder Armor|Execute)$/,
+    Hunter:/^(Steady Shot|Arcane Shot|Auto Shot)$/, Shaman:/^(Chain Heal|Lightning Bolt|Lesser Healing Wave)$/,
+    Rogue:/^(Sinister Strike|Eviscerate|Slice and Dice)$/,
+  }
+  const matches = Object.keys(signatures).filter(job=>Object.values(signatures[job]).some(s=>spells.has(s))
+    || [...spells].some(s=>core[job].test(s)))
+  return matches.length===1 ? matches[0] : 'Unknown'
 }
 
 export function coverage(events: EventRow[], target: string, spell: string, source: string, start: number, end: number) {
