@@ -1,3 +1,4 @@
+import { Coaching } from './Coaching'
 import { Recap, ReportRecap } from './Recap'
 import { SectionNav, Skyline, jump } from './Workspace'
 import { Link2, UploadCloud, Radio, ChevronRight, PanelsTopLeft } from 'lucide-react'
@@ -378,7 +379,9 @@ function makePlayerStats(analysis: FightAnalysis): PlayerStats[] {
       const actorCombatant = combatantEvents.find((event) => actorId(event, 'source') === actor.id || actorId(event, 'target') === actor.id)
       const details = allRecords(analysis.player_details).find((record) => Number(record.id ?? record.actorID ?? record.actorId) === actor.id && (Array.isArray(record.gear) || isRecord(record.combatantInfo) || isRecord(record.combatantinfo)))
       const combatantInfo = isRecord(details?.combatantInfo) ? details.combatantInfo : isRecord(details?.combatantinfo) ? details.combatantinfo : actorCombatant
-      const rawSpec = actor.specName ?? details?.specName ?? details?.spec ?? details?.specialization ?? combatantInfo?.spec
+      const singleSpec = Array.isArray(details?.specs) && details.specs.length===1 && isRecord(details.specs[0])
+        ? details.specs[0].spec : null
+      const rawSpec = singleSpec ?? actor.specName ?? details?.specName ?? details?.spec ?? details?.specialization ?? combatantInfo?.spec
       const specName = typeof rawSpec === 'string' ? rawSpec : isRecord(rawSpec) && typeof rawSpec.name === 'string' ? rawSpec.name : null
       const friendlyDamageValue = friendlyTotals[String(actor.id)]
       const gear = Array.isArray(details?.gear) ? details.gear.filter(isRecord) : Array.isArray(combatantInfo?.gear) ? combatantInfo.gear.filter(isRecord) : []
@@ -634,6 +637,11 @@ function LocalLogView({ log }: { log: LocalLog }) {
       {encounter.deaths.length ? <><div className="local-death-track"><span className="local-track-start">0:00</span><div>{encounter.deaths.map((death, index) => <i key={`${death.player}-${index}`} style={{ left: `${Math.min(100, 100 * death.timestamp_seconds / Math.max(1, encounter.duration_seconds))}%` }} title={`${death.player} · ${formatFightTime(death.timestamp_seconds)}`} />)}</div><span>{formatFightTime(encounter.duration_seconds)}</span></div><div className="local-death-list">{encounter.deaths.map((death, index) => <article key={`${death.player}-${index}`}><time>{formatFightTime(death.timestamp_seconds)}</time><strong>{death.player}</strong>{death.last_hit ? <span>{death.last_hit.ability} · {death.last_hit.damage_type} · {death.last_hit.amount.toLocaleString()} damage <small>from {death.last_hit.source}</small></span> : <span>Final damaging event unavailable in this log slice</span>}</article>)}</div></> : <p className="analysis-empty">No player deaths were recorded during this encounter.</p>}
       <p className="data-note">Death recaps show the last logged damage event immediately before the death when available; this may not prove the single lethal blow.</p>
     </section>
+    <Coaching key={'coach'+selected} boss={encounter.name} fight={selected+1} duration={encounter.duration_seconds*1000}
+      review={{players:encounter.roster,events:encounter.review_events??[],incomplete:encounter.review_events?[]:['events']}}
+      incoming={encounter.damage_sources.flatMap(player=>player.sources.map(hit=>({
+        player:player.player,playerId:player.player_id,ability:hit.ability,school:hit.damage_type,amount:hit.amount,hits:hit.hits,
+      })))}/>
     <ClassReview startPlanner={planner.id===selected+1 ? planner.request : 0} key={selected} current={selected + 1} pulls={log.encounters.flatMap((f, i) => f.name === encounter.name ? [{
       id: i + 1, boss: f.name, duration: f.duration_seconds * 1000,
       data: { plan:f.plan, players: f.roster, events: f.review_events ?? [], incomplete: f.review_events ? [] : ['events'] },
@@ -915,6 +923,11 @@ function ReportPage({ code }: { code: string }) {
             <article className="overview-card"><span className="overview-icon tint-blue"><Shield size={17} /></span><div><strong>{eventDataAvailable(analysis.data.events.interrupts) ? interruptEvents.length : '—'}</strong><span>Interrupts landed</span></div><small>Compare with assigned casts and misses</small></article>
             <article className="overview-card composition-card"><span className="overview-icon tint-mint"><Swords size={17} /></span><div><strong>{playerStats.length}</strong><span>Raid roster</span></div><div className="comp-bars">{composition.map(([name, count]) => <span key={name} title={`${name}: ${count}`}><i style={{ width: `${100 * count / Math.max(1, playerStats.length)}%` }} />{name}<b>{count}</b></span>)}</div></article>
           </section>
+          <Coaching key={'coach'+analysis.data.fight.fight_id} profiles={playerStats} site={reportSite()}
+            boss={analysis.data.fight.name} duration={analysis.data.fight.duration_ms} fight={analysis.data.fight.fight_id}
+            encounter={analysis.data.fight.encounter_id} difficulty={analysis.data.fight.difficulty}
+            review={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/class-review`,{end:String(analysis.data.fight.end_time_ms)})}
+            incoming={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/incoming`,{end:String(analysis.data.fight.end_time_ms)})}/>
           <ClassReview startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
             pulls={report.data.fights.filter(f => f.encounter_id === analysis.data?.fight.encounter_id).map(f => ({
               id: f.fight_id, boss: f.name, duration: f.duration_ms,

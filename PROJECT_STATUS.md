@@ -2,6 +2,12 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Personal coaching in v1.1.0
+
+My Performance uses selected-pull class events, personal incoming damage and equipment metadata. Overrides are transient. Uploaded reports default to Forever. Ranked preparation uses rotation cache v2, up to three distinct reports before filtering, and optional pull-start aura and temporary weapon enchant evidence. Tank peers, unknown gear, charge counts and exact resource levels remain unavailable. The tool reports timing prompts without estimating lost casts or DPS.
+
+Next planned release is v1.2.0 for practice and replay (#69).
+
 ## Raid recap in v1.0.0
 
 Recap reuses progression data and the upload parser. Missing event history offers a manual retry. The rankings describe recorded survival only. Filtered links use a report-relative roster position, so roster changes in live reports can shift player selection. Summary text and name consent stay in memory. The planner shortcut selects the relevant pull and opens the assignment editor.

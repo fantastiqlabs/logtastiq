@@ -63,3 +63,15 @@ def test_large_raid_refetches_complete_player_window():
     peers = asyncio.run(ranked_peers(service, 3337, 3, 20, "Warlock", "dps"))
     assert service.client.query.call_args.args[1] == {"code": "xyz", "fight": 1, "actor": 2, "start": 500, "end": 3000}
     assert peers[0]["casts"] == [[400, "Shadow Bolt"]]
+
+
+def test_ranked_preparation_only_for_matched_actor():
+    filters = {"class": "Warlock", "size": 20, "difficulty": 3, "boss": 3337}
+    gear = [{} for _ in range(19)]
+    gear[15]["temporaryEnchant"] = 25
+    info = {"data": [{"sourceID": 1, "auras": [{"name": "Other"}]},
+                     {"sourceID": 2, "auras": [{"name": "Well Fed"}], "gear": gear}]}
+    sample = peer_sample({**REPORT, "info": info}, RANK, filters)
+    assert sample["weaponBuff"] and sample["buffs"] == ["Well Fed"]
+    info["nextPageTimestamp"] = 1200
+    assert "buffs" not in peer_sample({**REPORT, "info": info}, RANK, filters)
