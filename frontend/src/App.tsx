@@ -1,3 +1,4 @@
+import { RaidEfficiency } from './RaidEfficiency'
 import { formatRaidDuration } from './recap'
 import { foreverFight } from "./forever-raids"
 import { Tooltip } from './Tooltip'
@@ -935,6 +936,9 @@ function ReportPage({ code }: { code: string }) {
     <div className="report-workspace">
       {space.nav}
       <div className="report-content">
+      <Panel active={space.view} show="efficiency">
+        <RaidEfficiency key={code} night={report.data} load={fetchReport} site={reportSite()} />
+      </Panel>
       <Panel active={space.view} show="recap">
       <div className="recap-anchor">
         <ReportRecap code={code} updated={report.dataUpdatedAt} load={loadProgression} go={(id,plan)=>{

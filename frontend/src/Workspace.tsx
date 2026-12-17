@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Target, Flag, BookOpen, ChartNoAxesCombined, HeartPulse, Swords, Users, GitCompare, PlayCircle } from 'lucide-react'
+import { Timer, Target, Flag, BookOpen, ChartNoAxesCombined, HeartPulse, Swords, Users, GitCompare, PlayCircle } from 'lucide-react'
 
 export function Skyline() {
   return <svg className="skyline" aria-hidden="true" viewBox="0 0 540 208" preserveAspectRatio="xMaxYMax meet">
@@ -47,6 +47,7 @@ export function jump(selector:string) {
 const views = [
   ['recap','Recap',Flag,'Raid priorities, highlights and sharing'],
   ['survival','Survival',HeartPulse,'Deaths by ability, wipes, Hall of Shame and progression'],
+  ['efficiency','Efficiency',Timer,'Combat time, resets and raid comparisons'],
   ['bosses','Bosses',Swords,'Choose a pull to review'],
   ['stats','Stats',ChartNoAxesCombined,'Damage, healing, deaths and player breakdowns'],
   ['coach','My Performance',Target,'Personal coaching, gear and shopping list'],
@@ -70,8 +71,8 @@ export function useWorkspace(modern:boolean,local=false) {
       }
     })
   }
-  const whole=views.slice(0,3).filter(([id])=>!local || id!=='bosses')
-  const groups=[['Entire raid',whole],['Selected pull',views.slice(3)]] as const
+  const whole=views.slice(0,4).filter(([id])=>!local || !['bosses','efficiency'].includes(id))
+  const groups=[['Entire raid',whole],['Selected pull',views.slice(4)]] as const
   const pulling=modern && !whole.some(([id])=>id===view)
   const nav=modern && <nav className="report-views" aria-label="Report views">
     {groups.map(([label,items])=><div key={label} role="group" aria-label={label}>

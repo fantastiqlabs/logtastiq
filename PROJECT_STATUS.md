@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid efficiency in v1.3.0
+
+Entire raid → Efficiency reads existing Warcraft Logs report intervals. Boss intervals take precedence over overlapping trash. A reset requires an immediate retry of the same encounter after a wipe. The savings estimate excludes resets of ten minutes or longer by default. Missing trash records, travel, planned breaks and logging gaps can all affect the results. Compare nights accepts another report on the active site. Local uploads lack the full report clock. Tracked in #85.
+
 ## Boss practice and report navigation in v1.2.0
 
 Replay requests a separate paginated class-review stream on demand. Three-second totals retain provider and target attribution for player output and healing. Mana and position are cast samples. No interpolation is used. The modern interface groups report and pull views, while Classic keeps scrolling. The board tracks the release in #69.

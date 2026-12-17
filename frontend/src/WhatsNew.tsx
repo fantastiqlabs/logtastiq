@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['1.3.0', 'Raid efficiency', 'See boss and trash time, review wipes, set a reset target and compare two raid nights under Entire raid → Efficiency.'],
   ['1.2.1', 'Raid duration', 'The raid overview now shows hours and minutes. Individual pull timers still show minutes and seconds.'],
   ['1.2.0', 'Practice a pull', 'Use Replay to step through raid damage and casts, compare openers and review recurring wipe mechanics. The desktop sidebar groups raid and pull views. Open underlined debuffs for Forever spell text.'],
   ['1.1.0', 'My Performance', 'Choose a player to review ability timing, consumables and equipment. Compare matched Forever kills and copy an editable shopping list for your next raid.'],
