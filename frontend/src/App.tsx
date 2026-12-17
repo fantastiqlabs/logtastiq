@@ -1,3 +1,4 @@
+import { Recap, ReportRecap } from './Recap'
 import { SectionNav, Skyline, jump } from './Workspace'
 import { Link2, UploadCloud, Radio, ChevronRight, PanelsTopLeft } from 'lucide-react'
 import { Progression } from './Progression'
@@ -594,6 +595,14 @@ function HomePage() {
 function LocalLogView({ log }: { log: LocalLog }) {
   const {modern} = useContext(LayoutContext)
   const [selected, setSelected] = useState(0)
+  const [planner,setPlanner] = useState({id:0,request:0})
+  const attempts = useMemo<Attempt[]>(()=>log.encounters.map((f,i) => ({
+        id:i+1, boss:f.name, duration:f.duration_seconds*1000, kill:f.kill, phases:[], revives:false,
+        roster:f.roster.map(p => ({...p,role:'Unknown',job:playerClass(p,f.review_events ?? [])})),
+        events:log.raid_deaths.filter(d => d.pull === i+1).map(d => ({
+          id:d.player_id, at:d.timestamp_seconds*1000, kind:'death', ability:d.last_hit?.ability ?? 'Unknown ability',
+        })),
+      })),[log])
   const [wclUrl, setWclUrl] = useState('')
   const encounter = log.encounters[Math.min(selected, log.encounters.length - 1)]
   if (!encounter) return null
@@ -605,14 +614,13 @@ function LocalLogView({ log }: { log: LocalLog }) {
   const formatFightTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
   return <section className="local-log-panel"><div className="card-heading"><div><h3>Combat log overview</h3><p>{log.file_name} · {log.encounter_count} boss encounters</p></div><span>{log.line_count.toLocaleString()} LINES</span></div>
     {modern && <SectionNav local />}
+    <Recap local pulls={attempts} go={(id,plan)=>{
+      setSelected(id-1)
+      setPlanner(previous=>({id:plan?id:0,request:previous.request+1}))
+      jump('.local-encounter-control')
+    }}/>
     <RaidSurvival local>{view => view === 'progression' ? <Progression select={id => setSelected(id-1)}
-      local={log.encounters.map((f,i) => ({
-        id:i+1, boss:f.name, duration:f.duration_seconds*1000, kill:f.kill, phases:[], revives:false,
-        roster:f.roster.map(p => ({...p,role:'Unknown',job:playerClass(p,f.review_events ?? [])})),
-        events:log.raid_deaths.filter(d => d.pull === i+1).map(d => ({
-          id:d.player_id, at:d.timestamp_seconds*1000, kind:'death', ability:d.last_hit?.ability ?? 'Unknown ability',
-        })),
-      }))} /> : <DeathFilter view={view} local pulls={log.encounters.map((fight, index) => ({
+      local={attempts} /> : <DeathFilter view={view} local pulls={log.encounters.map((fight, index) => ({
         id: index + 1, boss: fight.name, kill: fight.kill, roster: fight.roster,
       }))} rows={log.raid_deaths.map(death => ({
         id: death.player_id, elapsed: death.elapsed_ms, pull: death.pull, replay: death.replay, player: death.player, time: death.timestamp_seconds * 1000,
@@ -626,7 +634,7 @@ function LocalLogView({ log }: { log: LocalLog }) {
       {encounter.deaths.length ? <><div className="local-death-track"><span className="local-track-start">0:00</span><div>{encounter.deaths.map((death, index) => <i key={`${death.player}-${index}`} style={{ left: `${Math.min(100, 100 * death.timestamp_seconds / Math.max(1, encounter.duration_seconds))}%` }} title={`${death.player} · ${formatFightTime(death.timestamp_seconds)}`} />)}</div><span>{formatFightTime(encounter.duration_seconds)}</span></div><div className="local-death-list">{encounter.deaths.map((death, index) => <article key={`${death.player}-${index}`}><time>{formatFightTime(death.timestamp_seconds)}</time><strong>{death.player}</strong>{death.last_hit ? <span>{death.last_hit.ability} · {death.last_hit.damage_type} · {death.last_hit.amount.toLocaleString()} damage <small>from {death.last_hit.source}</small></span> : <span>Final damaging event unavailable in this log slice</span>}</article>)}</div></> : <p className="analysis-empty">No player deaths were recorded during this encounter.</p>}
       <p className="data-note">Death recaps show the last logged damage event immediately before the death when available; this may not prove the single lethal blow.</p>
     </section>
-    <ClassReview key={selected} current={selected + 1} pulls={log.encounters.flatMap((f, i) => f.name === encounter.name ? [{
+    <ClassReview startPlanner={planner.id===selected+1 ? planner.request : 0} key={selected} current={selected + 1} pulls={log.encounters.flatMap((f, i) => f.name === encounter.name ? [{
       id: i + 1, boss: f.name, duration: f.duration_seconds * 1000,
       data: { plan:f.plan, players: f.roster, events: f.review_events ?? [], incomplete: f.review_events ? [] : ['events'] },
     }] : [])} />
@@ -681,8 +689,11 @@ function RaidSurvival({ local, children }: { local?: boolean; children: (view: S
 
 async function loadProgression(code:string):Promise<Attempt[]> {
   const response = await fetch('/api' + reportPath(code,reportSite(),'/progression'))
-  if (!response.ok) throw Error('Unavailable report')
+  if (!response.ok) throw Error(response.status===429 ? 'Rate limited. Wait before retrying.' :
+    response.status===404 ? 'Report history unavailable. Check report access or archive status.' :
+    'Full event history unavailable.')
   const data: { attempts: Attempt[]; abilities:RaidEvents['abilities'] } = await response.json()
+  if (!Array.isArray(data.attempts)) throw Error('Missing attempt history')
   return data.attempts.map(p => ({...p,events:p.events.map((e:Moment & {raw?:Record<string,unknown>}) =>
     ({...e,ability:deathKillingAbilityName(e.raw ?? {},data.abilities) ?? 'Unknown ability'}))}))
 }
@@ -816,6 +827,7 @@ function ReportPage({ code }: { code: string }) {
   })
   const fightsQuery = useQuery({ queryKey: ['report-fights', code], queryFn: () => fetchFights(code), enabled: report.isSuccess && !live, retry: 1 })
   const fights = live ? { ...fightsQuery, data: report.data?.fights, isLoading: report.isLoading } : fightsQuery
+  const [planner,setPlanner] = useState({id:0,request:0})
   const [selectedFightId, setSelectedFightId] = useState<number | null>(null)
   const [benchmarkStrictness, setBenchmarkStrictness] = useState('balanced')
   const [benchmarkSource, setBenchmarkSource] = useState('nearby')
@@ -862,6 +874,13 @@ function ReportPage({ code }: { code: string }) {
         <Stat icon={<Skull size={15} />} label="WIPES" value={String(report.data.wipe_count).padStart(2, '0')} tint="pink" />
       </section>
       {modern && <SectionNav analysis={!!analysis.data} />}
+      <div className="recap-anchor">
+        <ReportRecap code={code} updated={report.dataUpdatedAt} load={loadProgression} go={(id,plan)=>{
+          setSelectedFightId(id)
+          setPlanner(previous=>({id:plan?id:0,request:previous.request+1}))
+          jump('.analysis-section')
+        }}/>
+      </div>
       <RaidSurvival>{view => view === 'progression' ? <Progression code={code} updated={report.dataUpdatedAt}
         load={loadProgression} link={(c,id) => `https://${reportSite()}.warcraftlogs.com/reports/${c}#fight=${id}&type=deaths`} />
         : <ReportDeaths view={view} report={report.data!} updated={report.dataUpdatedAt} />}</RaidSurvival>
@@ -896,7 +915,7 @@ function ReportPage({ code }: { code: string }) {
             <article className="overview-card"><span className="overview-icon tint-blue"><Shield size={17} /></span><div><strong>{eventDataAvailable(analysis.data.events.interrupts) ? interruptEvents.length : '—'}</strong><span>Interrupts landed</span></div><small>Compare with assigned casts and misses</small></article>
             <article className="overview-card composition-card"><span className="overview-icon tint-mint"><Swords size={17} /></span><div><strong>{playerStats.length}</strong><span>Raid roster</span></div><div className="comp-bars">{composition.map(([name, count]) => <span key={name} title={`${name}: ${count}`}><i style={{ width: `${100 * count / Math.max(1, playerStats.length)}%` }} />{name}<b>{count}</b></span>)}</div></article>
           </section>
-          <ClassReview key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
+          <ClassReview startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
             pulls={report.data.fights.filter(f => f.encounter_id === analysis.data?.fight.encounter_id).map(f => ({
               id: f.fight_id, boss: f.name, duration: f.duration_ms,
               site: reportSite(), encounter: f.encounter_id, difficulty: f.difficulty,

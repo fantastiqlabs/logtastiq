@@ -1,0 +1,32 @@
+.recap { --highlight:var(--cool,var(--theme-accent-cool,currentColor)); overflow-wrap:anywhere; scroll-margin-top:84px; }
+.recap header,.recap h4 { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.recap header h3 { margin:0; font-size:1.24rem; }
+.recap header button { margin-left:auto; }
+.recap .review-controls { align-items:end; gap:9px; }
+.recap .review-controls label { min-width:0; flex:1 1 120px; }
+.recap select { display:block; width:100%; margin-top:4px; }
+.recap button,.recap select { min-height:40px; border-color:var(--edge,var(--line)); }
+.recap button:hover,.recap button:focus-visible { border-color:currentColor; color:var(--highlight); }
+.recap-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:14px; }
+.recap-grid>div,.recap-share { padding:18px; border-radius:12px; background:var(--panel,var(--theme-surface,transparent)); border:1px solid var(--edge,var(--line)); }
+.recap-grid h4 { color:var(--highlight); font-size:1rem; }
+.recap-grid h4:first-child { margin-top:0; }
+.recap-grid p,.recap-share p { font-size:.82rem; margin:5px 0 9px; }
+.recap-grid button { margin:0 6px 5px 0; }
+.recap-action+.recap-action { border-top:1px solid var(--edge,var(--line)); margin-top:9px; padding-top:14px; }
+.recap-share { margin-top:14px; }
+.recap pre { white-space:pre-wrap; font:inherit; line-height:1.7; }
+.recap input { max-width:100%; }
+@media(max-width:760px){
+  .recap-grid { grid-template-columns:100%; }
+  .review.recap,.recap-grid>div { padding:12px; }
+  .recap header button { margin-left:0; }
+}
+.recap-anchor { scroll-margin-top:84px; }
+.review.recap .recap-grid { margin-top:14px; }
+.review.recap .recap-grid>div { background:color-mix(in srgb,var(--highlight) 4%,transparent); }
+.review.recap :is(button,select) { border-color:var(--edge,var(--line)); border-radius:8px; }
+.review.recap button:hover,.review.recap button:focus-visible { border-color:var(--highlight); }
+.review.recap header>button,.review.recap .recap-action>button:first-of-type { color:var(--highlight); background:color-mix(in srgb,var(--highlight) 9%,transparent); }
+.recap-action summary { cursor:pointer; margin:6px 0; }
+.recap-grid strong { font-size:.96rem; }

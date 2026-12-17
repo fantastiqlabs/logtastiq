@@ -1,11 +1,18 @@
 import { RaidPlanner } from './RaidPlanner'
 import { Rotation } from './Rotation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { coverage, playerClass, time, unique, type Pull, type Sample, type Review } from './coverage'
 
-export function ClassReview({ pulls, current }: { pulls: Pull[]; current: number }) {
-  const [open, setOpen] = useState(false)
+export function ClassReview({ pulls, current, startPlanner=0 }: { startPlanner?:number; pulls: Pull[]; current: number }) {
+  const panel = useRef<HTMLDetailsElement>(null)
+  const [open, setOpen] = useState(!!startPlanner)
+  useEffect(()=>{
+    if (!startPlanner) return
+    setOpen(true)
+    panel.current?.querySelector('summary')?.focus({preventScroll:true})
+    panel.current?.scrollIntoView({block:'start'})
+  },[startPlanner])
   const [all, setAll] = useState(false)
   const selected = pulls.filter(p => all || p.id === current)
   const remote = selected.filter(p => p.url)
@@ -25,21 +32,22 @@ export function ClassReview({ pulls, current }: { pulls: Pull[]; current: number
     const data = p.data ?? query.data?.[i]
     return data ? [{ ...p, data }] : []
   })
-  return <details className="review class-review" onToggle={e => setOpen(e.currentTarget.open)}>
+  return <details ref={panel} open={open} className="review class-review" onToggle={e => setOpen(e.currentTarget.open)}>
     <summary>Class review · Abilities, assignments, buffs &amp; raid planner</summary>
     {open && <>
       <div className="review-controls"><strong>{selected[0]?.boss}</strong>
         <label><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> All attempts ({pulls.length})</label>
       </div>
       {query.isError ? <p>Couldn’t load this review. <button onClick={() => query.refetch()}>Retry</button></p>
-        : samples.length ? <Panel samples={samples} /> : <p>Loading fight events…</p>}
+        : samples.length ? <Panel samples={samples} startPlanner={startPlanner} /> : <p>Loading fight events…</p>}
     </>}
   </details>
 }
 
-function Panel({ samples }: { samples: Sample[] }) {
+function Panel({ samples, startPlanner }: { startPlanner:number; samples: Sample[] }) {
   const [expanded, setExpanded] = useState('')
-  const [tab, setTab] = useState('Abilities')
+  const [tab, setTab] = useState(startPlanner?'Raid planner':'Abilities')
+  useEffect(()=>{if(startPlanner) setTab('Raid planner')},[startPlanner])
   const players = [...new Map(samples.flatMap(({ data }) => data.players.map(p =>
     [p.id, { ...p, className: playerClass(p, data.events) }] as const))).values()]
   const classes = unique(players.map(p => p.className))

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, BookOpen, ChartNoAxesCombined, HeartPulse, List, Shield, Swords, Users, WandSparkles, Waypoints } from 'lucide-react'
+import { Flag, ArrowUp, BookOpen, ChartNoAxesCombined, HeartPulse, List, Shield, Swords, Users, WandSparkles, Waypoints } from 'lucide-react'
 
 export function Skyline() {
   return <svg className="skyline" aria-hidden="true" viewBox="0 0 540 208" preserveAspectRatio="xMaxYMax meet">
@@ -35,7 +35,7 @@ export function Skyline() {
 }
 
 const destinations = [
-  ['Overview','.report-heading',ChartNoAxesCombined],['Survival','.raid-deaths',HeartPulse],
+  ['Overview','.report-heading',ChartNoAxesCombined],['Recap','.recap-anchor, .local-log-panel .recap',Flag],['Survival','.raid-deaths',HeartPulse],
   ['Bosses','.progression-section',Swords],['Pull review','.analysis-section, .local-encounter-control',List],
   ['Class & plans','.class-review',Users],['Learn','.learning',BookOpen],['Mechanics','.mechanics',Waypoints],
   ['Compare','.benchmark-card',WandSparkles],['Players','.leader-grid, .local-player-source-grid',Users],

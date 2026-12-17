@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['1.0.0', 'Raid recap', 'Open a report for next-raid priorities, survival awards and personal results. Filter by player or ability, then preview an anonymous Discord summary or copy a report link.'],
   ['0.9.1', 'Choose your layout', 'Modern adds report shortcuts, clickable pulls and quick links to raid guides. Switch to Classic in the header. Your theme and text size work with both.'],
   ['0.9.0', 'Plan the next pull', 'Open Class review → Raid planner to save assignments and backups, check roster coverage and review casts, dispels, healing and damage together.'],
   ['0.8.0', 'Track progression', 'Open Raid survival → Progression to compare wipes and kills at the same time, review repeated deaths and compare two raid nights.'],
