@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ClipboardCheck, ScanSearch, Award, Timer, Target, Flag, BookOpen, ChartNoAxesCombined, HeartPulse, Swords, Users, GitCompare, PlayCircle } from 'lucide-react'
+import { History, ClipboardCheck, ScanSearch, Award, Timer, Target, Flag, BookOpen, ChartNoAxesCombined, HeartPulse, Swords, Users, GitCompare, PlayCircle } from 'lucide-react'
 
 export function Skyline() {
   return <svg className="skyline" aria-hidden="true" viewBox="0 0 540 208" preserveAspectRatio="xMaxYMax meet">
@@ -49,6 +49,7 @@ const views = [
   ['survival','Survival',HeartPulse,'Deaths by ability, wipes, Hall of Shame and progression'],
   ['detective','Wipe Detective',ScanSearch,'Death clusters and the moments around a wipe'],
   ['awards','Raid Awards',Award,'Raid highlights and downloadable cards'],
+  ['history','Guild Progress',History,'Saved nights, attendance and personal records'],
   ['efficiency','Efficiency',Timer,'Combat time, resets and raid comparisons'],
   ['bosses','Bosses',Swords,'Choose a pull to review'],
   ['stats','Stats',ChartNoAxesCombined,'Damage, healing, deaths and player breakdowns'],
@@ -74,8 +75,8 @@ export function useWorkspace(modern:boolean,local=false) {
       }
     })
   }
-  const whole=views.slice(0,6).filter(([id])=>!local || !['bosses','efficiency','detective','awards'].includes(id))
-  const groups=[['Entire raid',whole],['Selected pull',views.slice(6).filter(([id])=>!local||id!=='readiness')]] as const
+  const whole=views.slice(0,7).filter(([id])=>!local || !['bosses','efficiency','detective','awards','history'].includes(id))
+  const groups=[['Entire raid',whole],['Selected pull',views.slice(7).filter(([id])=>!local||id!=='readiness')]] as const
   const pulling=modern && !whole.some(([id])=>id===view)
   const nav=modern && <nav className="report-views" aria-label="Report views">
     {groups.map(([label,items])=><div key={label} role="group" aria-label={label}>

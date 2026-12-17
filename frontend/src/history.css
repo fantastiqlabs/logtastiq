@@ -1,0 +1,7 @@
+.guild-history input { padding:9px; border-radius:6px; border:1px solid var(--line); background:transparent; color:inherit; max-width:100%; }
+.guild-history summary { cursor:pointer; color:var(--accent); }
+.guild-history meter { display:block; width:80px; margin:4px 0; }
+.guild-history .review-controls label { min-width:0; max-width:100%; }
+.guild-history table { font-variant-numeric:tabular-nums; }
+.guild-history .review-controls button { color:var(--accent); }
+.guild-history button:disabled { opacity:.6; cursor:wait; }

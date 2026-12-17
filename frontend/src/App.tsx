@@ -55,6 +55,7 @@ async function fetchPublicConfig(): Promise<PublicConfig> {
   return response.json()
 }
 
+const GuildHistory=lazy(()=>import('./GuildHistory'))
 const Readiness=lazy(()=>import('./Readiness'))
 const NightReview=lazy(()=>import('./NightReview').then(m=>({default:m.NightReview})))
 
@@ -945,6 +946,7 @@ function ReportPage({ code }: { code: string }) {
       {(['detective','awards'] as const).map(mode=>space.view===mode || !modern ?
         <Suspense key={mode+code} fallback={<p>Loading raid review…</p>}><NightReview mode={mode} code={code} site={reportSite()} updated={report.dataUpdatedAt}
           load={loadProgression} go={id=>{setSelectedFightId(id); modern?space.choose('practice'):jump('.analysis-section')}}/></Suspense>:null)}
+      {(space.view==='history'||!modern)&&<Suspense fallback={<p>Loading guild history…</p>}><GuildHistory key={code} night={report.data} site={reportSite()} load={loadProgression} updated={report.dataUpdatedAt}/></Suspense>}
       <Panel active={space.view} show="efficiency">
         <RaidEfficiency key={code} night={report.data} load={fetchReport} site={reportSite()} />
       </Panel>

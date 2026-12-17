@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Guild progress in v1.8.0
+
+Open Entire raid → Guild Progress to save nights in this browser. Compare matching bosses, attendance, wipe counts, composition, survival and fastest kills. Remove saved nights at any time. See #94.
+
 ## Raid readiness in v1.7.0
 
 Open Readiness on a boss pull to check gear, class buffs, world buffs, potion timing and protection needs. Estimate supplies using raid duration and recorded wipes. See #93.
