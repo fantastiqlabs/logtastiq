@@ -8,6 +8,16 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Compare attempts and raid nights
+
+Open **Raid survival → Progression**. Choose a boss and select a pull to compare with a kill or another wipe. The orange mark shows the first recorded death. Move **Elapsed** to review both pulls at the same point. Health is measured at the end of the pull. The best wipe uses the lowest remaining health, falling back to the longest attempt when health is unavailable.
+
+Use **Wipe call** to exclude later deaths for that attempt. When available, phase markers let you compare the same phase occurrence. Each killing ability counts once per player per completed attempt they attended.
+
+For Warcraft Logs, enter another report code from the same game version and click **Compare nights**. Opt in to matching unique names and classes after verifying the roster. Role labels are report-wide. Uploads use observed roster and death data.
+
+![Progression dashboard](docs/assets/progression.png)
+
 ## Compare similar raids and top speed kills
 
 Choose a Warcraft Logs kill and open **Comparable raid logs**. **Similar raids** looks for kills up to 10% shorter with at least 80% class overlap. It prioritizes matching class counts, then times near a 5% improvement. Change **Matching** for a tighter or broader search. **Top speed kills** shows the quickest available groups of the same roster size. Both show the time difference and class overlap.

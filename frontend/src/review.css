@@ -67,3 +67,15 @@ body[data-theme=light] .replay .heal { color:#116650; }
 .peer-switch button { font-size:.8rem; padding:7px 12px; cursor:pointer; color:inherit; background:transparent; border-radius:5px; border:1px solid currentColor; }
 .peer-switch button[aria-pressed=true] { background:var(--theme-accent-cool,#85cfc4); color:#162125; }
 .benchmark-card .benchmark-filter select { max-width:100%; }
+.progression .progress-track { height:9px; min-width:130px; background:#8882; position:relative; margin:4px 0; }
+.progress-track span { display:block; background:var(--accent); height:100%; border-radius:2px; }
+.progress-track i { position:absolute; top:-3px; height:15px; width:3px; background:#eb8256; }
+.progression button[aria-pressed=true] { color:#142026; background:var(--accent); }
+.progression :is(input:not([type=range],[type=checkbox]),meter) { width:10em; max-width:100%; }
+.progression input:not([type=range],[type=checkbox]) { color:inherit; background:transparent; padding:7px; border:1px solid currentColor; border-radius:4px; }
+.progress-pair { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); }
+.progress-pair article { padding:14px; border:1px solid var(--line); border-radius:6px; }
+.progression :is(a,summary) { color:var(--accent); cursor:pointer; }
+.progression meter { display:block; }
+.progression .review-controls > *, .progression select { min-width:0; max-width:100%; }
+.progression form { display:flex; flex-wrap:wrap; gap:8px; }

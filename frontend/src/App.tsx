@@ -1,3 +1,6 @@
+import { Progression } from './Progression'
+import type { Attempt, Moment } from './progression'
+import { playerClass } from './coverage'
 import { ClassReview } from "./ClassReview"
 import type { EventRow } from "./coverage"
 import { LearningLibrary } from './LearningCenter'
@@ -588,7 +591,14 @@ function LocalLogView({ log }: { log: LocalLog }) {
   const maximumDamage = Math.max(1, ...encounter.damage_sources.flatMap((row) => row.sources.map((source) => source.amount)))
   const formatFightTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
   return <section className="local-log-panel"><div className="card-heading"><div><h3>Combat log overview</h3><p>{log.file_name} · {log.encounter_count} boss encounters</p></div><span>{log.line_count.toLocaleString()} LINES</span></div>
-    <RaidSurvival local>{view => <DeathFilter view={view} local pulls={log.encounters.map((fight, index) => ({
+    <RaidSurvival local>{view => view === 'progression' ? <Progression select={id => setSelected(id-1)}
+      local={log.encounters.map((f,i) => ({
+        id:i+1, boss:f.name, duration:f.duration_seconds*1000, kill:f.kill, phases:[], revives:false,
+        roster:f.roster.map(p => ({...p,role:'Unknown',job:playerClass(p,f.review_events ?? [])})),
+        events:log.raid_deaths.filter(d => d.pull === i+1).map(d => ({
+          id:d.player_id, at:d.timestamp_seconds*1000, kind:'death', ability:d.last_hit?.ability ?? 'Unknown ability',
+        })),
+      }))} /> : <DeathFilter view={view} local pulls={log.encounters.map((fight, index) => ({
         id: index + 1, boss: fight.name, kill: fight.kill, roster: fight.roster,
       }))} rows={log.raid_deaths.map(death => ({
         id: death.player_id, elapsed: death.elapsed_ms, pull: death.pull, replay: death.replay, player: death.player, time: death.timestamp_seconds * 1000,
@@ -637,9 +647,9 @@ function LocalDebuffBucket({ title, rows, duration }: { title: string; rows: Loc
 
 type RaidEvents = { players: Actor[]; events: Record<string, unknown>[]; abilities: FightAnalysis['abilities'] }
 
-type SurvivalView = 'deaths' | 'survival' | 'hall'
+type SurvivalView = 'progression' | 'deaths' | 'survival' | 'hall'
 const survivalViews = [
-  ['deaths', 'Deaths by ability'], ['survival', 'Survival & wipes'], ['hall', 'Hall of Shame'],
+  ['deaths', 'Deaths by ability'], ['survival', 'Survival & wipes'], ['hall', 'Hall of Shame'], ['progression','Progression'],
 ] as const
 
 function RaidSurvival({ local, children }: { local?: boolean; children: (view: SurvivalView) => ReactNode }) {
@@ -653,6 +663,14 @@ function RaidSurvival({ local, children }: { local?: boolean; children: (view: S
     </div>
     {view && children(view)}
   </section>
+}
+
+async function loadProgression(code:string):Promise<Attempt[]> {
+  const response = await fetch('/api' + reportPath(code,reportSite(),'/progression'))
+  if (!response.ok) throw Error('Unavailable report')
+  const data: { attempts: Attempt[]; abilities:RaidEvents['abilities'] } = await response.json()
+  return data.attempts.map(p => ({...p,events:p.events.map((e:Moment & {raw?:Record<string,unknown>}) =>
+    ({...e,ability:deathKillingAbilityName(e.raw ?? {},data.abilities) ?? 'Unknown ability'}))}))
 }
 
 function ReportDeaths({ report, updated, view }: { report: Report; updated: number; view: SurvivalView }) {
@@ -827,7 +845,9 @@ function ReportPage({ code }: { code: string }) {
         <Stat icon={<Trophy size={15} />} label="KILLS" value={String(report.data.kill_count).padStart(2, '0')} tint="mint" />
         <Stat icon={<Skull size={15} />} label="WIPES" value={String(report.data.wipe_count).padStart(2, '0')} tint="pink" />
       </section>
-      <RaidSurvival>{view => <ReportDeaths view={view} report={report.data!} updated={report.dataUpdatedAt} />}</RaidSurvival>
+      <RaidSurvival>{view => view === 'progression' ? <Progression code={code} updated={report.dataUpdatedAt}
+        load={loadProgression} link={(c,id) => `https://${reportSite()}.warcraftlogs.com/reports/${c}#fight=${id}&type=deaths`} />
+        : <ReportDeaths view={view} report={report.data!} updated={report.dataUpdatedAt} />}</RaidSurvival>
       <section className="progression-section">
         <div className="section-heading"><div><span className="step">02</span><h2>Boss progression</h2></div><span>{report.data.fight_count} TOTAL FIGHTS</span></div>
         {report.data.bosses.length === 0 ? <div className="no-bosses">No boss encounters were found in this report.</div> : <div className="boss-list">
