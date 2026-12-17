@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid planner in v0.9.0
+
+Planner-only event streams load on demand for the selected pull. The planner stores timed assignments in browser local storage and keeps ready checks in memory. Explicit targets define eligible party members. Healing is grouped by provider and recipient in three-second buckets. These logs cannot establish exact totem range or healing intent.
+
 ## Progression in v0.8.0
 
 Progression combines raid deaths with optional phase, boss HP, resurrection and report-level role metadata. The same dashboard accepts uploads with fewer fields. Time alignment and manual wipe cutoffs are local to the current view. Cross-report player matching requires explicit opt-in. Recheck phase coverage as Forever reports evolve.

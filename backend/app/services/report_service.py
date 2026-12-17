@@ -1,3 +1,4 @@
+from app.services.planner import STREAMS as PLANNER, normalize_plan
 import asyncio
 import json
 from typing import Any
@@ -458,6 +459,7 @@ class ReportService:
                 if previous_fights.get(fight["fight_id"]) != fight:
                     old = previous_fights.get(fight["fight_id"])
                     if old:
+                        self.cache.delete(f"{self.cache_prefix}planner:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}class:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                     self.cache.delete(f"{self.cache_prefix}analysis:v7:{code}:{fight['fight_id']}")
@@ -498,20 +500,22 @@ class ReportService:
             start = cursor
         raise ValueError("Incomplete death stream")
 
-    async def class_review(self, code: str, fight_id: int) -> dict[str, Any]:
+    async def class_review(self, code: str, fight_id: int, planner: bool = False) -> dict[str, Any]:
         report = await self.get_report(code)
         fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
         if not fight:
             raise ReportNotFoundError("Fight unavailable.")
-        key = f"{self.cache_prefix}class:v2:{code}:{fight_id}:{fight['end_time_ms']}"
+        scope = "planner:v1" if planner else "class:v2"
+        streams = PLANNER if planner else STREAMS
+        key = f"{self.cache_prefix}{scope}:{code}:{fight_id}:{fight['end_time_ms']}"
         cached = self.cache.get(key)
         if cached is not None:
             return cached
         variables = {"code": code, "fight": fight_id, "start": fight["start_time_ms"], "end": fight["end_time_ms"]}
-        raw = self._report_from_response(await self.client.query(review_query(list(STREAMS), True), variables))
-        pages: dict[str, list] = {key: [] for key in STREAMS}
+        raw = self._report_from_response(await self.client.query(review_query(list(streams), True), variables))
+        pages: dict[str, list] = {key: [] for key in streams}
         incomplete = []
-        for stream in STREAMS:
+        for stream in streams:
             page = raw.get(stream)
             start = variables["start"]
             for index in range(10):
@@ -528,7 +532,7 @@ class ReportService:
                 start = cursor
                 result = await self.client.query(review_query([stream], False), {**variables, "start": start})
                 page = self._report_from_response(result).get(stream)
-        review = normalize_review(fight, raw, pages, incomplete)
+        review = (normalize_plan if planner else normalize_review)(fight, raw, pages, incomplete)
         if not incomplete:
             self.cache.set(key, review)
         return review

@@ -79,3 +79,10 @@ body[data-theme=light] .replay .heal { color:#116650; }
 .progression meter { display:block; }
 .progression .review-controls > *, .progression select { min-width:0; max-width:100%; }
 .progression form { display:flex; flex-wrap:wrap; gap:8px; }
+.planner article { border:1px solid var(--line); border-radius:6px; margin:8px 0; padding:12px; }
+.planner article button { font-size:.72rem; margin-top:8px; }
+.planner input:not([type=number],[type=checkbox]) { background:transparent; color:inherit; border:1px solid currentColor; border-radius:4px; padding:7px; max-width:100%; }
+.planner article details { max-height:245px; overflow:auto; }
+.planner form { padding:10px; border-left:2px solid var(--accent); }
+.planner form p:empty { display:none; }
+.planner .review-controls > * { min-width:0; max-width:100%; }

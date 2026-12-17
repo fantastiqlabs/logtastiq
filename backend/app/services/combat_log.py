@@ -7,6 +7,7 @@ from typing import Any
 
 
 from app.services.class_review import upload_event
+from app.services.planner import accumulate, totals
 
 MAX_LOG_BYTES = 160 * 1024 * 1024
 TIMESTAMP = re.compile(r"^(\d{1,2}/\d{1,2}/\d{4}) (\d{2}:\d{2}:\d{2}\.\d+)")
@@ -127,6 +128,14 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
         target_name = fields[6] if len(fields) > 6 else ""
         if current is not None:
             upload_event(current, fields, timestamp)
+            offset = timestamp - current["start"]
+            if event == "SPELL_INTERRUPT" and len(fields) > 13:
+                current["plan"].append([offset, "interrupt", source_guid, target_guid, target_name, fields[13]])
+            elif event in ("SPELL_CAST_START", "SPELL_CAST_SUCCESS") and len(fields) > 10 and source_guid.startswith(("Creature-", "Vehicle-")):
+                kind = "started" if event == "SPELL_CAST_START" else "completed"
+                current["plan"].append([offset, kind, source_guid, source_guid, source_name, fields[10]])
+            elif event in ("SPELL_AURA_APPLIED_DOSE", "SPELL_AURA_REMOVED_DOSE") and len(fields) > 13 and fields[13].isdigit():
+                current["plan"].append([offset, "stack", source_guid, target_guid, target_name, fields[10], int(fields[13])])
         for actor_guid, actor_name in ((source_guid, source_name), (target_guid, target_name)):
             if actor_guid.startswith("Player-") and actor_name and actor_name != "nil":
                 if current is not None:
@@ -152,7 +161,7 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 pending_casts.clear()
                 raid_buff_totals.clear()
                 active_raid_buffs.clear()
-            current = {"id": fields[1], "name": fields[2], "start": timestamp, "end": None, "kill": None, "roster": {}, "deaths": [], "boss_casts": [], "review_events": []}
+            current = {"id": fields[1], "name": fields[2], "start": timestamp, "end": None, "kill": None, "roster": {}, "deaths": [], "boss_casts": [], "review_events": [], "plan": [], "buckets": {}}
             for (_, _, _, _, provider), aura in active_long_buffs.items():
                 current["review_events"].append([0, "gain", provider, aura["target_id"], aura["target"], aura["ability"]])
             encounters.append(current)
@@ -306,6 +315,8 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 # Advanced combat logs prepend the unit state to the amount fields.
                 amount = int(fields[31 if len(fields) >= 32 else 12])
                 remember("heal", fields[10], amount)
+                if current:
+                    accumulate(current["buckets"], timestamp - current["start"], "heal", source_guid, target_guid, target_name, amount)
             except (IndexError, ValueError):
                 pass
         if event in {"SWING_DAMAGE", "SPELL_DAMAGE", "SPELL_PERIODIC_DAMAGE", "RANGE_DAMAGE", "DAMAGE_SHIELD", "DAMAGE_SPLIT", "ENVIRONMENTAL_DAMAGE"} and target_guid.startswith("Player-"):
@@ -316,6 +327,7 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
                 source = source_name if source_name and source_name != "nil" else "Environment"
                 key = (target_guid, target_name, source, ability, damage_type)
                 if current:
+                    accumulate(current["buckets"], timestamp - current["start"], "damage", source_guid, target_guid, target_name, amount)
                     damage_sources[key][0] += amount
                     damage_sources[key][1] += 1
                 last_damage_by_target[target_guid] = {"timestamp": timestamp, "source": source, "ability": ability, "damage_type": damage_type, "amount": amount}
@@ -334,6 +346,7 @@ def analyze_combat_log(content: bytes) -> dict[str, Any]:
         if fight.get("end") and not fight.get("debuffs"):
             fight["debuffs"] = []
             fight["armor_reduction"] = []
+        fight["plan"].extend(totals(fight.pop("buckets", {})))
         fight.pop("start", None)
         fight.pop("end", None)
         fight["roster"] = [{"id": guid, "name": name} for guid, name in sorted(fight.pop("roster", {}).items(), key=lambda item: item[1].casefold())]

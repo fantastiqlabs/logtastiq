@@ -8,6 +8,16 @@
 
 Logtastiq is a self-hosted Warcraft Logs Forever and Fresh report reader. Forever is the default for the site, uploads and unqualified report links. Use an explicit Fresh link for older raids. It loads public report data through the matching Warcraft Logs GraphQL endpoint; Warcraft Logs credentials remain in FastAPI and are never sent to the browser.
 
+## Plan raid assignments
+
+Open **Class review → Raid planner** on a pull. Set a primary, optional backup, phase label and time window in seconds. Use a separate assignment for each rotation turn or handoff. For interrupts enter the enemy spell, and for dispels enter the removed effect. Select **Between pulls** for a compact checklist.
+
+Enter eligible recipients separated by semicolons. Use a vertical bar between equivalent buff names. An aura can come from another provider, and the log cannot reliably establish party membership or totem range. Choose a tank and **Damage & healing** to compare three-second totals with defensive events.
+
+Saved assignments include names and stay in this browser by game version, encounter and difficulty. Upload plans use a separate local scope. Use **Remove** to clear an assignment. Ready checks reset when the view closes.
+
+![Raid planner and timeline](docs/assets/planner.png)
+
 ## Compare attempts and raid nights
 
 Open **Raid survival → Progression**. Choose a boss and select a pull to compare with a kill or another wipe. The orange mark shows the first recorded death. Move **Elapsed** to review both pulls at the same point. Health is measured at the end of the pull. The best wipe uses the lowest remaining health, falling back to the longest attempt when health is unavailable.
