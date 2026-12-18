@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## More reliable report loading in v2.1.1
+
+Recover missing player lists without downloading the full fight again. Large caches clear expired entries in small batches. See #96.
+
 ## Boss goals and replay maps in v2.1.0
 
 Compare confirmed kills against P80 or set a boss time. Review DPS gaps, deaths, incoming damage and healing. Replay shows movement samples and dispel locations. Efficiency compares time between kills. See #96.

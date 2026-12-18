@@ -101,6 +101,14 @@ query LogtastiqReportFights($code: String!) {
 }
 """
 
+ROSTER_QUERY = """
+query MissingRoster($code: String!) {
+  reportData { report(code: $code) {
+    masterData { actors { id name type subType petOwner } abilities { gameID name } }
+  } }
+}
+"""
+
 FIGHT_ANALYSIS_QUERY = """
 query LogtastiqFightAnalysis($code: String!, $fightId: Int!__PLAYER_BUFF_VARIABLES__) {
   reportData {
@@ -677,7 +685,12 @@ class ReportService:
         query_variables.update({f"playerBuffTarget{index}": player_id for index, player_id in enumerate(player_ids)})
         data = await self.client.query(analysis_query, query_variables)
         raw_report = self._report_from_response(data)
-        all_actors = (raw_report.get("masterData") or {}).get("actors", [])
+        metadata = raw_report.get("masterData") or {}
+        if metadata.get("actors") is None and participant_ids:
+            response = await self.client.query(ROSTER_QUERY, {"code": code})
+            recovered = self._report_from_response(response).get("masterData") or {}
+            metadata = {**metadata, **{k: v for k, v in recovered.items() if v is not None}}
+        all_actors = metadata.get("actors") or []
         participant_actors = [
             actor for actor in all_actors
             if isinstance(actor, dict)
@@ -755,9 +768,10 @@ class ReportService:
             },
             "actors": participant_actors,
             "enemy_actors": [actor for actor in all_actors if isinstance(actor, dict) and actor.get("type") != "Player"],
-            "abilities": (raw_report.get("masterData") or {}).get("abilities", []),
+            "abilities": metadata.get("abilities") or [],
         }
-        self.cache.set(cache_key, result)
+        if participant_actors:
+            self.cache.set(cache_key, result)
         return result
 
     async def _get_benchmark_report(self, candidate: dict[str, Any], target_encounter_id: int, target_difficulty: int, target_size: int, target_kill: bool = True, size_margin: int = 0) -> dict[str, Any] | None:

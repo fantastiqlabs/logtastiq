@@ -3,7 +3,7 @@ import time
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import sessionmaker
 
@@ -53,8 +53,10 @@ class SQLiteCache:
         payload = json.dumps(value, separators=(",", ":"))
         with self.sessions.begin() as session:
             if now >= self._next_cleanup:
-                session.execute(delete(CacheEntry).where(CacheEntry.expires_at <= now))
-                self._next_cleanup = now + 3600
+                expired = select(CacheEntry.key).where(CacheEntry.expires_at <= now).limit(25)
+                session.execute(delete(CacheEntry).where(CacheEntry.key.in_(expired))
+                                .execution_options(synchronize_session=False))
+                self._next_cleanup = now + 60
             statement = insert(CacheEntry).values(key=key, payload=payload, expires_at=expires)
             session.execute(statement.on_conflict_do_update(
                 index_elements=[CacheEntry.key], set_={"payload": payload, "expires_at": expires}))

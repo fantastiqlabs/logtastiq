@@ -358,3 +358,31 @@ def test_filter_changes_reuse_confirmed_reference_data():
         result = asyncio.run(service.get_benchmarks("Guild123", 1, mode))
         assert any(r["report_code"] == "PeerA123" for r in result["reference_analyses"])
     assert client.calls == 1
+
+
+def test_null_actors_retries_only_metadata_and_skips_incomplete_cache():
+    from app.services.report_service import ROSTER_QUERY
+
+    class NullRosterClient(BenchmarkClient):
+        retries = 0
+
+        async def query(self, query, variables):
+            if query == ROSTER_QUERY:
+                self.retries += 1
+                return {"reportData": {"report": {"masterData": {
+                    "actors": None if self.retries == 1 else _actors("Warrior", "Priest"),
+                    "abilities": None,
+                }}}}
+            value = await super().query(query, variables)
+            if query.lstrip().startswith("query LogtastiqFightAnalysis"):
+                value["reportData"]["report"]["masterData"]["actors"] = None
+            return value
+
+    client = NullRosterClient()
+    service = ReportService(client, MemoryCache())
+    assert asyncio.run(service.get_fight_analysis("Guild123", 1))["actors"] == []
+    for _ in range(2):
+        result = asyncio.run(service.get_fight_analysis("Guild123", 1))
+        assert len(result["actors"]) == 2
+        assert result["abilities"][0]["gameID"] == 30528
+    assert client.retries == 2
