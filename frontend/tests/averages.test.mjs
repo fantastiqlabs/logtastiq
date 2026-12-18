@@ -30,3 +30,40 @@ test('partial overhealing records neither erase nor dilute known values',()=>{
   assert.equal(measures(report,[1,2],false).overheal,25)
   assert.equal(measures(report,[2],true).overheal,null)
 })
+test('only confirmed kills of the same encounter and difficulty qualify',()=>{
+  const altered=change=>({...pull,fight:{...fight,...change}})
+  assert.equal(matches(pull,pull),true)
+  for(const kill of [null,undefined,false,1,'true']){
+    const unknown=altered({kill})
+    assert.equal(matches(unknown,unknown),false)
+    assert.equal(matches(pull,unknown),false)
+    assert.equal(matches(unknown,pull),false)
+  }
+  for(const change of [{duration_ms:0},{encounter_id:2},{difficulty:4}]){
+    assert.equal(matches(pull,altered(change)),false)
+  }
+})
+import {requiredDps,spread} from '../src/averages.ts'
+import {positions,locationAt} from '../src/practice.ts'
+import {splits} from '../src/efficiency.ts'
+test('P80 uses interpolated fifths, with shorter kill times ranked higher',()=>{
+  const values=[120,110,90,100,null,130]
+  assert.deepEqual(spread(values,80),{min:90,q1:100,median:110,q3:120,max:130,goal:122})
+  assert.equal(spread(values,80,true).goal,98)
+  assert.equal(spread([100,null,160],80,true),null)
+  assert.equal(requiredDps(5000,120,100),6000)
+  assert.equal(requiredDps(5000,120,0),null)
+})
+test('position review refuses stale, future and missing samples',()=>{
+  const point={x:-123,y:456,map:0,id:'a',at:1000}
+  const samples=positions([point,{...point,at:2000,x:0,y:0},{...point,map:null}])
+  assert.equal(samples.length,1)
+  assert.equal(locationAt(samples,'a',500),undefined)
+  assert.equal(locationAt(samples,'a',4001),undefined)
+  assert.equal(locationAt(samples,'a',4000),point)
+})
+test('boss splits count interleaved wipes and trash separately',()=>{
+  const row=(id,start,end,kill)=>({encounter_id:id,start_time_ms:start,end_time_ms:end,kill})
+  const r=splits({fights:[row(1,0,20,true),row(0,20,30,null),row(2,30,50,false),row(2,60,85,true)]})
+  assert.deepEqual(r.map(x=>[x.kill,x.wipes,x.trash,x.downtime,x.total]),[[20,0,0,0,20],[25,20,10,10,65]])
+})

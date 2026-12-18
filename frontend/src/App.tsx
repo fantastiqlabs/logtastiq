@@ -1,3 +1,4 @@
+import {matches} from './averages'
 import {ammunition} from './coaching'
 import {LogLink} from './LogLink'
 import { lazy, Suspense } from 'react'
@@ -23,7 +24,7 @@ import { HallOfShame } from './HallOfShame'
 import { Survival, DeathReplay } from './Survival'
 import { orderDeaths, type DeathOrder, type RaidDeath, type Pull, type ReplayHit } from './survival'
 import { version } from '../package.json'
-import { createContext, FormEvent, ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, FormEvent, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import './analysis.css'
 import './local-log.css'
@@ -504,8 +505,19 @@ function AppearanceControls() {
     localStorage.setItem('logtastiq-theme', theme)
     localStorage.setItem('logtastiq-font-scale-v2', String(fontScale))
   }, [theme, fontScale])
+  const dragging=useRef(false)
+  const [preview,showScale]=useState(fontScale)
+  function finishScale(input:HTMLInputElement){
+    dragging.current=false
+    setFontScale(input.valueAsNumber)
+  }
   return <div className="appearance-controls" aria-label="Display settings">
-    <label className="font-scale-control" title="Adjust interface text size"><span>A</span><input aria-label="Text size" type="range" min="0.9" max="1.3" step="0.05" value={fontScale} onChange={(event) => setFontScale(Number(event.target.value))} /><span className="large-a">A</span></label>
+    <label className="font-scale-control" title="Adjust interface text size"><span>A</span><input aria-label="Text size" type="range" min="0.9" max="1.3" step="0.05" value={preview} aria-valuetext={Math.round(preview*100)+'%'}
+      onPointerDown={e=>{dragging.current=true;e.currentTarget.setPointerCapture(e.pointerId)}}
+      onLostPointerCapture={e=>finishScale(e.currentTarget)}
+      onPointerUp={e=>finishScale(e.currentTarget)} onBlur={e=>finishScale(e.currentTarget)}
+      onChange={e=>{showScale(e.target.valueAsNumber);if(!dragging.current)setFontScale(e.target.valueAsNumber)}}/>
+      <span className="scale-number">{Math.round(preview*100)}%</span></label>
     <label className="layout-picker"><PanelsTopLeft size={15} aria-hidden="true"/>
       <select className="theme-toggle" aria-label="Layout" value={modern?'modern':'classic'} onChange={e=>change(e.target.value==='modern')}>
         <option value="modern">Modern</option><option value="classic">Classic</option>
@@ -890,6 +902,7 @@ function ReportPage({ code }: { code: string }) {
   const fightsQuery = useQuery({ queryKey: ['report-fights', code], queryFn: () => fetchFights(code), enabled: report.isSuccess && !live, retry: 1 })
   const fights = live ? { ...fightsQuery, data: report.data?.fights, isLoading: report.isLoading } : fightsQuery
   const [planner,setPlanner] = useState({id:0,request:0})
+  const [rotation,setRotation]=useState({id:0,request:0,player:''})
   const [selectedFightId, setSelectedFightId] = useState<number | null>(null)
   const [benchmarkStrictness, setBenchmarkStrictness] = useState('flexible')
   const [benchmarkSource, setBenchmarkSource] = useState('nearby')
@@ -897,7 +910,7 @@ function ReportPage({ code }: { code: string }) {
   const selectedFight = report.data?.fights.find((fight) => fight.fight_id === analysisFightId)
   const analysis = useQuery({ queryKey: ['fight-analysis', code, analysisFightId, selectedFight], queryFn: () => fetchFightAnalysis(code, analysisFightId as number), enabled: analysisFightId !== null, retry: 1, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
   const effectiveBenchmarkSource = analysis.data?.fight.kill === false ? 'progression' : benchmarkSource
-  const benchmarks = useQuery({ queryKey: ['fight-benchmarks', code, analysisFightId, benchmarkStrictness, effectiveBenchmarkSource], queryFn: () => fetchBenchmarks(code, analysisFightId as number, benchmarkStrictness, effectiveBenchmarkSource), enabled: analysisFightId !== null, retry: 1, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
+  const benchmarks = useQuery({ queryKey: ['fight-benchmarks', code, analysisFightId, benchmarkStrictness, effectiveBenchmarkSource], queryFn: () => fetchBenchmarks(code, analysisFightId as number, benchmarkStrictness, effectiveBenchmarkSource), enabled: !!analysis.data && (!modern||space.view==='compare'||space.view==='team'), retry: false, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
   const playerStats = useMemo(() => analysis.data ? makePlayerStats(analysis.data) : [], [analysis.data])
   const encounterActors = analysis.data ? [...analysis.data.actors, ...(analysis.data.enemy_actors ?? [])] : []
   const deathEvents = analysis.data ? tableRows(analysis.data.events.deaths) : []
@@ -1023,7 +1036,7 @@ function ReportPage({ code }: { code: string }) {
           </Panel>
           <Panel active={space.view} show="team">
           <button className="plan-open" onClick={()=>setPlanner(previous=>({id:analysis.data!.fight.fight_id,request:previous.request+1}))}>Open raid planner</button>
-          <ClassReview startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
+          <ClassReview initialPlayer={rotation.id===analysisFightId?rotation.player:undefined} startRotation={rotation.id===analysisFightId?rotation.request:0} startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
             pulls={report.data.fights.filter(f => f.encounter_id === analysis.data?.fight.encounter_id).map(f => ({
               id: f.fight_id, boss: f.name, duration: f.duration_ms,
               site: reportSite(), encounter: f.encounter_id, difficulty: f.difficulty,
@@ -1050,7 +1063,7 @@ function ReportPage({ code }: { code: string }) {
             fightName={analysis.data.fight.name} durationMs={analysis.data.fight.duration_ms} startTimeMs={analysis.data.fight.start_time_ms} casts={analysis.data.events.boss_casts} interrupts={analysis.data.events.interrupts} actors={encounterActors} abilities={analysis.data.abilities} />
           </Panel>
           <Panel active={space.view} show="compare">
-          <BenchmarkCard chooseFight={setSelectedFightId} night={report.data} benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
+          <BenchmarkCard rotate={(player)=>{setPlanner({id:0,request:0});setRotation(v=>({id:analysisFightId!,request:v.request+1,player:player?String(player):''}));if(modern)space.choose('team')}} chooseFight={setSelectedFightId} night={report.data} benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
           </Panel>
           <Panel active={space.view} show="learn">
           <LearningPlan fightName={analysis.data.fight.name} players={playerStats} deaths={deathEvents} interruptCount={interruptEvents.length} interruptsAvailable={eventDataAvailable(analysis.data.events.interrupts)} deathsAvailable={eventDataAvailable(analysis.data.events.deaths)} />
@@ -1129,8 +1142,14 @@ function mean(values: number[]): number | null {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null
 }
 
-function BenchmarkCard({ chooseFight, night, benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { chooseFight:(id:number)=>void; night: Report; benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
-  const references = benchmarks?.reference_analyses ?? []
+function BenchmarkCard({ rotate, chooseFight, night, benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { rotate:(player?:number)=>void; chooseFight:(id:number)=>void; night: Report; benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
+  const seen = new Set([night.code+'-'+analysis?.fight.fight_id])
+  const references = (benchmarks?.reference_analyses ?? []).filter(r=>{
+    const key = r.report_code+'-'+r.fight.fight_id
+    if(!analysis || !matches(analysis,r) || seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
   const referencePlayers = references.map((reference) => ({ reference, players: benchmarkPlayerStats(reference) }))
   const raidDamage = distribution(referencePlayers.map(({ players: rows, reference }) => rows.reduce((total, player) => total + (player.dps ?? 0), 0)).filter((value) => value > 0))
   const raidHealing = distribution(referencePlayers.map(({ players: rows }) => rows.reduce((total, player) => total + (player.hps ?? 0), 0)).filter((value) => value > 0))
@@ -1218,7 +1237,7 @@ function BenchmarkCard({ chooseFight, night, benchmarks, analysis, players, isLo
         : source === 'recent' ? 'Recent two-week parses from this roster, matched by specialization where possible.'
         : 'Public execution-ranked kills for this encounter and raid size.'}</p></div>
     </div>
-    {wipe&&<div className="review-controls">Wipes compare with other wipes in this report.
+    {wipe&&<div className="review-controls">Wipes are listed for review only. Averages require confirmed kills.
       {kill?<button onClick={()=>{onSourceChange('nearby');chooseFight(kill.fight_id)}}>Compare kill #{kill.fight_id} with public logs</button>:<span>Choose a kill to see public rankings.</span>}</div>}
     {!wipe && <div className="review-controls peer-switch" role="group" aria-label="Compare with">
       {[['nearby','Similar raids'], ['fastest','Top speed kills'], ['execution','Top execution kills'],
@@ -1238,7 +1257,7 @@ function BenchmarkCard({ chooseFight, night, benchmarks, analysis, players, isLo
       {strictness!=='flexible'&&<button onClick={()=>onStrictnessChange('flexible')}>Allow any time and composition</button>}
       {!wipe&&<button onClick={()=>{onStrictnessChange('flexible');onSourceChange(source==='execution'?'nearby':'execution')}}>Try {source==='execution'?'speed':'execution'} rankings</button>}
     </div>}
-    {analysis && <Suspense fallback={null}><RaidCoach key={night.code+'-'+analysis.fight.fight_id} site={reportSite()} night={night} pull={analysis} players={players} peers={referencePlayers} /></Suspense>}
+    {analysis && analysis.fight.kill===true && <Suspense fallback={null}><RaidCoach rotate={rotate} key={night.code+'-'+analysis.fight.fight_id} site={reportSite()} night={night} pull={analysis} players={players} peers={referencePlayers} /></Suspense>}
     {isLoading && <p className="analysis-empty">Loading public reference logs…</p>}
     {error && <p className="analysis-empty">Reference logs unavailable: {error}</p>}
     {benchmarks && <>

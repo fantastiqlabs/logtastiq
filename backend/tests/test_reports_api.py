@@ -70,16 +70,16 @@ def test_live_refresh_updates_shared_cache_and_changed_analysis(tmp_path) -> Non
     with TestClient(app) as client:
         original = client.get("/api/reports/AbC123").json()
         cache = app.state.report_service.cache
-        cache.set("analysis:v8:AbC123:1", {"old": True})
-        cache.set("analysis:v8:AbC123:2", {"unchanged": True})
+        cache.set("analysis:v9:AbC123:1", {"old": True})
+        cache.set("analysis:v9:AbC123:2", {"unchanged": True})
         payload["fights"][0]["endTime"] += 1000
         payload["fights"].append({**payload["fights"][1], "id": 4})
         assert client.get("/api/reports/AbC123").json() == original
         refreshed = client.get("/api/reports/AbC123?refresh=true")
         assert refreshed.status_code == 200
         assert refreshed.json()["fight_count"] == 4
-        assert cache.get("analysis:v8:AbC123:1") is None
-        assert cache.get("analysis:v8:AbC123:2") == {"unchanged": True}
+        assert cache.get("analysis:v9:AbC123:1") is None
+        assert cache.get("analysis:v9:AbC123:2") == {"unchanged": True}
         assert client.get("/api/reports/AbC123").json() == refreshed.json()
         assert len(client.get("/api/reports/AbC123/fights").json()) == 4
         assert counts["graphql"] == 2

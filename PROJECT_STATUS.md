@@ -2,6 +2,12 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Boss goals and replay maps in v2.1.0
+
+Compare confirmed kills against P80 or set a boss time. Review DPS gaps, deaths, incoming damage and healing. Replay shows movement samples and dispel locations. Efficiency compares time between kills. See #96.
+
+The box plots use up to five matching kills. Zone statistics are external links. Damage taken uses the recipient grouping in both GraphQL queries. Replay uses cast positions aged up to three seconds and omits missing points. The slider previews percentages until release. Reports over 12 hours old default to a 24-hour SQLite cache, while rankings and live reports retain the short TTL. Benchmark requests load on Compare and Team in Modern. See #97 through #100 for remaining work.
+
 ## Clearer raid comparisons in v2.0.1
 
 Compare faster or slower kills with any composition and up to 20% difference in raid size. See all eight rows together and check how many healing entries include overhealing. Missing values stay out of the average. See #96.

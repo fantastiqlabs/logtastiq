@@ -1,7 +1,7 @@
 import {LogLink} from './LogLink'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { clock, efficiency, potential, type Night } from './efficiency'
+import { clock, efficiency, potential, splits, type Night } from './efficiency'
 import './efficiency.css'
 
 type Summary = ReturnType<typeof efficiency>
@@ -30,6 +30,7 @@ function Breakdown({data:r}:{data:Summary}) {
 
 function Comparison({night,baseline,current,site}:{night:Night,baseline:Night,current:Summary,site:string}) {
   const prior = efficiency(baseline)
+  const previous=splits(baseline),segments=splits(night)
   const rows = [
     ['Raid duration',current.total,prior.total],
     ['Boss fights',current.boss,prior.boss],
@@ -47,6 +48,14 @@ function Comparison({night,baseline,current,site}:{night:Night,baseline:Night,cu
       <tbody>{rows.map(([name,a,b])=><tr key={name}><td>{name}</td><td>{a===null?'—':clock(a)}</td>
         <td>{b===null?'—':clock(b)}</td><td>{a===null||b===null?'—':(a>b?'+':a<b?'−':'')+clock(Math.abs(a-b))}</td></tr>)}</tbody>
     </table></div>
+    <h4>Time to each confirmed kill</h4>
+    <p>Each segment starts at report start or the previous kill. Values show this raid / comparison. Gaps include travel and preparation. Missing trash can inflate gaps.</p>
+    <div className="review-scroll"><table><thead><tr><th>Boss</th><th>Kill</th><th>Wipes</th><th>Trash</th><th>Out of combat</th><th>Total</th></tr></thead>
+    <tbody>{segments.map((r,i)=>{
+      const b=previous[i]
+      const match=b?.id===r.id&&previous[i-1]?.id===segments[i-1]?.id
+      return <tr key={i}><td>{r.name}</td>{(['kill','wipes','trash','downtime','total'] as const).map(k=><td key={k}>{clock(r[k])} / {match?clock(b[k]):'—'}</td>)}</tr>
+    })}</tbody></table></div>
   </div>
 }
 

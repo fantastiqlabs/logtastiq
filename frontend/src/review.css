@@ -95,3 +95,7 @@ body[data-theme=light] .replay .heal { color:#116650; }
 .review.raid-coach tbody th { text-align:left; font-size:.85rem; }
 .review.raid-coach summary,.review .ranged-kit summary { cursor:pointer; color:var(--accent); padding-block:10px; }
 .review .ranged-kit { margin-block:14px; border-block:1px solid var(--line); }
+.goal-step { padding:14px 0; border-block-start:1px solid var(--line); }
+.goal-step input,.goal-step select {background:var(--panel,var(--theme-surface,#252632));color:inherit;border:1px solid var(--line);border-radius:6px;padding:7px;}
+.goal-step input {width:100px}
+.review.raid-coach table td {white-space:nowrap}

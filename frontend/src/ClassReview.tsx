@@ -4,15 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { coverage, playerClass, time, unique, type Pull, type Sample, type Review } from './coverage'
 
-export function ClassReview({ pulls, current, startPlanner=0 }: { startPlanner?:number; pulls: Pull[]; current: number }) {
+export function ClassReview({ pulls, current, initialPlayer, startRotation=0, startPlanner=0 }: { initialPlayer?:string; startRotation?:number; startPlanner?:number; pulls: Pull[]; current: number }) {
   const panel = useRef<HTMLDetailsElement>(null)
-  const [open, setOpen] = useState(!!startPlanner)
+  const [open, setOpen] = useState(!!startPlanner||!!startRotation)
   useEffect(()=>{
-    if (!startPlanner) return
+    if (!startPlanner&&!startRotation) return
     setOpen(true)
     panel.current?.querySelector('summary')?.focus({preventScroll:true})
     panel.current?.scrollIntoView({block:'start'})
-  },[startPlanner])
+  },[startPlanner,startRotation])
   const [all, setAll] = useState(false)
   const selected = pulls.filter(p => all || p.id === current)
   const remote = selected.filter(p => p.url)
@@ -33,25 +33,25 @@ export function ClassReview({ pulls, current, startPlanner=0 }: { startPlanner?:
     return data ? [{ ...p, data }] : []
   })
   return <details ref={panel} open={open} className="review class-review" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>Class review · Abilities, assignments, buffs &amp; raid planner</summary>
+    <summary>Class review · Abilities, assignments, rotations, buffs &amp; raid planner</summary>
     {open && <>
       <div className="review-controls"><strong>{selected[0]?.boss}</strong>
         <label><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> All attempts ({pulls.length})</label>
       </div>
       {query.isError ? <p>Couldn’t load this review. <button onClick={() => query.refetch()}>Retry</button></p>
-        : samples.length ? <Panel samples={samples} startPlanner={startPlanner} /> : <p>Loading fight events…</p>}
+        : samples.length ? <Panel key={startRotation} initialPlayer={initialPlayer} startRotation={startRotation} samples={samples} startPlanner={startPlanner} /> : <p>Loading fight events…</p>}
     </>}
   </details>
 }
 
-function Panel({ samples, startPlanner }: { startPlanner:number; samples: Sample[] }) {
+function Panel({ samples, startPlanner, startRotation, initialPlayer }: { initialPlayer?:string; startRotation:number; startPlanner:number; samples: Sample[] }) {
   const [expanded, setExpanded] = useState('')
   const [tab, setTab] = useState(startPlanner?'Raid planner':'Abilities')
-  useEffect(()=>{if(startPlanner) setTab('Raid planner')},[startPlanner])
+  useEffect(()=>{if(startPlanner) setTab('Raid planner');else if(startRotation)setTab('Rotation Inspector')},[startPlanner,startRotation])
   const players = [...new Map(samples.flatMap(({ data }) => data.players.map(p =>
     [p.id, { ...p, className: playerClass(p, data.events) }] as const))).values()]
   const classes = unique(players.map(p => p.className))
-  const [group, setGroup] = useState(classes.includes('Warlock') ? 'Warlock' : 'All')
+  const [group, setGroup] = useState(players.find(p=>p.id===initialPlayer)?.className??(classes.includes('Warlock') ? 'Warlock' : 'All'))
   const roster = players.filter(p => group === 'All' || group === p.className)
   const ids = new Set(roster.map(p => p.id))
   const casts = samples.flatMap(p => p.data.events.filter(e => e[1] === 'cast' && ids.has(e[2])))
@@ -70,7 +70,7 @@ function Panel({ samples, startPlanner }: { startPlanner:number; samples: Sample
     {tab !== 'Raid planner' && !samples[0].url && <p>Uploads infer classes from signature spells. Choose All to include unknown classes.</p>}
     {samples.map(p => p.data.incomplete.length > 0 && <p key={p.id}>Pull {p.id} · Incomplete {p.data.incomplete.join(', ')}. Counts are lower bounds.</p>)}
     {tab === 'Raid planner' && <RaidPlanner samples={samples} />}
-    {tab === 'Rotation Inspector' && <Rotation key={group} samples={samples} roster={roster} />}
+    {tab === 'Rotation Inspector' && <Rotation initialPlayer={initialPlayer} key={group} samples={samples} roster={roster} />}
     {tab === 'Abilities' && <>
       <p>Each cell shows casts and casts per minute over pulls where that player appeared. Expand an ability for targets.</p>
       <div className="review-scroll"><table><thead><tr><th>Ability</th>{roster.map(p => <th key={p.id}>{p.name}</th>)}</tr></thead>

@@ -67,3 +67,16 @@ export function efficiency(report: Night) {
 export function potential(gaps: number[], targetSeconds: number) {
   return gaps.reduce((sum,g) => sum + Math.max(0, g - targetSeconds * 1000), 0)
 }
+
+// Restrict each split to the interval after the previous confirmed kill.
+export function splits(night:Night){
+  let start=0
+  return night.fights.filter(f=>f.encounter_id>0&&f.kill===true).sort((a,b)=>a.end_time_ms-b.end_time_ms).map(f=>{
+    const duration_ms=f.end_time_ms-start
+    const fights=night.fights.filter(g=>g.end_time_ms>start&&g.start_time_ms<f.end_time_ms)
+      .map(g=>({...g,start_time_ms:g.start_time_ms-start,end_time_ms:g.end_time_ms-start}))
+    const data=efficiency({...night,fights,duration_ms})
+    start=f.end_time_ms
+    return {id:f.encounter_id,name:f.name,kill:f.end_time_ms-f.start_time_ms, ...data}
+  })
+}

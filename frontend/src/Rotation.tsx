@@ -6,8 +6,8 @@ import { opportunities, medianRate, type Peer } from './rotation'
 import { foreverFight } from './forever-raids'
 const classes = ['Warlock', 'Warrior', 'Hunter', 'Mage', 'Paladin', 'Druid', 'Priest', 'Rogue', 'Shaman']
 
-export function Rotation({ samples, roster }: { samples: Sample[]; roster: Player[] }) {
-  const [id, setId] = useState(roster[0]?.id)
+export function Rotation({ samples, roster, initialPlayer }: { initialPlayer?:string; samples: Sample[]; roster: Player[] }) {
+  const [id, setId] = useState(initialPlayer||roster[0]?.id)
   const [pull, setPull] = useState(samples[0].id)
   const player = roster.find(p => p.id === id) ?? roster[0]
   const attempts = samples.filter(p => p.data.players.some(a => a.id === player?.id))

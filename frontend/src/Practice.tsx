@@ -1,3 +1,4 @@
+import {FightMap} from './FightMap'
 import { SupportReview } from './SupportReview'
 import type { Playback } from './support'
 import { useEffect, useMemo, useState } from 'react'
@@ -103,6 +104,7 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       <Track bins={output} label="Player damage dealt" {...{bucket,seek}}/>
       <p>Three-second windows. Select a peak to review it. Targets include logged enemies. Add identity and pet attribution may be incomplete.</p>
     </div>
+    <FightMap {...{data,pull,id,at,seek}}/>
     {data.support && props.code && <SupportReview {...{data,pull,pulls,seek}} code={props.code} site={props.site!}
       load={(id,signal)=>read<Playback>(props.code+"/fights/"+id+"/class-review?replay=true&site="+props.site,signal)}/>}
     <div className="practice-grid">

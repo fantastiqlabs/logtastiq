@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['2.1.0', 'Boss goals and replay maps', 'Compare confirmed kills against P80 or set a boss time. Review DPS gaps, deaths, incoming damage and healing. Replay shows movement samples and dispel locations. Efficiency compares time between kills.'],
   ['2.0.1', 'Clearer raid comparisons', 'Compare faster or slower kills with any composition and up to 20% difference in raid size. See all eight rows together and check how many healing entries include overhealing. Missing values stay out of the average.'],
   ['2.0.0', 'Personal raid coach', 'Open Compare and choose the raid or a player to see eight metrics, matched averages and next-raid tips. Readiness now lists ranged weapons, scopes and ammo when reported. Pick Christmas under Color theme for festive lights and evergreen panels.'],
   ['1.9.0', 'Raid leader assistant', 'Open Team → Raid planner to suggest assignments from recorded abilities, edit primary and backup duties, check for gaps and copy a Discord briefing.'],

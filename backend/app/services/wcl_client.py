@@ -1,6 +1,7 @@
 """Minimal server-side Warcraft Logs OAuth and GraphQL transport."""
 
 import asyncio
+import json
 import logging
 import time
 from typing import Any
@@ -21,6 +22,12 @@ class WCLAPIError(RuntimeError):
     pass
 
 
+class WCLRateLimit(WCLAPIError):
+    def __init__(self, seconds: int):
+        self.seconds = seconds
+        super().__init__(f"Warcraft Logs is rate limited. Try again in {(seconds+59)//60} min.")
+
+
 class WCLClient:
     def __init__(self, settings: Settings, http: httpx.AsyncClient | None = None, site: ReportSite = "fresh"):
         self.settings = settings
@@ -28,6 +35,8 @@ class WCLClient:
         self.http = http or httpx.AsyncClient(timeout=30.0)
         self._owns_http = http is None
         self._token: str | None = None
+        self._inflight: dict[tuple[str, str], asyncio.Task] = {}
+        self._retry_at = 0.0
         self._token_expiry = 0.0
         self._token_lock = asyncio.Lock()
 
@@ -52,12 +61,29 @@ class WCLClient:
             return self._token
 
     async def query(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
+        key = (query, json.dumps(variables or {}, sort_keys=True))
+        task = self._inflight.get(key)
+        if task is None:
+            task = asyncio.create_task(self._query(query, variables))
+            self._inflight[key] = task
+            task.add_done_callback(lambda _: self._inflight.pop(key, None))
+        return await asyncio.shield(task)
+
+    async def _query(self, query: str, variables: dict[str, Any] | None) -> dict[str, Any]:
+        remaining = self._retry_at - time.monotonic()
+        if remaining > 0:
+            raise WCLRateLimit(int(remaining) + 1)
         token = await self._access_token()
         response = await self.http.post(
             self.settings.wcl_graphql_url,
             json={"query": query, "variables": variables or {}},
             headers={"Authorization": f"Bearer {token}"},
         )
+        if response.status_code == 429:
+            wait = response.headers.get("Retry-After", "")
+            seconds = max(1, int(wait)) if wait.isdecimal() else 60
+            self._retry_at = max(self._retry_at, time.monotonic() + seconds)
+            raise WCLRateLimit(seconds)
         if response.is_error:
             logger.error("Warcraft Logs GraphQL request failed with HTTP %s.", response.status_code)
             raise WCLAPIError(f"Warcraft Logs GraphQL request failed ({response.status_code}).")

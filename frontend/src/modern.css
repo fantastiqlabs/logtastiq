@@ -134,3 +134,12 @@ body .modern .stat-label { margin:0; font-size:.67rem; color:var(--sub); letter-
   .modern .attempt-duration:last-child { margin-right:46px; }
   .modern .open-attempt { padding:0; }
 }
+
+.shell .font-scale-control {display:inline-grid;grid-template-columns:12px 76px 36px;gap:5px;font:12px/20px system-ui;font-variant-numeric:tabular-nums;flex:none}
+.shell .font-scale-control input {margin:0;width:76px;height:22px;cursor:ew-resize}
+.shell .scale-number {text-align:right}
+.raid-coach .goal-step h4,.raid-coach>h4 {font-weight:650;font-size:1rem}
+.raid-coach .goal-step strong {color:var(--theme-accent-cool,var(--cool,currentColor));font-size:1.1rem}
+.raid-coach .goal-step p {margin-block:9px}
+.raid-coach details.goal-step .review-scroll {max-height:380px}
+.raid-coach .goal-step .review-controls {justify-content:flex-start}

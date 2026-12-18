@@ -331,3 +331,30 @@ def test_slightly_faster_search_prefers_matching_rosters_near_midpoint():
     results = asyncio.run(speed_rows(client, dict(duration_ms=60000, encounter_id=100, difficulty=3),
                                      1, {"Priest": 1}, "balanced", False))
     assert [r["duration"] for r in results] == [57000, 59999, 54000]
+
+
+def test_damage_taken_grouped_by_recipient_for_both_sides():
+    from app.services.report_service import FIGHT_ANALYSIS_QUERY, BENCHMARK_REPORT_QUERY
+
+    # For DamageTaken, WCL's Target view lists attacking NPCs and bosses.
+    for query in (FIGHT_ANALYSIS_QUERY, BENCHMARK_REPORT_QUERY):
+        assert "damageTaken: table(dataType: DamageTaken, fightIDs: [$fightId], viewBy: Source)" in query
+
+
+def test_filter_changes_reuse_confirmed_reference_data():
+    from app.services.report_service import BENCHMARK_REPORT_QUERY
+
+    class CountingClient(BenchmarkClient):
+        calls = 0
+
+        async def query(self, query, variables):
+            if query == BENCHMARK_REPORT_QUERY and variables["code"] == "PeerA123":
+                self.calls += 1
+            return await super().query(query, variables)
+
+    client = CountingClient()
+    service = ReportService(client, MemoryCache())
+    for mode in ("strict", "flexible"):
+        result = asyncio.run(service.get_benchmarks("Guild123", 1, mode))
+        assert any(r["report_code"] == "PeerA123" for r in result["reference_analyses"])
+    assert client.calls == 1

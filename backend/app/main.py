@@ -28,7 +28,7 @@ def create_app(
         transport = http_transport
         http = httpx.AsyncClient(timeout=30.0, transport=transport)
         client = WCLClient(app_settings, http=http)
-        cache = SQLiteCache(sessions, app_settings.cache_ttl_seconds)
+        cache = SQLiteCache(sessions, app_settings.cache_ttl_seconds, app_settings.archive_cache_ttl_seconds)
         fresh = ReportService(client, cache)
         # Forever report links use the shared public API, with their own client credentials.
         forever_settings = app_settings.model_copy(update={
@@ -50,7 +50,7 @@ def create_app(
             await http.aclose()
             engine.dispose()
 
-    application = FastAPI(title=app_settings.app_name, version="2.0.1", lifespan=lifespan)
+    application = FastAPI(title=app_settings.app_name, version="2.1.0", lifespan=lifespan)
     application.state.settings = app_settings
     application.add_middleware(
         CORSMiddleware,

@@ -10,7 +10,7 @@ from app.services.report_normalizer import ReportNormalizationError
 from app.services.report_parser import InvalidReportURL, ReportSite, parse_report_link
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
-from app.services.wcl_client import WCLAPIError, WCLConfigurationError
+from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 logger = logging.getLogger(__name__)
@@ -31,6 +31,8 @@ def get_report_service(request: Request, site: ReportSite | None = Query(default
 
 
 def _raise_api_error(exc: Exception) -> None:
+    if isinstance(exc, WCLRateLimit):
+        raise HTTPException(status_code=429, detail=str(exc), headers={"Retry-After": str(exc.seconds)}) from exc
     if isinstance(exc, WCLConfigurationError):
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if isinstance(exc, ReportNotFoundError):

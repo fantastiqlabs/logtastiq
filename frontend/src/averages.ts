@@ -1,5 +1,5 @@
 export type Pull={
-  fight:{fight_id:number;encounter_id:number;name:string;difficulty:number|null;duration_ms:number;kill:boolean|null}
+  fight:{friendly_players:number[];fight_id:number;encounter_id:number;name:string;difficulty:number|null;duration_ms:number;kill:boolean|null}
   tables:Record<string,unknown>;events:Record<string,unknown>
 }
 export type Member={id:number;name:string;subType:string|null;specName:string|null;gear:Record<string,unknown>[]}
@@ -43,5 +43,20 @@ export function measures(p:Pull,ids:number[],personal:boolean){
   }
 }
 export function matches(p:Pull,q:Pull){
-  return p.fight.kill!==null&&p.fight.kill===q.fight.kill&&p.fight.encounter_id===q.fight.encounter_id&&p.fight.difficulty===q.fight.difficulty
+  return p.fight.kill===true&&q.fight.kill===true&&p.fight.encounter_id>0&&p.fight.difficulty!=null&&Number.isFinite(q.fight.duration_ms)&&q.fight.duration_ms>0&&p.fight.encounter_id===q.fight.encounter_id&&p.fight.difficulty===q.fight.difficulty
+}
+
+export function spread(values:(number|null)[],percentile:number,lower=false){
+  const data=values.filter(valid).sort((a,b)=>a-b)
+  if(data.length<3)return null
+  function quantile(p:number){
+    const index=(data.length-1)*p/100
+    const left=Math.floor(index)
+    return data[left]+(data[Math.ceil(index)]-data[left])*(index-left)
+  }
+  return {min:data[0],q1:quantile(25),median:quantile(50),q3:quantile(75),max:data[data.length-1],
+    goal:quantile(lower?100-percentile:percentile)}
+}
+export function requiredDps(rate:number|null,seconds:number|null,goal:number|null){
+  return rate!==null&&seconds&&goal&&goal>0?rate*seconds/goal:null
 }

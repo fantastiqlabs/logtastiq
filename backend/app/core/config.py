@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     # Keep this cache filename during the brand change to avoid an empty-cache reset.
     database_url: str = "sqlite:///./data/hellotherelogs.sqlite3"
     cache_ttl_seconds: int = 900
+    archive_cache_ttl_seconds: int = 86400
     frontend_origin: str = "http://localhost:8080"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

@@ -35,3 +35,9 @@
 .practice .practice-bars .current { box-shadow:none; outline:2px solid var(--pop,currentColor); }
 .practice .practice-track:last-of-type .practice-bars i:not(.current) { background:var(--pop,var(--accent)); }
 .practice .practice-track:last-of-type .practice-bars i.current { background:var(--ink,currentColor); }
+.fight-map {padding-block:16px;margin-block:14px;border-block:1px solid var(--line)}
+.fight-map summary {cursor:pointer;color:var(--accent);font-weight:700}
+.map-columns {display:grid;grid-template-columns:3fr 2fr;gap:20px;margin-top:14px}
+.map-columns svg {background-color:#10212b;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:25px 25px;border-radius:10px;width:100%}
+.map-columns button {display:block;text-align:left;margin-bottom:6px;width:100%}
+@media(max-width:760px){.map-columns{grid-template-columns:1fr}}

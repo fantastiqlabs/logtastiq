@@ -110,7 +110,7 @@ query LogtastiqFightAnalysis($code: String!, $fightId: Int!__PLAYER_BUFF_VARIABL
       masterData { actors { id name type subType petOwner } abilities { gameID name } }
       damage: table(dataType: DamageDone, fightIDs: [$fightId], viewBy: Source)
       healing: table(dataType: Healing, fightIDs: [$fightId], viewBy: Source)
-      damageTaken: table(dataType: DamageTaken, fightIDs: [$fightId], viewBy: Target)
+      damageTaken: table(dataType: DamageTaken, fightIDs: [$fightId], viewBy: Source)
       casts: table(dataType: Casts, fightIDs: [$fightId], viewBy: Source)
       deaths: events(dataType: Deaths, fightIDs: [$fightId], limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
       interrupts: table(dataType: Interrupts, fightIDs: [$fightId], viewBy: Source)
@@ -399,7 +399,7 @@ query LogtastiqBenchmarkReport($code: String!, $fightId: Int!) {
       masterData { actors { id name type subType petOwner } }
       damage: table(dataType: DamageDone, fightIDs: [$fightId], viewBy: Source)
       healing: table(dataType: Healing, fightIDs: [$fightId], viewBy: Source)
-      damageTaken: table(dataType: DamageTaken, fightIDs: [$fightId], viewBy: Target)
+      damageTaken: table(dataType: DamageTaken, fightIDs: [$fightId], viewBy: Source)
       casts: table(dataType: Casts, fightIDs: [$fightId], viewBy: Source)
       interrupts: table(dataType: Interrupts, fightIDs: [$fightId], viewBy: Source)
       buffUptimes: table(dataType: Buffs, fightIDs: [$fightId], viewBy: Target)
@@ -454,7 +454,7 @@ class ReportService:
             return cached
         data = await self.client.query(REPORT_QUERY, {"code": code})
         normalized = normalize_report(self._report_from_response(data))
-        if refresh:
+        if refresh or cached and cached.get("fights") != normalized["fights"]:
             self.cache.delete(f"{self.cache_prefix}raid-deaths:v1:{code}")
             self.cache.delete(f"{self.cache_prefix}progression:v1:{code}")
             previous_fights = {fight["fight_id"]: fight for fight in (cached or {}).get("fights", [])}
@@ -462,10 +462,11 @@ class ReportService:
                 if previous_fights.get(fight["fight_id"]) != fight:
                     old = previous_fights.get(fight["fight_id"])
                     if old:
+                        self.cache.delete(f"{self.cache_prefix}practice:v3:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}planner:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}class:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
-                    self.cache.delete(f"{self.cache_prefix}analysis:v8:{code}:{fight['fight_id']}")
+                    self.cache.delete(f"{self.cache_prefix}analysis:v9:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
         self.cache.set(f"{self.cache_prefix}fights:v3:{code}", normalized["fights"])
         return normalized
@@ -651,7 +652,7 @@ class ReportService:
         fight = next((item for item in report["fights"] if item["fight_id"] == fight_id), None)
         if fight is None:
             raise ReportNotFoundError("Fight was not found in this report.")
-        cache_key = f"{self.cache_prefix}analysis:v8:{code}:{fight_id}"
+        cache_key = f"{self.cache_prefix}analysis:v9:{code}:{fight_id}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached
@@ -760,11 +761,14 @@ class ReportService:
         return result
 
     async def _get_benchmark_report(self, candidate: dict[str, Any], target_encounter_id: int, target_difficulty: int, target_size: int, target_kill: bool = True, size_margin: int = 0) -> dict[str, Any] | None:
-        data = await self.client.query(BENCHMARK_REPORT_QUERY, {
-            "code": candidate["report_code"],
-            "fightId": candidate["fight_id"],
-        })
-        raw_report = self._report_from_response(data)
+        key = f"{self.cache_prefix}peer:v1:{candidate['report_code']}:{candidate['fight_id']}"
+        raw_report = self.cache.get(key) if target_kill else None
+        cached = raw_report is not None
+        if not cached:
+            data = await self.client.query(BENCHMARK_REPORT_QUERY, {
+                "code": candidate["report_code"], "fightId": candidate["fight_id"],
+            })
+            raw_report = self._report_from_response(data)
         raw_fight = next((
             row for row in (raw_report.get("fights") or [])
             if isinstance(row, dict) and row.get("id") == candidate["fight_id"]
@@ -779,6 +783,8 @@ class ReportService:
             or abs(len(normalized_fight.get("friendly_players") or []) - target_size) > size_margin
         ):
             return None
+        if target_kill and not cached:
+            self.cache.set(key, raw_report)
         participant_ids = set(normalized_fight.get("friendly_players") or [])
         actors = [
             actor for actor in ((raw_report.get("masterData") or {}).get("actors") or [])
@@ -835,7 +841,7 @@ class ReportService:
                 cohort_source,
             )
 
-        cache_key = f"{self.cache_prefix}benchmarks:v5:{code}:{fight_id}:{strictness}:{cohort_source}"
+        cache_key = f"{self.cache_prefix}benchmarks:v6:{code}:{fight_id}:{strictness}:{cohort_source}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached
@@ -1055,7 +1061,8 @@ class ReportService:
             "candidates": candidates,
             "reference_analyses": reference_analyses,
         }
-        self.cache.set(cache_key, result)
+        if not failed_reports:
+            self.cache.set(cache_key, result)
         return result
 
 

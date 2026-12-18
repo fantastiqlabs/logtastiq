@@ -45,3 +45,12 @@ export function targetSwaps(casts:EventRow[]) {
     return changed
   })
 }
+
+export type Position=Snapshot&{x:number;y:number;map:number}
+export function positions(samples:Snapshot[]){
+  return samples.filter((s):s is Position=>Number.isFinite(s.map)&&Number.isFinite(s.x)&&Number.isFinite(s.y)&&
+    (s.x!==0||s.y!==0)&&Number.isFinite(s.at)).sort((a,b)=>a.at-b.at)
+}
+export function locationAt(rows:Position[],id:string,at:number){
+  for(let i=rows.length-1;i>=0;i--){const s=rows[i];if(at-s.at>3000)break;if(s.id===id&&s.at<=at)return s}
+}
