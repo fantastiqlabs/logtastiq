@@ -55,8 +55,8 @@ function Inspector({ sample, player, casts }: Props) {
           <td>{i ? time(at - casts[i - 1][0]) : '—'}</td></tr>)}</tbody></table></div>
     </details>
     <div className="review-controls"><label>Highlight gaps of at least <input type="number" min="1" value={gap} onChange={e => setGap(Number(e.target.value))} /> s</label></div>
-    <p>{gaps.length ? 'Review ' + gaps.map(([a,b]) => time(a) + '–' + time(b)).join(', ') : 'No matching gaps.'} Time between casts can include movement, channels and phase changes.</p>
-    <h4>Cooldown opportunities</h4>
+    <p>{gaps.length ? 'Review ' + gaps.slice(0,4).map(([a,b]) => time(a) + '–' + time(b)).join(', ')+(gaps.length>4?' and '+(gaps.length-4)+' more in the timeline.':'') : 'No matching gaps.'} Time between casts can include movement, channels and phase changes.</p>
+    <details><summary>Cooldown opportunities</summary>
     <div className="review-controls">
       <label>Ability <select value={spell} onChange={e => { setSpell(e.target.value); setSeconds('') }}>
         {spells.map(s => <option key={s}>{s}</option>)}<option value="">Other ability…</option></select></label>
@@ -72,7 +72,8 @@ function Inspector({ sample, player, casts }: Props) {
       <><strong>{model.uses} recorded · {model.possible} possible · {model.possible - model.uses} potential extra {model.possible - model.uses === 1 ? 'use' : 'uses'}.</strong>{' '}
         {model.ready !== null ? 'Check whether ' + ability + ' was useful at ' + time(model.ready) + '.' : ''}
         {' '}Assumes immediate use when ready and one charge. Check planned holds, deaths and target availability.</>}</p>
-    {!partial && <Ranked {...{ sample, player, casts }} />}
+    </details>
+    {!partial && <details><summary>Compare ranked casts</summary><Ranked {...{ sample, player, casts }} /></details>}
   </>
 }
 

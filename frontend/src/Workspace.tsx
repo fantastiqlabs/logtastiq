@@ -1,3 +1,4 @@
+import {Gauge} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { History, ClipboardCheck, ScanSearch, Award, Timer, Target, Flag, BookOpen, ChartNoAxesCombined, HeartPulse, Swords, Users, GitCompare, PlayCircle } from 'lucide-react'
 
@@ -51,8 +52,10 @@ const views = [
   ['awards','Raid Awards',Award,'Raid highlights and downloadable cards'],
   ['history','Guild Progress',History,'Saved nights, attendance and personal records'],
   ['efficiency','Efficiency',Timer,'Combat time, resets and raid comparisons'],
+  ['timing','Raid times',Gauge,'Compare matched reports by boss, wipe, trash and gap time'],
   ['bosses','Bosses',Swords,'Choose a pull to review'],
   ['stats','Stats',ChartNoAxesCombined,'Damage, healing, deaths and player breakdowns'],
+  ['rotations','Rotations',Gauge,'DPS gaps, player casts and talent comparison'],
   ['readiness','Readiness',ClipboardCheck,'Equipment, buffs and supplies'],
   ['coach','My Performance',Target,'Report card, coaching, gear and shopping list'],
   ['practice','Replay',PlayCircle,'Dispels, healer mana, defensive coverage and opener comparisons'],
@@ -75,8 +78,8 @@ export function useWorkspace(modern:boolean,local=false) {
       }
     })
   }
-  const whole=views.slice(0,7).filter(([id])=>!local || !['bosses','efficiency','detective','awards','history'].includes(id))
-  const groups=[['Entire raid',whole],['Selected pull',views.slice(7).filter(([id])=>!local||id!=='readiness')]] as const
+  const whole=views.slice(0,8).filter(([id])=>!local || !['bosses','timing','efficiency','detective','awards','history'].includes(id))
+  const groups=[['Entire raid',whole],['Selected pull',views.slice(8).filter(([id])=>!local||!['readiness','rotations'].includes(id))]] as const
   const pulling=modern && !whole.some(([id])=>id===view)
   const nav=modern && <nav className="report-views" aria-label="Report views">
     {groups.map(([label,items])=><div key={label} role="group" aria-label={label}>

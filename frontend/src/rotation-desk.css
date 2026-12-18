@@ -1,0 +1,12 @@
+.rotation-desk .review-controls {gap:10px}
+.rotation-desk .review-controls h3 {margin:0 auto 0 0}
+.rotation-desk .review-scroll {max-height:65vh}
+.rotation-desk table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rotation-desk td,.rotation-desk th {text-align:right;padding:10px;border-bottom:1px solid var(--line)}
+.rotation-desk td:first-child,.rotation-desk th:first-child {text-align:left}
+.rotation-desk td small {display:block;opacity:.78;margin-top:3px}
+.rotation-desk summary {cursor:pointer;color:var(--accent);padding-block:10px}
+.rotation-desk .shortfall {color:var(--theme-accent,#edac8a);font-weight:700}
+.rotation-desk .surplus {color:var(--accent)}
+.rotation-desk .fatal-first {padding:12px;background:var(--soft,rgba(100,135,150,.09));border-left:3px solid var(--accent)}
+.rotation-desk .player-study {overflow:auto}

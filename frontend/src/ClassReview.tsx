@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { coverage, playerClass, time, unique, type Pull, type Sample, type Review } from './coverage'
 
-export function ClassReview({ pulls, current, initialPlayer, startRotation=0, startPlanner=0 }: { initialPlayer?:string; startRotation?:number; startPlanner?:number; pulls: Pull[]; current: number }) {
+export function ClassReview({ pulls, current, openDesk, initialPlayer, startRotation=0, startPlanner=0 }: { openDesk?:()=>void; initialPlayer?:string; startRotation?:number; startPlanner?:number; pulls: Pull[]; current: number }) {
   const panel = useRef<HTMLDetailsElement>(null)
   const [open, setOpen] = useState(!!startPlanner||!!startRotation)
   useEffect(()=>{
@@ -39,12 +39,12 @@ export function ClassReview({ pulls, current, initialPlayer, startRotation=0, st
         <label><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> All attempts ({pulls.length})</label>
       </div>
       {query.isError ? <p>Couldn’t load this review. <button onClick={() => query.refetch()}>Retry</button></p>
-        : samples.length ? <Panel key={startRotation} initialPlayer={initialPlayer} startRotation={startRotation} samples={samples} startPlanner={startPlanner} /> : <p>Loading fight events…</p>}
+        : samples.length ? <Panel openDesk={openDesk} key={startRotation} initialPlayer={initialPlayer} startRotation={startRotation} samples={samples} startPlanner={startPlanner} /> : <p>Loading fight events…</p>}
     </>}
   </details>
 }
 
-function Panel({ samples, startPlanner, startRotation, initialPlayer }: { initialPlayer?:string; startRotation:number; startPlanner:number; samples: Sample[] }) {
+function Panel({ openDesk, samples, startPlanner, startRotation, initialPlayer }: { openDesk?:()=>void; initialPlayer?:string; startRotation:number; startPlanner:number; samples: Sample[] }) {
   const [expanded, setExpanded] = useState('')
   const [tab, setTab] = useState(startPlanner?'Raid planner':'Abilities')
   useEffect(()=>{if(startPlanner) setTab('Raid planner');else if(startRotation)setTab('Rotation Inspector')},[startPlanner,startRotation])
@@ -63,7 +63,7 @@ function Panel({ samples, startPlanner, startRotation, initialPlayer }: { initia
   const spells = unique(casts.map(e => e[5]))
   return <>
     <div className="review-controls review-switch">
-      {['Abilities', 'Assignments', 'Buff Police', 'Rotation Inspector', 'Raid planner'].map(t => <button key={t} aria-expanded={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+      {['Abilities', 'Assignments', 'Buff Police', 'Rotation Inspector', 'Raid planner'].map(t => <button key={t} aria-expanded={tab === t} onClick={() => t==='Rotation Inspector'&&openDesk?openDesk():setTab(t)}>{t}</button>)}
       {tab !== 'Raid planner' && tab !== 'Buff Police' && <label>Class <select value={group} onChange={e => setGroup(e.target.value)}>
         {['All', ...classes].map(c => <option key={c}>{c}</option>)}</select></label>}
     </div>

@@ -1,4 +1,5 @@
 type Fight = {
+  difficulty?:number|null
   encounter_id: number
   name: string
   start_time_ms: number

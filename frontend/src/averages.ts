@@ -2,7 +2,7 @@ export type Pull={
   fight:{friendly_players:number[];fight_id:number;encounter_id:number;name:string;difficulty:number|null;duration_ms:number;kill:boolean|null}
   tables:Record<string,unknown>;events:Record<string,unknown>
 }
-export type Member={id:number;name:string;subType:string|null;specName:string|null;gear:Record<string,unknown>[]}
+export type Member={consumables?:string[];averageItemLevel?:number|null;id:number;name:string;subType:string|null;specName:string|null;gear:Record<string,unknown>[]}
 type Entry={id:number;total:number;overheal?:number}
 const valid=(x:unknown):x is number=>typeof x==='number'&&Number.isFinite(x)&&x>=0
 export function average(values:(number|null)[]){

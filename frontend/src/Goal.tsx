@@ -62,6 +62,6 @@ export function Goal({seconds,dps,goal,mean,rotate}:{seconds:number|null;dps:num
     <p>Kill time · {seconds?seconds.toFixed(1)+'s':'—'} this pull · {mean?mean.toFixed(1)+'s':'—'} average · {target&&target>0?target.toFixed(1)+'s':'—'} goal</p>
     {needed!==null&&dps!==null?<><strong>{number(needed)} raid DPS needed · {needed>dps?number(needed-dps)+' additional DPS':'target met'}</strong>
       <p>Estimate assumes the same total damage. Adds, downtime and phase changes can change the requirement. Check deaths before changing rotations.</p></>:<p>Enter a positive time or use at least three matched kills.</p>}
-    <button onClick={rotate}>Review casts &amp; gaps in Rotation Inspector</button>
+    <button onClick={rotate}>Rank DPS gaps in Rotation Inspector</button>
   </section>
 }

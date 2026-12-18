@@ -228,6 +228,25 @@ def _class_counts(value: Any) -> dict[str, int]:
     return counts
 
 
+def _builds(details: Any) -> dict[str, Any]:
+    """Keep just the role, talent ranks and named stat ranges for comparisons."""
+    data = details.get("data", details) if isinstance(details, dict) else {}
+    groups = data.get("playerDetails", {}) if isinstance(data, dict) else {}
+    result = {}
+    for role, players in groups.items() if isinstance(groups, dict) else ():
+        if role not in ("dps", "healers", "tanks") or not isinstance(players, list):
+            continue
+        for player in players:
+            if not isinstance(player, dict) or not isinstance(player.get("id"), int):
+                continue
+            info = player.get("combatantInfo") or {}
+            talents = info.get("talentTree") or []
+            ranks = {str(t["id"]): t["rank"] for t in talents if isinstance(t, dict)
+                     and isinstance(t.get("id"), int) and isinstance(t.get("rank"), int)}
+            result[str(player["id"])] = {"role": role, "ranks": ranks, "stats": info.get("stats") or {}}
+    return result
+
+
 def _actor_specs(value: Any) -> dict[int, str]:
     specs: dict[int, str] = {}
     for record in _records(value):
@@ -855,7 +874,7 @@ class ReportService:
                 cohort_source,
             )
 
-        cache_key = f"{self.cache_prefix}benchmarks:v6:{code}:{fight_id}:{strictness}:{cohort_source}"
+        cache_key = f"{self.cache_prefix}benchmarks:v7:{code}:{fight_id}:{strictness}:{cohort_source}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached
@@ -1035,7 +1054,7 @@ class ReportService:
                         candidate["item_level_difference"] = round(item_level_difference, 1)
                 actor_specs = _actor_specs(reference.get("player_details"))
                 reference["player_specs"] = {str(actor_id): spec for actor_id, spec in actor_specs.items() if actor_id in {actor["id"] for actor in reference["actors"]}}
-                reference.pop("player_details", None)
+                reference["builds"] = _builds(reference.pop("player_details", None))
                 reference_analyses.append(reference)
                 candidates.append(candidate)
                 if len(candidates) >= 5:

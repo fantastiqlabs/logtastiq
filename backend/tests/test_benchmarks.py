@@ -386,3 +386,10 @@ def test_null_actors_retries_only_metadata_and_skips_incomplete_cache():
         assert len(result["actors"]) == 2
         assert result["abilities"][0]["gameID"] == 30528
     assert client.retries == 2
+
+
+def test_builds_limit_peer_metadata():
+    from app.services.report_service import _builds
+    row = {"id": 5, "server": "realm", "combatantInfo": {"talentTree": [{"id": 7, "rank": 2}], "gear": [{"id": 123}]}}
+    assert _builds({"data":{"playerDetails":{"dps":[row]}}}) == {"5":{"role":"dps","ranks":{"7":2},"stats":{}}}
+    assert _builds(None) == {}

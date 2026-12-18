@@ -7,7 +7,7 @@ import {LogLink} from './LogLink'
 import type {LogTab} from './log-link'
 
 type Night={zone_id:number|null;code:string;guild:string|null;zone:string|null;start_time:string}
-type Props={rotate:(player?:number)=>void;night:Night;site:string;pull:Pull;players:Member[];peers:{reference:Pull&{report_code:string};players:Member[]}[]}
+type Props={pct:number;setPct:(n:number)=>void;rotate:(player?:number)=>void;night:Night;site:string;pull:Pull;players:Member[];peers:{reference:Pull&{report_code:string};players:Member[]}[]}
 const categories=[
   ['dps','DPS','damage-done'],['taken','Damage taken / s','damage-taken'],['speed','Kill time','summary'],
   ['overheal','Overhealing','healing'],['hps','Effective HPS','healing'],['deaths','Deaths','deaths'],
@@ -26,8 +26,7 @@ function recent(site:string,night:Night,pull:Pull,who?:Member){
       }).slice(0,5)
   }catch{return []}
 }
-export default function RaidCoach({rotate,night,site,pull,players,peers}:Props){
-  const [pct,setPct]=useState(80)
+export default function RaidCoach({pct,setPct,rotate,night,site,pull,players,peers}:Props){
   const [id,select]=useState(0)
   const who=players.find(p=>p.id===id)
   const roster=who?[who]:players
@@ -80,18 +79,6 @@ export default function RaidCoach({rotate,night,site,pull,players,peers}:Props){
     <Evidence pull={pull} players={players} focus={who} code={night.code} site={site}/>
     <h4>Healing &amp; recovery <LogLink {...target} tab="healing"/></h4>
     <p>{current.hps?.toFixed(1)??'—'} effective HPS · {current.overheal?.toFixed(1)??'—'}% overhealing. Check healing around lethal hits before treating low output as a problem.</p>
-    {!who&&<details className="goal-step"><summary>Check individual DPS and uptime</summary>
-      <p>Choose a player to investigate. Active time comes from the damage table. Check movement, deaths and assignments before treating a gap as lost DPS.</p>
-      <div className="review-scroll"><table><thead><tr><th>Player</th><th>DPS</th><th>Active time</th><th>Deaths</th><th>Specialization P{pct}</th><th>Gap</th></tr></thead>
-      <tbody>{players.map(p=>{
-        const mine=measures(pull,[p.id],true)
-        const records=(pull.tables.damage as {data?:{entries?:{id:number;activeTime?:number}[]}})?.data?.entries
-        const active=records?.find(r=>r.id===p.id)?.activeTime
-        const spec=p.specName&&p.subType?spread(peers.map(({reference,players:group})=>measures(reference,group.filter(m=>m.subType===p.subType&&m.specName===p.specName).map(m=>m.id),true).dps),pct):null
-        return <tr key={p.id}><td><button onClick={()=>select(p.id)}>{p.name}</button></td><td>{mine.dps?.toFixed(1)??'—'}</td>
-          <td>{active!=null&&active>=0&&active<=pull.fight.duration_ms?Math.round(100*active/pull.fight.duration_ms)+'%':'—'}</td>
-          <td>{mine.deaths??'—'}</td><td>{spec?.goal.toFixed(1)??'—'}</td><td>{spec&&mine.dps!==null?(mine.dps-spec.goal).toFixed(1):'—'}</td></tr>
-      })}</tbody></table></div></details>}
     <h4>Where you stand</h4>
     <p>● This pull · ◆ Average · ▼ P{pct} · Box shows the middle half, line marks median, whiskers span minimum to maximum. Targets require three kills.</p>
     <div className="review-scroll"><table><thead><tr><th>Metric</th><th>This pull</th><th>Average</th><th>Gap</th><th>Kills</th><th>P{pct}</th><th>Distribution</th><th>Evidence</th></tr></thead>

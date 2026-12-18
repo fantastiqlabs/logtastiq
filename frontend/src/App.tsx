@@ -57,6 +57,8 @@ async function fetchPublicConfig(): Promise<PublicConfig> {
   return response.json()
 }
 
+const RotationDesk=lazy(()=>import('./RotationDesk'))
+const NightComparison=lazy(()=>import('./NightComparison'))
 const RaidCoach=lazy(()=>import('./RaidCoach'))
 const GuildHistory=lazy(()=>import('./GuildHistory'))
 const Readiness=lazy(()=>import('./Readiness'))
@@ -902,6 +904,7 @@ function ReportPage({ code }: { code: string }) {
   const fightsQuery = useQuery({ queryKey: ['report-fights', code], queryFn: () => fetchFights(code), enabled: report.isSuccess && !live, retry: 1 })
   const fights = live ? { ...fightsQuery, data: report.data?.fights, isLoading: report.isLoading } : fightsQuery
   const [planner,setPlanner] = useState({id:0,request:0})
+  const [percentile,setPercentile]=useState(80)
   const [rotation,setRotation]=useState({id:0,request:0,player:''})
   const [selectedFightId, setSelectedFightId] = useState<number | null>(null)
   const [benchmarkStrictness, setBenchmarkStrictness] = useState('flexible')
@@ -910,7 +913,7 @@ function ReportPage({ code }: { code: string }) {
   const selectedFight = report.data?.fights.find((fight) => fight.fight_id === analysisFightId)
   const analysis = useQuery({ queryKey: ['fight-analysis', code, analysisFightId, selectedFight], queryFn: () => fetchFightAnalysis(code, analysisFightId as number), enabled: analysisFightId !== null, retry: 1, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
   const effectiveBenchmarkSource = analysis.data?.fight.kill === false ? 'progression' : benchmarkSource
-  const benchmarks = useQuery({ queryKey: ['fight-benchmarks', code, analysisFightId, benchmarkStrictness, effectiveBenchmarkSource], queryFn: () => fetchBenchmarks(code, analysisFightId as number, benchmarkStrictness, effectiveBenchmarkSource), enabled: !!analysis.data && (!modern||space.view==='compare'||space.view==='team'), retry: false, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
+  const benchmarks = useQuery({ queryKey: ['fight-benchmarks', code, analysisFightId, benchmarkStrictness, effectiveBenchmarkSource], queryFn: () => fetchBenchmarks(code, analysisFightId as number, benchmarkStrictness, effectiveBenchmarkSource), enabled: !!analysis.data && (!modern||space.view==='compare'||space.view==='team'||space.view==='rotations'), retry: false, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
   const playerStats = useMemo(() => analysis.data ? makePlayerStats(analysis.data) : [], [analysis.data])
   const encounterActors = analysis.data ? [...analysis.data.actors, ...(analysis.data.enemy_actors ?? [])] : []
   const deathEvents = analysis.data ? tableRows(analysis.data.events.deaths) : []
@@ -963,6 +966,7 @@ function ReportPage({ code }: { code: string }) {
         <Suspense key={mode+code} fallback={<p>Loading raid review…</p>}><NightReview mode={mode} code={code} site={reportSite()} updated={report.dataUpdatedAt}
           load={loadProgression} go={id=>{setSelectedFightId(id); modern?space.choose('practice'):jump('.analysis-section')}}/></Suspense>:null)}
       {(space.view==='history'||!modern)&&<Suspense fallback={<p>Loading guild history…</p>}><GuildHistory key={code} night={report.data} site={reportSite()} load={loadProgression} updated={report.dataUpdatedAt}/></Suspense>}
+      {(space.view==='timing'||!modern)&&<Suspense fallback={null}><NightComparison key={code} night={report.data} site={reportSite()} load={fetchReport}/></Suspense>}
       <Panel active={space.view} show="efficiency">
         <RaidEfficiency key={code} night={report.data} load={fetchReport} site={reportSite()} />
       </Panel>
@@ -1034,9 +1038,12 @@ function ReportPage({ code }: { code: string }) {
             review={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/class-review`,{end:String(analysis.data.fight.end_time_ms)})}
             incoming={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/incoming`,{end:String(analysis.data.fight.end_time_ms)})}/>
           </Panel>
+          {(space.view==='rotations'||!modern)&&<Suspense fallback={<p>Loading rotations…</p>}><RotationDesk pct={percentile} setPct={setPercentile} key={code+analysisFightId} site={reportSite()} code={code}
+            initial={rotation.id===analysisFightId?rotation.player:undefined} pull={analysis.data} players={playerStats} refs={benchmarks.data?.reference_analyses??[]}
+            source={benchmarks.data?.source??'Matched reports'} loading={benchmarks.isFetching}/></Suspense>}
           <Panel active={space.view} show="team">
           <button className="plan-open" onClick={()=>setPlanner(previous=>({id:analysis.data!.fight.fight_id,request:previous.request+1}))}>Open raid planner</button>
-          <ClassReview initialPlayer={rotation.id===analysisFightId?rotation.player:undefined} startRotation={rotation.id===analysisFightId?rotation.request:0} startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
+          <ClassReview openDesk={modern?()=>{setRotation({id:0,request:0,player:''});space.choose('rotations')}:undefined} initialPlayer={rotation.id===analysisFightId?rotation.player:undefined} startRotation={rotation.id===analysisFightId?rotation.request:0} startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
             pulls={report.data.fights.filter(f => f.encounter_id === analysis.data?.fight.encounter_id).map(f => ({
               id: f.fight_id, boss: f.name, duration: f.duration_ms,
               site: reportSite(), encounter: f.encounter_id, difficulty: f.difficulty,
@@ -1063,7 +1070,7 @@ function ReportPage({ code }: { code: string }) {
             fightName={analysis.data.fight.name} durationMs={analysis.data.fight.duration_ms} startTimeMs={analysis.data.fight.start_time_ms} casts={analysis.data.events.boss_casts} interrupts={analysis.data.events.interrupts} actors={encounterActors} abilities={analysis.data.abilities} />
           </Panel>
           <Panel active={space.view} show="compare">
-          <BenchmarkCard rotate={(player)=>{setPlanner({id:0,request:0});setRotation(v=>({id:analysisFightId!,request:v.request+1,player:player?String(player):''}));if(modern)space.choose('team')}} chooseFight={setSelectedFightId} night={report.data} benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
+          <BenchmarkCard pct={percentile} setPct={setPercentile} rotate={(player)=>{setPlanner({id:0,request:0});setRotation(v=>({id:analysisFightId!,request:v.request+1,player:player?String(player):''}));if(modern)space.choose('rotations')}} chooseFight={setSelectedFightId} night={report.data} benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
           </Panel>
           <Panel active={space.view} show="learn">
           <LearningPlan fightName={analysis.data.fight.name} players={playerStats} deaths={deathEvents} interruptCount={interruptEvents.length} interruptsAvailable={eventDataAvailable(analysis.data.events.interrupts)} deathsAvailable={eventDataAvailable(analysis.data.events.deaths)} />
@@ -1142,7 +1149,7 @@ function mean(values: number[]): number | null {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null
 }
 
-function BenchmarkCard({ rotate, chooseFight, night, benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { rotate:(player?:number)=>void; chooseFight:(id:number)=>void; night: Report; benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
+function BenchmarkCard({ pct,setPct,rotate, chooseFight, night, benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { pct:number; setPct:(v:number)=>void; rotate:(player?:number)=>void; chooseFight:(id:number)=>void; night: Report; benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
   const seen = new Set([night.code+'-'+analysis?.fight.fight_id])
   const references = (benchmarks?.reference_analyses ?? []).filter(r=>{
     const key = r.report_code+'-'+r.fight.fight_id
@@ -1257,7 +1264,7 @@ function BenchmarkCard({ rotate, chooseFight, night, benchmarks, analysis, playe
       {strictness!=='flexible'&&<button onClick={()=>onStrictnessChange('flexible')}>Allow any time and composition</button>}
       {!wipe&&<button onClick={()=>{onStrictnessChange('flexible');onSourceChange(source==='execution'?'nearby':'execution')}}>Try {source==='execution'?'speed':'execution'} rankings</button>}
     </div>}
-    {analysis && analysis.fight.kill===true && <Suspense fallback={null}><RaidCoach rotate={rotate} key={night.code+'-'+analysis.fight.fight_id} site={reportSite()} night={night} pull={analysis} players={players} peers={referencePlayers} /></Suspense>}
+    {analysis && analysis.fight.kill===true && <Suspense fallback={null}><RaidCoach pct={pct} setPct={setPct} rotate={rotate} key={night.code+'-'+analysis.fight.fight_id} site={reportSite()} night={night} pull={analysis} players={players} peers={referencePlayers} /></Suspense>}
     {isLoading && <p className="analysis-empty">Loading public reference logs…</p>}
     {error && <p className="analysis-empty">Reference logs unavailable: {error}</p>}
     {benchmarks && <>

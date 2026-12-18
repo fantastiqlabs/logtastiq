@@ -23,3 +23,6 @@
 
 .pace-target .pace-break { display:flex; gap:8px; align-items:center; margin:12px 0; cursor:pointer; }
 .pace-break input { accent-color:var(--accent); }
+.night-compare textarea {width:100%;resize:vertical;padding:12px;color:inherit;background:var(--panel,var(--theme-surface,#191b20));border:1px solid var(--line);border-radius:8px;font:inherit}
+.night-compare .review-scroll {max-height:none}
+.night-compare td {white-space:nowrap}
