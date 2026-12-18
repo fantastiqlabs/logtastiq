@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.health import router as health_router
 from app.api.reports import router as reports_router
+from app.api.raid_comparison import router as raid_comparison_router
 from app.core.config import Settings, get_settings
 from app.core.database import Base, create_database
 from app.models.cache_entry import CacheEntry  # noqa: F401 - register table metadata.
@@ -61,6 +62,7 @@ def create_app(
     )
     application.include_router(health_router, prefix="/api")
     application.include_router(reports_router, prefix="/api")
+    application.include_router(raid_comparison_router, prefix="/api")
     return application
 
 
