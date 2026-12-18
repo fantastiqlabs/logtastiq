@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Clearer cast gaps in v2.2.2
+
+Open the full cast timeline to see gaps highlighted at your selected threshold. Single-player reviews hide redundant selectors. See #99.
+
 ## More rotation matches in v2.2.1
 
 Rotations now lets you include other specializations of the same class and role when exact matches are scarce. Check the reference builds before comparing talents and casts. See #99.

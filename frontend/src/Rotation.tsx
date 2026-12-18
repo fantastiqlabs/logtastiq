@@ -15,12 +15,12 @@ export function Rotation({ samples, roster, initialPlayer }: { initialPlayer?:st
   if (!player || !sample) return <p>Choose a class with recorded players.</p>
   const casts = sample.data.events.filter(e => e[1] === 'cast' && e[2] === player.id)
   return <>
-    <div className="review-controls">
-      <label>Player <select value={player.id} onChange={e => setId(e.target.value)}>
-        {roster.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-      <label>Attempt <select value={sample.id} onChange={e => setPull(Number(e.target.value))}>
-        {attempts.map(p => <option key={p.id} value={p.id}>#{p.id} · {time(p.duration)}</option>)}</select></label>
-    </div>
+    {(roster.length>1||attempts.length>1)&&<div className="review-controls">
+      {roster.length>1&&<label>Player <select value={player.id} onChange={e => setId(e.target.value)}>
+        {roster.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+      {attempts.length>1&&<label>Attempt <select value={sample.id} onChange={e => setPull(Number(e.target.value))}>
+        {attempts.map(p => <option key={p.id} value={p.id}>#{p.id} · {time(p.duration)}</option>)}</select></label>}
+    </div>}
     {casts.length && sample.duration > 0 ? <Inspector key={player.id + ':' + sample.id} {...{ sample, player, casts }} />
       : <p>No usable cast history for this player.</p>}
   </>
@@ -49,13 +49,13 @@ function Inspector({ sample, player, casts }: Props) {
     </div>
     <h4>Opening sequence</h4>
     <p>{casts.slice(0, 6).map(e => e[5]).join(' → ')}</p>
+    <div className="review-controls"><label>Highlight gaps of at least <input type="number" min="1" value={gap} onChange={e => setGap(Math.max(1,Number(e.target.value)))} /> s</label></div>
+    <p>{gaps.length ? 'Review ' + gaps.slice(0,4).map(([a,b]) => time(a) + '–' + time(b)).join(', ')+(gaps.length>4?' and '+(gaps.length-4)+' more in the timeline.':'.') : 'No matching gaps.'} Time between casts can include movement, channels and phase changes.</p>
     <details><summary>Full cast timeline</summary>
       <div className="review-scroll"><table><thead><tr><th>Time</th><th>Cast</th><th>Target</th><th>Since previous</th></tr></thead>
-        <tbody>{casts.map(([at,,,,name, ability], i) => <tr key={i}><td>{time(at)}</td><td>{ability}</td><td>{name}</td>
+        <tbody>{casts.map(([at,,,,name, ability], i) => <tr key={i} className={i>0&&at-casts[i-1][0]>=Math.max(1,gap)*1000?'cast-gap':undefined}><td>{time(at)}</td><td>{ability}</td><td>{name}</td>
           <td>{i ? time(at - casts[i - 1][0]) : '—'}</td></tr>)}</tbody></table></div>
     </details>
-    <div className="review-controls"><label>Highlight gaps of at least <input type="number" min="1" value={gap} onChange={e => setGap(Number(e.target.value))} /> s</label></div>
-    <p>{gaps.length ? 'Review ' + gaps.slice(0,4).map(([a,b]) => time(a) + '–' + time(b)).join(', ')+(gaps.length>4?' and '+(gaps.length-4)+' more in the timeline.':'') : 'No matching gaps.'} Time between casts can include movement, channels and phase changes.</p>
     <details><summary>Cooldown opportunities</summary>
     <div className="review-controls">
       <label>Ability <select value={spell} onChange={e => { setSpell(e.target.value); setSeconds('') }}>
@@ -118,7 +118,7 @@ function Ranked({ sample, player, casts }: Props) {
     <div className="review-controls">
       {!sample.url && <label>Reference class <select value={role} onChange={e => setRole(e.target.value)}>
         {['Unknown', ...classes].map(c => <option key={c}>{c}</option>)}</select></label>}
-      {sample.url && <><label>Reference <select value={reference?.url ?? ''} onChange={e => {setReferenceUrl(e.target.value); setRequested('')}}>
+      {!!sample.references?.length && <><label>Reference <select value={reference?.url ?? ''} onChange={e => {setReferenceUrl(e.target.value); setRequested('')}}>
         <option value="">Top ranked players</option>
         {sample.references?.map(r => <option key={r.url} value={r.url}>{r.label}</option>)}
       </select></label><a href="#raid-comparisons">Choose similar raids or top speed kills</a></>}

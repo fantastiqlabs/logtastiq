@@ -10,3 +10,9 @@
 .rotation-desk .surplus {color:var(--accent)}
 .rotation-desk .fatal-first {padding:12px;background:var(--soft,rgba(100,135,150,.09));border-left:3px solid var(--accent)}
 .rotation-desk .player-study {overflow:auto}
+.review .player-study input:not([type=checkbox]),.class-review .review-controls input:not([type=checkbox]) {
+  color:inherit;background:transparent;border:1px solid currentColor;border-radius:5px;padding:6px 9px;font:inherit;
+}
+.review .player-study input[type=number] {width:82px}
+.review tr.cast-gap td {background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.review tr.cast-gap td:last-child {font-weight:700;border-inline-end:3px solid var(--accent)}
