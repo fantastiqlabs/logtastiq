@@ -3,7 +3,7 @@ import type { Role } from './preparation'
 import type { Peer } from './rotation'
 
 export type Gear = Record<string,unknown>
-export type Profile = {id:number;averageItemLevel?:number|null;gear:Gear[];specName:string|null;uptimes:{name:string;percent:number|null}[]}
+export type Profile = {ammo?:string|null;id:number;averageItemLevel?:number|null;gear:Gear[];specName:string|null;uptimes:{name:string;percent:number|null}[]}
 export type Ranked = Peer & {buffs?:string[];weaponBuff?:boolean}
 export const consumable = /potion|elixir|flask|well fed$|wizard oil|mana oil|sharpening|weightstone|supreme power|distilled wisdom|winterfall firewater/i
 export const norm = (s:string)=>s.toLowerCase().replace(/[^a-z]/g,'')
@@ -76,4 +76,19 @@ export function hints(events:EventRow[],id:string,job:string,build:string) {
 export function shopping(items:string[],attempts:number) {
   const quantity=Math.max(1,Math.min(100,Math.floor(attempts)||1))
   return [...new Set(items.filter(Boolean))].map(item=>({item,quantity}))
+}
+
+// Only explicit equipment metadata can identify ammunition. A cast name or
+// ranged weapon type cannot distinguish different arrows or bullets.
+export function ammunition(...records:(Gear|undefined)[]){
+  for(const r of records){
+    for(const field of ['ammo','ammunition']){
+      const item=r?.[field] as Gear|string|undefined
+      const name=(typeof item==='object'?item?.name:item)??r?.[field+'Name']
+      if(typeof name==='string'&&name.trim()&&!/^\d+$/.test(name.trim()))return name.trim()
+      const id=(typeof item==='object'?item?.id:undefined)??r?.[field+'ItemID']
+      if(typeof id==='number'&&Number.isInteger(id)&&id>0)return 'Item #'+id
+    }
+  }
+  return null
 }

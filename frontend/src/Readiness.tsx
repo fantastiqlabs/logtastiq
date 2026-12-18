@@ -35,6 +35,11 @@ export default function Readiness(props:Props){
     const schools=exposure((damage.data??[]).filter(d=>String(d.playerId)===p.id)).candidates
     return {p,profile,gear,buffs,potions,schools}
   })
+  const ranged=rows.flatMap(({p,profile})=>{
+    const item=profile?.gear.find(i=>i.slot===17)
+    return p.className==='Hunter'||profile?.ammo||/rifle|crossbow|weapon_bow|weapon_gun/i.test(String(item?.icon))
+      ? [{p,item,ammo:profile?.ammo}]:[]
+  })
   const row=rows.find(r=>r.p.id===selected)??rows[0]
   if(!row)return <p>No roster.</p>
   const {p,profile,gear,buffs,potions,schools}=row
@@ -48,6 +53,14 @@ export default function Readiness(props:Props){
       <tbody>{rows.map(r=><tr key={r.p.id}><td><button aria-pressed={p.id===r.p.id} onClick={()=>{setSelected(r.p.id);setCopied('')}}>{r.p.name}</button></td>
         <td>{r.profile?.gear.length?r.gear.checks.length:'—'}</td><td>{r.buffs.check.join(', ')||'—'}</td>
         <td>{r.buffs.world.length||'—'}</td><td>{r.potions.length||'—'}</td></tr>)}</tbody></table></div>
+    {!!ranged.length&&<details className="ranged-kit"><summary>Ranged weapons &amp; ammunition · {ranged.length}</summary>
+      <p>Pull-start equipment. Ammo is shown only when explicitly identified. Unknown does not mean missing.</p>
+      <div className="review-scroll"><table><thead><tr><th>Player</th><th>Ranged weapon</th><th>Enhancement</th><th>Ammo</th><th>Report</th></tr></thead>
+        <tbody>{ranged.map(({p,item,ammo})=><tr key={p.id}><td>{p.name}</td>
+          <td>{String(item?.name??(item?.id?'Item #'+item.id:'Unknown'))}</td>
+          <td>{String(item?.permanentEnchantName??'—')}</td><td>{ammo??'Unknown'}</td>
+          <td><LogLink site={site} code={code} fight={fight} source={p.id} tab="summary"/></td></tr>)}</tbody></table></div>
+    </details>}
     <h4>{p.name} · {p.className}<LogLink site={site} code={code} fight={fight} source={p.id} tab="buffs"/></h4>
     <div className="case-grid"><article><h4>Gear &amp; protection</h4>
       <p>{gear.checks.join(' · ')||(profile?.gear.length?'No explicit empty fields flagged.':'Gear snapshot unavailable.')}</p>

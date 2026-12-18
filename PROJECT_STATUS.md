@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Personal raid coach in v2.0.0
+
+Open Compare and choose the raid or a player to see eight metrics, matched averages and next-raid tips. Readiness now lists ranged weapons, scopes and ammo when reported. Pick Christmas under Color theme for festive lights and evergreen panels. See #96.
+
 ## Raid leader assistant in v1.9.0
 
 Open Team → Raid planner to suggest assignments from recorded abilities, edit primary and backup duties, check for gaps and copy a Discord briefing. See #95.

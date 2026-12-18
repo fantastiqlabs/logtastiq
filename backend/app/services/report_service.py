@@ -120,6 +120,7 @@ query LogtastiqFightAnalysis($code: String!, $fightId: Int!__PLAYER_BUFF_VARIABL
       debuffUptimes: table(dataType: Debuffs, fightIDs: [$fightId], viewBy: Ability)
       bossDebuffs: events(dataType: Debuffs, fightIDs: [$fightId], hostilityType: Enemies, limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
       interruptEvents: events(dataType: Interrupts, fightIDs: [$fightId], limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
+      dispelEvents: events(dataType: Dispels, fightIDs: [$fightId], limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
       bossCasts: events(dataType: Casts, fightIDs: [$fightId], hostilityType: Enemies, limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
       combatantInfo: events(dataType: CombatantInfo, fightIDs: [$fightId], limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
       playerDetails: playerDetails(fightIDs: [$fightId], includeCombatantInfo: true)
@@ -406,6 +407,7 @@ query LogtastiqBenchmarkReport($code: String!, $fightId: Int!) {
       debuffUptimes: table(dataType: Debuffs, fightIDs: [$fightId], viewBy: Ability)
       deaths: events(dataType: Deaths, fightIDs: [$fightId], limit: 1000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
       interruptEvents: events(dataType: Interrupts, fightIDs: [$fightId], limit: 1000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
+      dispelEvents: events(dataType: Dispels, fightIDs: [$fightId], limit: 10000, useActorIDs: true, useAbilityIDs: true) { data nextPageTimestamp }
       playerDetails: playerDetails(fightIDs: [$fightId], includeCombatantInfo: true)
     }
   }
@@ -463,7 +465,7 @@ class ReportService:
                         self.cache.delete(f"{self.cache_prefix}planner:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}class:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
-                    self.cache.delete(f"{self.cache_prefix}analysis:v7:{code}:{fight['fight_id']}")
+                    self.cache.delete(f"{self.cache_prefix}analysis:v8:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
         self.cache.set(f"{self.cache_prefix}fights:v3:{code}", normalized["fights"])
         return normalized
@@ -649,7 +651,7 @@ class ReportService:
         fight = next((item for item in report["fights"] if item["fight_id"] == fight_id), None)
         if fight is None:
             raise ReportNotFoundError("Fight was not found in this report.")
-        cache_key = f"{self.cache_prefix}analysis:v7:{code}:{fight_id}"
+        cache_key = f"{self.cache_prefix}analysis:v8:{code}:{fight_id}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached
@@ -740,6 +742,7 @@ class ReportService:
             "events": {
                 "deaths": raw_report.get("deaths"),
                 "interrupts": raw_report.get("interruptEvents"),
+                "dispels": raw_report.get("dispelEvents"),
                 "boss_casts": raw_report.get("bossCasts"),
                 "combatant_info": raw_report.get("combatantInfo"),
                 "boss_debuffs": boss_debuffs,
@@ -800,6 +803,7 @@ class ReportService:
             "events": {
                 "deaths": raw_report.get("deaths"),
                 "interrupts": raw_report.get("interruptEvents"),
+                "dispels": raw_report.get("dispelEvents"),
             },
             "player_details": raw_report.get("playerDetails"),
         }
@@ -829,7 +833,7 @@ class ReportService:
                 cohort_source,
             )
 
-        cache_key = f"{self.cache_prefix}benchmarks:v4:{code}:{fight_id}:{strictness}:{cohort_source}"
+        cache_key = f"{self.cache_prefix}benchmarks:v5:{code}:{fight_id}:{strictness}:{cohort_source}"
         cached = self.cache.get(cache_key)
         if cached is not None:
             return cached

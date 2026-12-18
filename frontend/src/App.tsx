@@ -1,3 +1,4 @@
+import {ammunition} from './coaching'
 import {LogLink} from './LogLink'
 import { lazy, Suspense } from 'react'
 import { RaidEfficiency } from './RaidEfficiency'
@@ -55,6 +56,7 @@ async function fetchPublicConfig(): Promise<PublicConfig> {
   return response.json()
 }
 
+const RaidCoach=lazy(()=>import('./RaidCoach'))
 const GuildHistory=lazy(()=>import('./GuildHistory'))
 const Readiness=lazy(()=>import('./Readiness'))
 const NightReview=lazy(()=>import('./NightReview').then(m=>({default:m.NightReview})))
@@ -103,7 +105,7 @@ type LocalDamageSource = { source: string; ability: string; damage_type: string;
 type LocalBossCast = { timestamp_seconds: number; source: string; ability: string; status: 'completed' | 'interrupted' | 'unknown'; priority: 'critical' | 'high' | 'review'; reason: string | null; interrupted_by?: string; cast_ms: number }
 type LocalEncounter = { plan?: EventRow[]; review_events?: EventRow[]; id: string; name: string; kill: boolean | null; duration_seconds: number; roster: Array<{ id: string; name: string }>; debuffs: LocalDebuff[]; long_buffs: LocalBuff[]; raid_buffs: Array<{ family: string; ability: string; target: string; provider: string; uptime_seconds: number; uptime_percent: number }>; deaths: Array<{ timestamp_seconds: number; player: string; last_hit: LocalDamageSource | null }>; damage_sources: Array<{ player_id: string; player: string; sources: LocalDamageSource[] }>; boss_casts: LocalBossCast[]; armor_reduction: Array<{ ability: string; estimated_armor_reduction: number; uptime_seconds: number; targets: number }> }
 type LocalLog = { raid_deaths: Array<LocalEncounter["deaths"][number] & { player_id: string; elapsed_ms: number; pull: number | null; replay: ReplayHit[] }>; file_name: string; encounter_count: number; line_count: number; encounters: LocalEncounter[] }
-type PlayerStats = Actor & { specName: string | null; durationSeconds: number; casts: SpellUse[]; damage: number | null; dps: number | null; healing: number | null; hps: number | null; damageTaken: number | null; damageTakenSources: LocalDamageSource[]; friendlyDamage: number | null; friendlyDamageReliable: boolean; friendlyDamageAbilities: Array<{ name: string; amount: number; hits: number }>; deaths: Array<Record<string, unknown>>; interrupts: Array<Record<string, unknown>>; interruptsAvailable: boolean; consumables: string[]; gear: Array<Record<string, unknown>>; averageItemLevel: number | null; enchantCount: number | null; gemCount: number | null; auras: string[]; preparationAuras: PreparationAura[]; uptimes: AbilityUptime[]; uptimeAverage: number | null; recentPercentile: number | null; bestPercentile: number | null }
+type PlayerStats = Actor & {ammo:string|null; specName: string | null; durationSeconds: number; casts: SpellUse[]; damage: number | null; dps: number | null; healing: number | null; hps: number | null; damageTaken: number | null; damageTakenSources: LocalDamageSource[]; friendlyDamage: number | null; friendlyDamageReliable: boolean; friendlyDamageAbilities: Array<{ name: string; amount: number; hits: number }>; deaths: Array<Record<string, unknown>>; interrupts: Array<Record<string, unknown>>; interruptsAvailable: boolean; consumables: string[]; gear: Array<Record<string, unknown>>; averageItemLevel: number | null; enchantCount: number | null; gemCount: number | null; auras: string[]; preparationAuras: PreparationAura[]; uptimes: AbilityUptime[]; uptimeAverage: number | null; recentPercentile: number | null; bestPercentile: number | null }
 
 async function getHealth(): Promise<Health> {
   const response = await fetch('/api/health')
@@ -447,6 +449,7 @@ function makePlayerStats(analysis: FightAnalysis): PlayerStats[] {
         interruptsAvailable: eventDataAvailable(analysis.events.interrupts),
         consumables,
         gear,
+        ammo:ammunition(details,combatantInfo,actorCombatant),
         averageItemLevel: itemLevels.length ? itemLevels.reduce((sum, level) => sum + level, 0) / itemLevels.length : null,
         enchantCount,
         gemCount,
@@ -489,7 +492,7 @@ function AppearanceControls() {
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('logtastiq-theme') ?? localStorage.getItem('htl-theme')
     if (saved === 'hellothere') return 'logtastiq'
-    return ['dark', 'light', 'catppuccin-mocha', 'tokyo-night', 'nord', 'logtastiq', 'oiler', 'freedom', 'sotabror'].includes(saved ?? '') ? saved as string : 'dark'
+    return ['dark', 'light', 'catppuccin-mocha', 'tokyo-night', 'nord', 'logtastiq', 'oiler', 'freedom', 'sotabror', 'christmas'].includes(saved ?? '') ? saved as string : 'dark'
   })
   const [fontScale, setFontScale] = useState(() => {
     const stored = Number(localStorage.getItem('logtastiq-font-scale-v2') ?? localStorage.getItem('htl-font-scale-v2'))
@@ -508,7 +511,7 @@ function AppearanceControls() {
         <option value="modern">Modern</option><option value="classic">Classic</option>
       </select>
     </label>
-    <label className="theme-picker"><span className="sr-only">Color theme</span><select className="theme-toggle" aria-label="Color theme" value={theme} onChange={(event) => setTheme(event.target.value)}><option value="dark">Dark</option><option value="light">Light</option><option value="catppuccin-mocha">Catppuccin Mocha</option><option value="tokyo-night">Tokyo Night</option><option value="nord">Nord</option><option value="logtastiq">Logtastiq</option><option value="oiler">Oiler</option><option value="freedom">FREEDOM</option><option value="sotabror">SOTABROR</option></select></label>
+    <label className="theme-picker"><span className="sr-only">Color theme</span><select className="theme-toggle" aria-label="Color theme" value={theme} onChange={(event) => setTheme(event.target.value)}><option value="dark">Dark</option><option value="light">Light</option><option value="catppuccin-mocha">Catppuccin Mocha</option><option value="tokyo-night">Tokyo Night</option><option value="nord">Nord</option><option value="logtastiq">Logtastiq</option><option value="oiler">Oiler</option><option value="freedom">FREEDOM</option><option value="sotabror">SOTABROR</option><option value="christmas">Christmas</option></select></label>
   </div>
 }
 
@@ -1047,7 +1050,7 @@ function ReportPage({ code }: { code: string }) {
             fightName={analysis.data.fight.name} durationMs={analysis.data.fight.duration_ms} startTimeMs={analysis.data.fight.start_time_ms} casts={analysis.data.events.boss_casts} interrupts={analysis.data.events.interrupts} actors={encounterActors} abilities={analysis.data.abilities} />
           </Panel>
           <Panel active={space.view} show="compare">
-          <BenchmarkCard benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
+          <BenchmarkCard night={report.data} benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
           </Panel>
           <Panel active={space.view} show="learn">
           <LearningPlan fightName={analysis.data.fight.name} players={playerStats} deaths={deathEvents} interruptCount={interruptEvents.length} interruptsAvailable={eventDataAvailable(analysis.data.events.interrupts)} deathsAvailable={eventDataAvailable(analysis.data.events.deaths)} />
@@ -1126,7 +1129,7 @@ function mean(values: number[]): number | null {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null
 }
 
-function BenchmarkCard({ benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
+function BenchmarkCard({ night, benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { night: Report; benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
   const references = benchmarks?.reference_analyses ?? []
   const referencePlayers = references.map((reference) => ({ reference, players: benchmarkPlayerStats(reference) }))
   const raidDamage = distribution(referencePlayers.map(({ players: rows, reference }) => rows.reduce((total, player) => total + (player.dps ?? 0), 0)).filter((value) => value > 0))
@@ -1223,6 +1226,7 @@ function BenchmarkCard({ benchmarks, analysis, players, isLoading, error, strict
       <option value="balanced">{nearby ? 'Up to 10% faster · 80% class overlap' : 'Balanced · ±20%'}</option>
       <option value="broad">{nearby ? 'Up to 20% faster · 70% class overlap' : 'Broad · any duration'}</option>
     </select></label>}
+    {analysis && <Suspense fallback={null}><RaidCoach key={night.code+'-'+analysis.fight.fight_id} site={reportSite()} night={night} pull={analysis} players={players} peers={referencePlayers} /></Suspense>}
     {isLoading && <p className="analysis-empty">Loading public reference logs…</p>}
     {error && <p className="analysis-empty">Reference logs unavailable: {error}</p>}
     {benchmarks && <>

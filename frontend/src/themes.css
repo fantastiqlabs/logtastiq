@@ -1,5 +1,5 @@
 /* Extra palettes share the same app structure and persist through the existing theme picker. */
-body[data-theme='logtastiq'] {
+body:is([data-theme='logtastiq'],[data-theme='christmas']) {
   background: #080d18;
   color: #e8e3d5;
   --theme-surface: #101827;
@@ -66,13 +66,13 @@ body[data-theme='freedom'] .topbar :is(.brand, .version, .system-status) {
   color: #fff;
 }
 
-body[data-theme='logtastiq'] .topbar,
+body:is([data-theme='logtastiq'],[data-theme='christmas']) .topbar,
 body[data-theme='oiler'] .topbar,
 body[data-theme='freedom'] .topbar,
-body[data-theme='logtastiq'] :is(.connect-panel, .empty-state, .stat-card, .progression-section, .fight-log, .analysis-section, .local-log-panel, .loading-panel, .error-panel),
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.connect-panel, .empty-state, .stat-card, .progression-section, .fight-log, .analysis-section, .local-log-panel, .loading-panel, .error-panel),
 body[data-theme='oiler'] :is(.connect-panel, .empty-state, .stat-card, .progression-section, .fight-log, .analysis-section, .local-log-panel, .loading-panel, .error-panel),
 body[data-theme='freedom'] :is(.connect-panel, .empty-state, .stat-card, .progression-section, .fight-log, .analysis-section, .local-log-panel, .loading-panel, .error-panel),
-body[data-theme='logtastiq'] :is(.analysis-card, .leader-card, .overview-card, .learning-plan, .equipment-player, .local-analysis-section),
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.analysis-card, .leader-card, .overview-card, .learning-plan, .equipment-player, .local-analysis-section),
 body[data-theme='oiler'] :is(.analysis-card, .leader-card, .overview-card, .learning-plan, .equipment-player, .local-analysis-section),
 body[data-theme='freedom'] :is(.analysis-card, .leader-card, .overview-card, .learning-plan, .equipment-player, .local-analysis-section),
 body[data-theme='sotabror'] :is(.connect-panel, .empty-state, .stat-card, .progression-section, .fight-log, .analysis-section, .local-log-panel, .loading-panel, .error-panel, .analysis-card, .leader-card, .overview-card, .learning-plan, .equipment-player, .local-analysis-section) {
@@ -80,7 +80,7 @@ body[data-theme='sotabror'] :is(.connect-panel, .empty-state, .stat-card, .progr
   border-color: var(--theme-border);
 }
 
-body[data-theme='logtastiq'] :is(.class-group > summary, .learning-card, .review-notes, .player-detail-content, .boss-guide-summary > div, .guide-ability, .local-debuff-bucket, .local-compare, .debuff-application-row),
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.class-group > summary, .learning-card, .review-notes, .player-detail-content, .boss-guide-summary > div, .guide-ability, .local-debuff-bucket, .local-compare, .debuff-application-row),
 body[data-theme='oiler'] :is(.class-group > summary, .learning-card, .review-notes, .player-detail-content, .boss-guide-summary > div, .guide-ability, .local-debuff-bucket, .local-compare, .debuff-application-row),
 body[data-theme='freedom'] :is(.class-group > summary, .learning-card, .review-notes, .player-detail-content, .boss-guide-summary > div, .guide-ability, .local-debuff-bucket, .local-compare, .debuff-application-row),
 body[data-theme='sotabror'] :is(.class-group > summary, .learning-card, .review-notes, .player-detail-content, .boss-guide-summary > div, .guide-ability, .local-debuff-bucket, .local-compare, .debuff-application-row, .boss-debuff-priority, .observed-buff-grid > section) {
@@ -89,8 +89,8 @@ body[data-theme='sotabror'] :is(.class-group > summary, .learning-card, .review-
   color: var(--theme-text);
 }
 
-body[data-theme='logtastiq'] :is(.brand, .intro h1, .report-heading h1, .section-heading h2, .boss-name h3, .empty-state h3, .stat-card strong, .analysis-card h3, .learning-heading h3, .learning-card h4, .event-row strong, .moment-row strong, .gear-summary b, .boss-cast-row b, .priority-debuff-row b, .debuff-application-group h4, .debuff-application-row>div>b, .debuff-application-times strong),
-body[data-theme='logtastiq'] :is(.analysis-table-wrap td, .learning-card p, .review-notes p, .local-source-row b, .local-section-heading h4, .boss-guide-summary p, .guide-ability b) {
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.brand, .intro h1, .report-heading h1, .section-heading h2, .boss-name h3, .empty-state h3, .stat-card strong, .analysis-card h3, .learning-heading h3, .learning-card h4, .event-row strong, .moment-row strong, .gear-summary b, .boss-cast-row b, .priority-debuff-row b, .debuff-application-group h4, .debuff-application-row>div>b, .debuff-application-times strong),
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.analysis-table-wrap td, .learning-card p, .review-notes p, .local-source-row b, .local-section-heading h4, .boss-guide-summary p, .guide-ability b) {
   color: var(--theme-text);
 }
 
@@ -107,13 +107,13 @@ body[data-theme='freedom'] :is(.analysis-table-wrap td, .learning-card p, .revie
 body[data-theme='sotabror'] :is(.brand, .intro h1, .report-heading h1, .section-heading h2, .boss-name h3, .empty-state h3, .stat-card strong, .analysis-card h3, .learning-heading h3, .learning-card h4, .event-row strong, .moment-row strong, .gear-summary b, .boss-cast-row b, .priority-debuff-row b, .debuff-application-group h4, .debuff-application-row>div>b, .debuff-application-times strong) { color: var(--theme-accent); }
 body[data-theme='sotabror'] :is(.analysis-table-wrap td, .learning-card p, .review-notes p, .local-source-row b, .local-section-heading h4, .boss-guide-summary p, .guide-ability b, .boss-debuff-priority>section h5, .priority-debuff-row small) { color: var(--theme-accent); }
 
-body[data-theme='logtastiq'] :is(.version, .system-status, .intro p, .empty-state p, .analysis-table-wrap th, .analysis-empty, .local-section-note, .player-detail-content li, .player-detail-content p),
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.version, .system-status, .intro p, .empty-state p, .analysis-table-wrap th, .analysis-empty, .local-section-note, .player-detail-content li, .player-detail-content p),
 body[data-theme='oiler'] :is(.version, .system-status, .intro p, .empty-state p, .analysis-table-wrap th, .analysis-empty, .local-section-note, .player-detail-content li, .player-detail-content p),
 body[data-theme='freedom'] :is(.version, .system-status, .intro p, .empty-state p, .analysis-table-wrap th, .analysis-empty, .local-section-note, .player-detail-content li, .player-detail-content p) {
   color: var(--theme-muted);
 }
 
-body[data-theme='logtastiq'] :is(.theme-toggle, .analysis-controls select, .input-row input, .local-encounter-control select),
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.theme-toggle, .analysis-controls select, .input-row input, .local-encounter-control select),
 body[data-theme='oiler'] :is(.theme-toggle, .analysis-controls select, .input-row input, .local-encounter-control select),
 body[data-theme='freedom'] :is(.theme-toggle, .analysis-controls select, .input-row input, .local-encounter-control select) {
   background: var(--theme-surface);
@@ -123,14 +123,14 @@ body[data-theme='freedom'] :is(.theme-toggle, .analysis-controls select, .input-
 
 body[data-theme='sotabror'] :is(.theme-toggle, .analysis-controls select, .input-row input, .local-encounter-control select) { background: var(--theme-raised); border-color: var(--theme-border); color: var(--theme-text); }
 
-body[data-theme='logtastiq'] .theme-toggle:hover,
-body[data-theme='logtastiq'] :is(.step, .leader-more summary, .player-detail summary, .class-group > summary::before, .moment-row time, .learning-number, .boss-guide-links a) { color: var(--theme-accent); }
+body:is([data-theme='logtastiq'],[data-theme='christmas']) .theme-toggle:hover,
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.step, .leader-more summary, .player-detail summary, .class-group > summary::before, .moment-row time, .learning-number, .boss-guide-links a) { color: var(--theme-accent); }
 body[data-theme='oiler'] .theme-toggle:hover,
 body[data-theme='oiler'] :is(.step, .leader-more summary, .player-detail summary, .class-group > summary::before, .moment-row time, .learning-number, .boss-guide-links a) { color: var(--theme-accent); }
 body[data-theme='freedom'] .theme-toggle:hover,
 body[data-theme='freedom'] :is(.step, .leader-more summary, .player-detail summary, .class-group > summary::before, .moment-row time, .learning-number, .boss-guide-links a) { color: var(--theme-accent); }
 
-body[data-theme='logtastiq'] .input-row button { background: var(--theme-accent); border-color: var(--theme-accent); color: #17120a; }
+body:is([data-theme='logtastiq'],[data-theme='christmas']) .input-row button { background: var(--theme-accent); border-color: var(--theme-accent); color: #17120a; }
 body[data-theme='oiler'] .input-row button { background: var(--theme-accent); border-color: var(--theme-accent); color: #fff; }
 body[data-theme='freedom'] .input-row button { background: #d90429; border: 3px solid #fff; color: #fff; box-shadow: 3px 3px 0 #1455b8; }
 body[data-theme='sotabror'] .input-row button { background: #ffdf00; border: 3px solid #07337d; color: #07337d; box-shadow: 4px 4px 0 #07337d; }
@@ -143,7 +143,30 @@ body[data-theme='sotabror'] .topbar :is(.brand, .version, .system-status) { colo
 body[data-theme='sotabror'] :is(.class-group > summary, .learning-card, .review-notes, .player-detail-content, .boss-guide-summary > div, .guide-ability, .local-debuff-bucket, .local-compare, .debuff-application-row, .boss-debuff-priority, .observed-buff-grid > section) :is(h1, h2, h3, h4, h5, p, span, b, strong, small, li, summary, td, time) { color: #07337d !important; }
 body[data-theme='sotabror'] .debuff-application-times :is(time, span) { background: #ffdf00; border-color: #07337d; color: #07337d; }
 
-body[data-theme='logtastiq'] :is(.timeline-track, .boss-cast-track > div, .local-death-track > div) { background-color: #1a2940; border-color: #34445e; }
+body:is([data-theme='logtastiq'],[data-theme='christmas']) :is(.timeline-track, .boss-cast-track > div, .local-death-track > div) { background-color: #1a2940; border-color: #34445e; }
 body[data-theme='oiler'] :is(.timeline-track, .boss-cast-track > div, .local-death-track > div) { background-color: #223342; border-color: #405362; }
 body[data-theme='freedom'] :is(.timeline-track, .boss-cast-track > div, .local-death-track > div) { background-color: #dbe2ec; border-color: #d90429; }
 body[data-theme='sotabror'] :is(.timeline-track, .boss-cast-track > div, .local-death-track > div) { background-color: #ffdf00; border-color: #07337d; }
+
+body[data-theme=christmas] {
+  --theme-surface:#102f2b;
+  --theme-raised:#194139;
+  --theme-border:#386359;
+  --theme-text:#fff6e4;
+  --theme-muted:#bdd5c9;
+  --theme-accent:#ffda8b;
+  --theme-accent-cool:#90ebc5;
+  color:var(--theme-text);
+  background:radial-gradient(ellipse at top,#174639,transparent 490px),#081d1b;
+}
+body[data-theme=christmas] .modern { --ground:#081d1b; --on-pop:#29131a; }
+body[data-theme=christmas] .topbar {
+  border-bottom:2px solid #b73950;
+  background:radial-gradient(circle at 8px 3px,#fff9 1px,transparent 1.6px) 0 0/43px 17px repeat-x,
+             radial-gradient(circle at 14px 9px,#fff6 1px,transparent 2px) 0 0/73px 17px repeat-x;
+}
+body[data-theme=christmas] .brand::after {
+  content:""; display:inline-block; width:54px; height:22px;
+  background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 22'%3E%3Cpath d='M1 1 Q25 18 53 1' fill='none' stroke='%2389c59b' stroke-width='2'/%3E%3Cellipse cx='9' cy='10' rx='3.5' ry='5' fill='%23ff6079'/%3E%3Cellipse cx='26' cy='14' rx='3.5' ry='5' fill='%23ffe296'/%3E%3Cellipse cx='44' cy='10' rx='3.5' ry='5' fill='%2390ebc5'/%3E%3C/svg%3E");
+}
+body[data-theme=christmas] .shell .input-row button {background:#a52140;color:#fff6e4}
