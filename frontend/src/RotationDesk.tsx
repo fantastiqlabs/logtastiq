@@ -64,12 +64,13 @@ function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string
     {section==='Gear & consumes'&&<><p>Raw Warcraft Logs values. Ratings are shown as recorded. A dash means unreported.</p>
       <table><tbody>{[...new Set(['Item Level','Hit','Crit','Spell Penetration',...Object.keys(stats)])].map(k=><tr key={k}><th>{k}</th><td>{fmt(stats[k]?.min)}{stats[k]?.min!==stats[k]?.max?' – '+fmt(stats[k]?.max):''}</td></tr>)}</tbody></table>
       <p>Observed consumables · {p.consumables?.join(', ')||'No named consumables recorded'} <LogLink {...target} tab="buffs"/></p></>}
-    {!!peers.length&&<details><summary>Reference players ({peers.length})</summary>{peers.map(v=><LogLink key={v.ref.report_code+'-'+v.ref.fight.fight_id+'-'+v.id} site={site} code={v.ref.report_code} fight={v.ref.fight.fight_id} source={v.id} tab="casts" label={v.ref.report_code+' · '+fmt(v.dps)+' DPS'}/>)}</details>}
+    {!!peers.length&&<details><summary>Reference players ({peers.length})</summary>{peers.map(v=><LogLink key={v.ref.report_code+'-'+v.ref.fight.fight_id+'-'+v.id} site={site} code={v.ref.report_code} fight={v.ref.fight.fight_id} source={v.id} tab="casts" label={(v.ref.player_specs[v.id]??'Unknown')+' · '+v.ref.report_code+' · '+fmt(v.dps)+' DPS'}/>)}</details>}
   </article>
 }
 
 export default function RotationDesk({pct,setPct,pull,players,refs,site,code,source,loading,initial}:Props){
   const [selected,select]=useState(initial??'')
+  const [broader,broaden]=useState(false)
   const [role,filter]=useState('dps')
   const seen=new Set([code+'-'+pull.fight.fight_id])
   const valid=refs.filter(r=>{
@@ -78,19 +79,24 @@ export default function RotationDesk({pct,setPct,pull,players,refs,site,code,sou
     seen.add(key)
     return true
   })
-  const rows=deficits(pull,players,valid,pct)
+  const rows=deficits(pull,players,valid,pct,broader)
   const active=rows.find(r=>String(r.player.id)===selected)
   const display=rows.filter(r=>role==='all'||r.build?.role===role)
   return <section className="review rotation-desk">
     <div className="review-controls"><h3>Rotation Inspector</h3>
       <label>Target percentile <select value={pct} onChange={e=>setPct(+e.target.value)}>{[50,65,75,80,90,95].map(n=><option key={n} value={n}>P{n}</option>)}</select></label>
+      <label>Match <select aria-label="Match rotation peers" value={broader?'class':'spec'} onChange={e=>broaden(e.target.value==='class')}>
+        <option value="spec">Same spec &amp; role</option><option value="class">Same class &amp; role</option></select></label>
       {active?<button onClick={()=>select('')}>Back to DPS gaps</button>:<label>Role <select value={role} onChange={e=>filter(e.target.value)}><option value="dps">Damage</option><option value="tanks">Tanks</option><option value="healers">Healers</option><option value="all">All players</option></select></label>}
     </div>
+    {broader&&<p role="status">Different specializations included. Abilities and talent choices may differ by build.</p>}
+    {active&&active.goal===null&&pull.fight.kill===true&&!loading&&<p>Fewer than three comparable kills or missing role data. {broader?'Try another reference group under Compare.':'Try Same class & role above.'}</p>}
+    {active&&active.peers.length>0&&<p>Reference builds · {[...new Set(active.peers.map(v=>v.ref.player_specs[v.id]??'Unknown'))].join(', ')} · {active.peers.length} selected from {active.n} players</p>}
     {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct}}/>:<>
       <h4>DPS gaps · {pull.fight.name}</h4>
       <p>{pull.fight.kill!==true?'Select a confirmed kill to compare DPS. Individual casts are still available.':loading?'Loading comparable kills…':source+' · '+valid.length+' confirmed kills. Largest relative shortfall first.'}</p>
       <p>Open a player to check deaths, activity, casts and build. A dash means no reliable comparison.</p>
-      <details><summary>How P{pct} is calculated</summary><p>In the sample chosen under Compare, match class, specialization and role across at least three kills. Average the players within 10 percentile points of P{pct}, including ties. With sparse samples use the closest rank. Peers shows selected players / eligible players. Active % uses damage active time. A one-player group is a single example. This is a local sample and assignments can differ.</p></details>
+      <details><summary>How P{pct} is calculated</summary><p>In the sample chosen under Compare, match {broader?'class and role':'class, specialization and role'} across at least three kills. Average the players within 10 percentile points of P{pct}, including ties. With sparse samples use the closest rank. Peers shows selected players / eligible players. Active % uses damage active time. A one-player group is a single example. This is a local sample and assignments can differ.</p></details>
       <div className="review-scroll"><table><thead><tr><th>Player</th><th>DPS</th><th>P{pct} mean</th><th>Gap</th><th>Gap %</th><th>Peers</th><th>Active %</th><th>Deaths</th><th>Review</th></tr></thead>
         <tbody>{display.map(r=>{
           const e=pull.events.deaths as {data?:{targetID:number}[];nextPageTimestamp?:number}

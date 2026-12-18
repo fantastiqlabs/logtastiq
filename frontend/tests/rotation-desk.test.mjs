@@ -32,3 +32,13 @@ test('cast shares count recorded abilities and merge ranks',()=>{
  assert.equal(castShare(p,1).get('Shot'),75)
  assert.equal(castShare(p,2),null)
 })
+test('cross-spec samples require explicit selection and preserve class and role',()=>{
+ const p={fight:{duration_ms:1000},tables:{damage:{data:{entries:[damage(1,100)]}}},player_details:{data:{playerDetails:{dps:[{id:1}]}}}}
+ const hunter={...player(1),specName:'Survival'}
+ const peers=[1,2,3,4,5].map(ref)
+ assert.equal(deficits(p,[hunter],peers,80)[0].goal,null)
+ assert.equal(deficits(p,[hunter],peers,80,true)[0].goal,400)
+ assert.equal(deficits(p,[{...hunter,subType:'Warlock'}],peers,80,true)[0].goal,null)
+ for(const r of peers)r.builds[1].role='tanks'
+ assert.equal(deficits(p,[hunter],peers,80,true)[0].goal,null)
+})

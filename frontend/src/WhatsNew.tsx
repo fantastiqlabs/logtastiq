@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['2.2.1', 'More rotation matches', 'Rotations now lets you include other specializations of the same class and role when exact matches are scarce. Check the reference builds before comparing talents and casts.'],
   ['2.2.0', 'Rotation Inspector and raid times', 'Open Rotations to rank DPS gaps and investigate deaths, targets, cast mix, debuffs, talents and gear by player. Raid times compares matched reports and separates boss kills, wipes, trash and gaps.'],
   ['2.1.1', 'More reliable report loading', 'Recover missing player lists without downloading the full fight again. Large caches clear expired entries in small batches.'],
   ['2.1.0', 'Boss goals and replay maps', 'Compare confirmed kills against P80 or set a boss time. Review DPS gaps, deaths, incoming damage and healing. Replay shows movement samples and dispel locations. Efficiency compares time between kills.'],

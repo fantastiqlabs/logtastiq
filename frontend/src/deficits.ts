@@ -25,7 +25,7 @@ export function band(peers:Peer[],pct:number){
   const values=new Set(sorted.filter((_,i)=>Math.abs(i-center)<=radius+1e-8).map(p=>p.dps))
   return sorted.filter(p=>values.has(p.dps))
 }
-export function deficits(pull:ProfilePull,roster:Member[],refs:Reference[],pct:number){
+export function deficits(pull:ProfilePull,roster:Member[],refs:Reference[],pct:number,broader=false){
   const mine=builds(pull)
   return roster.map(player=>{
     const damage=table(pull,'damage',player.id)
@@ -33,8 +33,8 @@ export function deficits(pull:ProfilePull,roster:Member[],refs:Reference[],pct:n
     const dps=damage&&Number.isFinite(damage.total)&&pull.fight.duration_ms>0?damage.total*1000/pull.fight.duration_ms:null
     const all=refs.flatMap(ref=>ref.fight.friendly_players.flatMap(id=>{
       const other=ref.builds?.[id],row=table(ref,'damage',id)
-      if(!other||!player.specName||!row||row.type!==player.subType||!Number.isFinite(row.total)||
-          ref.player_specs[id]!==player.specName||build?.role!==other.role)return []
+      if(!other||!player.subType||!row||row.type!==player.subType||!Number.isFinite(row.total)||
+          (!broader&&(!player.specName||ref.player_specs[id]!==player.specName))||build?.role!==other.role)return []
       return [{dps:row.total*1000/ref.fight.duration_ms,id,ref,build:other}]
     }))
     const peers=band(all,pct)

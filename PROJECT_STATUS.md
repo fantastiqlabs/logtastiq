@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## More rotation matches in v2.2.1
+
+Rotations now lets you include other specializations of the same class and role when exact matches are scarce. Check the reference builds before comparing talents and casts. See #99.
+
 ## Rotation Inspector and raid times in v2.2.0
 
 Open Rotations to rank DPS gaps and investigate deaths, targets, cast mix, debuffs, talents and gear by player. Raid times compares matched reports and separates boss kills, wipes, trash and gaps. See #99, #100 and #102. Percentile groups use matching class, specialization and role from at least three confirmed reference kills. Missing talent names retain IDs. Raid times uses the existing site-aware report endpoint, with no separate database or new access requirements.
