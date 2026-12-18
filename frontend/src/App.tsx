@@ -92,7 +92,7 @@ type Report = {
 }
 type Actor = { id: number; name: string; type: string; subType: string | null; specName?: string | null }
 type FightAnalysis = { fight: Fight; tables: Record<string, unknown>; events: Record<string, unknown>; player_details: unknown; actors: Actor[]; enemy_actors?: Actor[]; abilities?: Array<{ gameID?: number | string; id?: number | string; guid?: number | string; name: string }>; rankings?: { recent_parses: unknown; best_rankings: unknown } }
-type BenchmarkCandidate = { time_saved?: number; report_code: string; fight_id: number; title: string | null; guild: string | null; duration_seconds: number | null; fight_percentage?: number | null; rank_percent: number | null; composition_similarity: number | null; average_item_level: number | null; item_level_difference: number | null; matched_specs?: string[]; url: string }
+type BenchmarkCandidate = { roster_size?:number; time_saved?: number; report_code: string; fight_id: number; title: string | null; guild: string | null; duration_seconds: number | null; fight_percentage?: number | null; rank_percent: number | null; composition_similarity: number | null; average_item_level: number | null; item_level_difference: number | null; matched_specs?: string[]; url: string }
 type BenchmarkReference = { report_code: string; fight_id: number; title: string | null; fight: Fight; actors: Actor[]; player_specs: Record<string, string>; tables: Record<string, unknown>; events: Record<string, unknown>; player_details?: unknown }
 type Benchmarks = { status: 'available' | 'empty' | 'unavailable'; encounter: string | null; strictness: string; cohort_source: string; source: string; sample_size: number; match_basis: string[]; limitations: string[]; candidates: BenchmarkCandidate[]; reference_analyses: BenchmarkReference[] }
 type AbilityUptime = { name: string; percent: number | null }
@@ -891,7 +891,7 @@ function ReportPage({ code }: { code: string }) {
   const fights = live ? { ...fightsQuery, data: report.data?.fights, isLoading: report.isLoading } : fightsQuery
   const [planner,setPlanner] = useState({id:0,request:0})
   const [selectedFightId, setSelectedFightId] = useState<number | null>(null)
-  const [benchmarkStrictness, setBenchmarkStrictness] = useState('balanced')
+  const [benchmarkStrictness, setBenchmarkStrictness] = useState('flexible')
   const [benchmarkSource, setBenchmarkSource] = useState('nearby')
   const analysisFightId = selectedFightId ?? report.data?.fights.find((fight) => fight.encounter_id > 0)?.fight_id ?? null
   const selectedFight = report.data?.fights.find((fight) => fight.fight_id === analysisFightId)
@@ -1050,7 +1050,7 @@ function ReportPage({ code }: { code: string }) {
             fightName={analysis.data.fight.name} durationMs={analysis.data.fight.duration_ms} startTimeMs={analysis.data.fight.start_time_ms} casts={analysis.data.events.boss_casts} interrupts={analysis.data.events.interrupts} actors={encounterActors} abilities={analysis.data.abilities} />
           </Panel>
           <Panel active={space.view} show="compare">
-          <BenchmarkCard night={report.data} benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
+          <BenchmarkCard chooseFight={setSelectedFightId} night={report.data} benchmarks={benchmarks.data} analysis={analysis.data} players={playerStats} isLoading={benchmarks.isLoading} error={benchmarks.error?.message} strictness={benchmarkStrictness} onStrictnessChange={setBenchmarkStrictness} source={effectiveBenchmarkSource} onSourceChange={setBenchmarkSource} />
           </Panel>
           <Panel active={space.view} show="learn">
           <LearningPlan fightName={analysis.data.fight.name} players={playerStats} deaths={deathEvents} interruptCount={interruptEvents.length} interruptsAvailable={eventDataAvailable(analysis.data.events.interrupts)} deathsAvailable={eventDataAvailable(analysis.data.events.deaths)} />
@@ -1129,7 +1129,7 @@ function mean(values: number[]): number | null {
   return values.length ? values.reduce((total, value) => total + value, 0) / values.length : null
 }
 
-function BenchmarkCard({ night, benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { night: Report; benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
+function BenchmarkCard({ chooseFight, night, benchmarks, analysis, players, isLoading, error, strictness, onStrictnessChange, source, onSourceChange }: { chooseFight:(id:number)=>void; night: Report; benchmarks?: Benchmarks; analysis?: FightAnalysis; players: PlayerStats[]; isLoading: boolean; error?: string; strictness: string; onStrictnessChange: (value: string) => void; source: string; onSourceChange: (value: string) => void }) {
   const references = benchmarks?.reference_analyses ?? []
   const referencePlayers = references.map((reference) => ({ reference, players: benchmarkPlayerStats(reference) }))
   const raidDamage = distribution(referencePlayers.map(({ players: rows, reference }) => rows.reduce((total, player) => total + (player.dps ?? 0), 0)).filter((value) => value > 0))
@@ -1208,30 +1208,42 @@ function BenchmarkCard({ night, benchmarks, analysis, players, isLoading, error,
   const nearby = source === 'nearby'
   const fastest = source === 'fastest'
   const wipe = analysis?.fight.kill === false
+  const kill=wipe&&night.fights.find(f=>f.kill&&f.encounter_id===analysis?.fight.encounter_id&&f.difficulty===analysis.fight.difficulty)
+  const relaxed=['flexible','open','close'].includes(strictness)
   return <article id="raid-comparisons" className="analysis-card benchmark-card">
     <div className="card-heading"><div><h3>Comparable raid logs</h3>
-      <p>{nearby ? 'Shorter kills with similar class counts. Check roles and assignments before drawing conclusions.'
+      <p>{nearby && relaxed ? 'Closest available kills by time, faster or slower. All class combinations are eligible.' : nearby ? 'Shorter kills with similar class counts. Check roles and assignments before drawing conclusions.'
         : fastest ? 'The fastest available kills for this encounter, difficulty and roster size. Class overlap is shown for context.'
         : source === 'progression' ? 'Other attempts in this report with the same kill or wipe result.'
         : source === 'recent' ? 'Recent two-week parses from this roster, matched by specialization where possible.'
         : 'Public execution-ranked kills for this encounter and raid size.'}</p></div>
     </div>
+    {wipe&&<div className="review-controls">Wipes compare with other wipes in this report.
+      {kill?<button onClick={()=>{onSourceChange('nearby');chooseFight(kill.fight_id)}}>Compare kill #{kill.fight_id} with public logs</button>:<span>Choose a kill to see public rankings.</span>}</div>}
     {!wipe && <div className="review-controls peer-switch" role="group" aria-label="Compare with">
       {[['nearby','Similar raids'], ['fastest','Top speed kills'], ['execution','Top execution kills'],
         ['recent','Recent peer parses'], ['progression','Same-report attempts']].map(([id,label]) =>
-          <button key={id} aria-pressed={source === id} onClick={() => onSourceChange(id)}>{label}</button>)}
+          <button key={id} aria-pressed={source === id} onClick={() => {if(id==="fastest"&&strictness!=="flexible")onStrictnessChange("open");onSourceChange(id)}}>{label}</button>)}
     </div>}
-    {!fastest && <label className="benchmark-filter">MATCHING<select value={strictness} onChange={e => onStrictnessChange(e.target.value)}>
-      <option value="strict">{nearby ? 'Up to 5% faster · 90% class overlap' : 'Close · ±10%'}</option>
+    <label className="benchmark-filter">MATCHING<select aria-label="Matching" value={strictness} onChange={e => onStrictnessChange(e.target.value)}>
+      <option value="flexible">Any time · any composition · roster ±20%</option>
+      <option value="open">Any time · any composition · exact size</option>
+      {!fastest&&<option value="close">Time ±25% · any composition · exact size</option>}
+      {!fastest&&<><option value="strict">{nearby ? 'Up to 5% faster · 90% class overlap' : 'Close · ±10%'}</option>
       <option value="balanced">{nearby ? 'Up to 10% faster · 80% class overlap' : 'Balanced · ±20%'}</option>
-      <option value="broad">{nearby ? 'Up to 20% faster · 70% class overlap' : 'Broad · any duration'}</option>
-    </select></label>}
+      <option value="broad">{nearby ? 'Up to 20% faster · 70% class overlap' : 'Broad · any duration'}</option></>}
+    </select></label>
+    {strictness==='flexible'&&<p className="data-note">Roster sizes can vary by up to 20%. Check headcounts before comparing raid totals.</p>}
+    {benchmarks?.sample_size===0&&<div className="review-controls">
+      {strictness!=='flexible'&&<button onClick={()=>onStrictnessChange('flexible')}>Allow any time and composition</button>}
+      {!wipe&&<button onClick={()=>{onStrictnessChange('flexible');onSourceChange(source==='execution'?'nearby':'execution')}}>Try {source==='execution'?'speed':'execution'} rankings</button>}
+    </div>}
     {analysis && <Suspense fallback={null}><RaidCoach key={night.code+'-'+analysis.fight.fight_id} site={reportSite()} night={night} pull={analysis} players={players} peers={referencePlayers} /></Suspense>}
     {isLoading && <p className="analysis-empty">Loading public reference logs…</p>}
     {error && <p className="analysis-empty">Reference logs unavailable: {error}</p>}
     {benchmarks && <>
       <div className="benchmark-meta"><strong>{benchmarks.sample_size}</strong><span>{benchmarks.sample_size === 1 ? 'candidate log' : 'candidate logs'}</span><span className="benchmark-source">{benchmarks.source}</span></div>
-      {benchmarks.candidates.length > 0 ? <div className="benchmark-list">{benchmarks.candidates.map((candidate) => { const percentile = Number(candidate.rank_percent); return <a href={candidate.url} key={`${candidate.report_code}-${candidate.fight_id}`} target="_blank" rel="noreferrer"><span><strong>{candidate.guild ?? candidate.title ?? candidate.report_code}</strong><small>{candidate.title ?? `Report ${candidate.report_code}`}{candidate.duration_seconds === null ? '' : ` · ${formatDuration(candidate.duration_seconds * 1000)}`}{candidate.time_saved != null && ` · ${Math.abs(candidate.time_saved).toFixed(1)}s ${candidate.time_saved >= 0 ? 'quicker' : 'slower'}`}{candidate.fight_percentage === null || candidate.fight_percentage === undefined ? '' : ` · ${candidate.fight_percentage.toFixed(1)}% reported progress`}{candidate.composition_similarity === null ? '' : ` · ${(candidate.composition_similarity * 100).toFixed(0)}% class overlap`}{candidate.average_item_level === null ? '' : ` · ilvl ${candidate.average_item_level.toFixed(1)}`}{candidate.matched_specs?.length ? ` · surfaced by ${candidate.matched_specs.join(', ')}` : ''}</small></span><span>{candidate.rank_percent !== null && Number.isFinite(percentile) ? `${percentile.toFixed(1)}%` : 'VIEW LOG'} <ExternalLink size={12} /></span></a>})}</div> : <p className="analysis-empty">{benchmarks.status === 'unavailable' ? benchmarks.limitations[benchmarks.limitations.length - 1] : nearby ? 'No similar kills found in the sampled rankings. Try a wider match or Top speed kills.' : 'No reference logs met these matching criteria.'}</p>}
+      {benchmarks.candidates.length > 0 ? <div className="benchmark-list">{benchmarks.candidates.map((candidate) => { const percentile = Number(candidate.rank_percent); return <a href={candidate.url} key={`${candidate.report_code}-${candidate.fight_id}`} target="_blank" rel="noreferrer"><span><strong>{candidate.guild ?? candidate.title ?? candidate.report_code}</strong><small>{candidate.title ?? `Report ${candidate.report_code}`}{candidate.roster_size && ' · '+candidate.roster_size+' players'}{candidate.duration_seconds === null ? '' : ` · ${formatDuration(candidate.duration_seconds * 1000)}`}{candidate.time_saved != null && ` · ${Math.abs(candidate.time_saved).toFixed(1)}s ${candidate.time_saved >= 0 ? 'quicker' : 'slower'}`}{candidate.fight_percentage === null || candidate.fight_percentage === undefined ? '' : ` · ${candidate.fight_percentage.toFixed(1)}% reported progress`}{candidate.composition_similarity === null ? '' : ` · ${(candidate.composition_similarity * 100).toFixed(0)}% class overlap`}{candidate.average_item_level === null ? '' : ` · ilvl ${candidate.average_item_level.toFixed(1)}`}{candidate.matched_specs?.length ? ` · surfaced by ${candidate.matched_specs.join(', ')}` : ''}</small></span><span>{candidate.rank_percent !== null && Number.isFinite(percentile) ? `${percentile.toFixed(1)}%` : 'VIEW LOG'} <ExternalLink size={12} /></span></a>})}</div> : <p className="analysis-empty">{benchmarks.status === 'unavailable' ? benchmarks.limitations[benchmarks.limitations.length - 1] : nearby ? 'No similar kills found in the sampled rankings. Try a wider match or Top speed kills.' : 'No reference logs met these matching criteria.'}</p>}
       {references.length > 0 && <>
         <section className="benchmark-summary"><div className="card-heading"><div><h4>Raid output vs matched reference logs</h4><p>Per-second totals compared with the median of the selected cohort.</p></div><span>{references.length} LOGS</span></div><div className="benchmark-metrics"><div><span>Raid DPS</span><strong>{formatMetric(selectedRaidDps)}</strong><small>reference median {raidDamage ? formatMetric(raidDamage.median) : '—'}{raidDamage ? ` · ${raidDamage.count} logs${versusMedian(selectedRaidDps, raidDamage)}` : ''}</small></div><div><span>Raid HPS</span><strong>{formatMetric(selectedRaidHps)}</strong><small>reference median {raidHealing ? formatMetric(raidHealing.median) : '—'}{raidHealing ? ` · ${raidHealing.count} logs${versusMedian(selectedRaidHps, raidHealing)}` : ''}</small></div><div><span>Damage taken / sec</span><strong>{formatMetric(selectedTakenRate)}</strong><small>reference median {raidTakenRate ? formatMetric(raidTakenRate.median) : '—'}{raidTakenRate ? ` · ${raidTakenRate.count} logs` : ''}</small></div><div><span>Deaths</span><strong>{deaths === null ? '—' : deaths}</strong><small>reference median {deathMedian ? `${deathMedian.median.toFixed(1)} · n=${deathMedian.count}` : '—'}</small></div><div><span>Interrupts landed</span><strong>{interrupts === null ? '—' : interrupts}</strong><small>reference median {interruptMedian ? `${interruptMedian.median.toFixed(1)} · n=${interruptMedian.count}` : '—'}</small></div></div></section>
         {raidReviewPrompts.length > 0 && <aside className="benchmark-highlights"><strong>Differences to review</strong><ul>{raidReviewPrompts.map((prompt) => <li key={prompt}>{prompt}</li>)}</ul><small>Prompts appear only when at least three reference kills are available. They point to evidence for review and do not assign fault.</small></aside>}

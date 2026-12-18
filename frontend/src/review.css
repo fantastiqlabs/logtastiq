@@ -86,3 +86,12 @@ body[data-theme=light] .replay .heal { color:#116650; }
 .planner form { padding:10px; border-left:2px solid var(--accent); }
 .planner form p:empty { display:none; }
 .planner .review-controls > * { min-width:0; max-width:100%; }
+
+.review.raid-coach .review-scroll { max-height:none; margin-bottom:16px; }
+.review.raid-coach .review-controls { justify-content:space-between; margin:0 0 12px; }
+.review.raid-coach .review-controls h3 { margin:0; font-size:1.2rem; }
+.review.raid-coach table :is(th,td):nth-child(n+2):nth-child(-n+5) { text-align:right; font-variant-numeric:tabular-nums; }
+.review.raid-coach table td:nth-child(2) { font-weight:700; }
+.review.raid-coach tbody th { text-align:left; font-size:.85rem; }
+.review.raid-coach summary,.review .ranged-kit summary { cursor:pointer; color:var(--accent); padding-block:10px; }
+.review .ranged-kit { margin-block:14px; border-block:1px solid var(--line); }

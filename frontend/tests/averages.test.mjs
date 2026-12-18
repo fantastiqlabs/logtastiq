@@ -24,3 +24,9 @@ test('ammo requires an explicit equipment field',()=>{
   assert.equal(ammunition(undefined,{ammo:{name:'Test arrow'}}),'Test arrow')
   assert.equal(ammunition({ammoItemID:123}),'Item #123')
 })
+test('partial overhealing records neither erase nor dilute known values',()=>{
+  const healing={data:{entries:[{id:1,total:150,overheal:50},{id:2,total:500}]}}
+  const report={...pull,tables:{healing}}
+  assert.equal(measures(report,[1,2],false).overheal,25)
+  assert.equal(measures(report,[2],true).overheal,null)
+})

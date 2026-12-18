@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Clearer raid comparisons in v2.0.1
+
+Compare faster or slower kills with any composition and up to 20% difference in raid size. See all eight rows together and check how many healing entries include overhealing. Missing values stay out of the average. See #96.
+
 ## Personal raid coach in v2.0.0
 
 Open Compare and choose the raid or a player to see eight metrics, matched averages and next-raid tips. Readiness now lists ranged weapons, scopes and ammo when reported. Pick Christmas under Color theme for festive lights and evergreen panels. See #96.

@@ -5,7 +5,7 @@ import json
 from typing import Any
 
 from app.services.progression import QUERY as PROGRESSION_QUERY, timelines
-from app.services.raid_peers import MATCHES, speed_rows
+from app.services.raid_peers import MATCHES, OPEN_MATCHES, speed_rows
 from app.services.class_review import STREAMS, normalize_review, review_query
 from app.services.report_normalizer import normalize_fight, normalize_report
 from app.services.report_parser import REPORT_HOSTS, ReportSite
@@ -759,7 +759,7 @@ class ReportService:
         self.cache.set(cache_key, result)
         return result
 
-    async def _get_benchmark_report(self, candidate: dict[str, Any], target_encounter_id: int, target_difficulty: int, target_size: int, target_kill: bool = True) -> dict[str, Any] | None:
+    async def _get_benchmark_report(self, candidate: dict[str, Any], target_encounter_id: int, target_difficulty: int, target_size: int, target_kill: bool = True, size_margin: int = 0) -> dict[str, Any] | None:
         data = await self.client.query(BENCHMARK_REPORT_QUERY, {
             "code": candidate["report_code"],
             "fightId": candidate["fight_id"],
@@ -776,7 +776,7 @@ class ReportService:
             normalized_fight["encounter_id"] != target_encounter_id
             or normalized_fight.get("difficulty") != target_difficulty
             or normalized_fight.get("kill") is not target_kill
-            or len(normalized_fight.get("friendly_players") or []) != target_size
+            or abs(len(normalized_fight.get("friendly_players") or []) - target_size) > size_margin
         ):
             return None
         participant_ids = set(normalized_fight.get("friendly_players") or [])
@@ -810,8 +810,9 @@ class ReportService:
 
     async def get_benchmarks(self, code: str, fight_id: int, strictness: str = "balanced", cohort_source: str = "recent") -> dict[str, Any]:
         """Return public encounter reports matched by raid size, duration, and available roster data."""
-        if strictness not in {"strict", "balanced", "broad"}:
-            raise ValueError("Benchmark strictness must be strict, balanced, or broad.")
+        relaxed = strictness in OPEN_MATCHES
+        if strictness not in {"strict", "balanced", "broad"} and not relaxed:
+            raise ValueError("Unknown benchmark matching option.")
         if cohort_source not in {"recent", "execution", "progression", "nearby", "fastest"}:
             raise ValueError("Unknown benchmark source.")
         report = await self.get_report(code)
@@ -820,6 +821,7 @@ class ReportService:
             raise ReportNotFoundError("Fight was not found in this report.")
         difficulty = fight.get("difficulty")
         roster_size = len(fight.get("friendly_players") or [])
+        margin = roster_size // 5 if strictness == "flexible" else 0
         ranking_size = 40 if self.host == REPORT_HOSTS["forever"] and fight["encounter_id"] == 251084 else roster_size
         if fight["encounter_id"] <= 0 or not isinstance(difficulty, int) or roster_size <= 0:
             return _unavailable_benchmarks(fight, strictness, "This pull is missing encounter, difficulty, or roster-size data.", cohort_source)
@@ -844,11 +846,11 @@ class ReportService:
         if sum(target_classes.values()) != roster_size:
             target_classes = {}
         if speed:
-            if nearby and not target_classes:
+            if nearby and not relaxed and not target_classes:
                 return _unavailable_benchmarks(fight, strictness, "Complete class counts are required to match similar raids.", cohort_source)
             rows = await speed_rows(self.client, fight, ranking_size, target_classes, strictness, not nearby)
             encounter_name = fight["name"]
-            source_label = "Similar raids · slightly faster" if nearby else "Top speed kills"
+            source_label = ("Closest kill times" if relaxed else "Similar raids · slightly faster") if nearby else "Top speed kills"
             matched_specs = {}
         elif cohort_source == "progression":
             rows = []
@@ -858,7 +860,7 @@ class ReportService:
                     or attempt["encounter_id"] != fight["encounter_id"]
                     or attempt.get("difficulty") != difficulty
                     or attempt.get("kill") is not fight["kill"]
-                    or len(attempt.get("friendly_players") or []) != roster_size
+                    or abs(len(attempt.get("friendly_players") or []) - roster_size) > margin
                 ):
                     continue
                 rows.append({
@@ -915,14 +917,16 @@ class ReportService:
             encounter_name = fight["name"]
             source_label = "Warcraft Logs recent two-week spec parses"
         duration_seconds = fight["duration_ms"] / 1000
-        duration_tolerance = {"strict": 0.10, "balanced": 0.20, "broad": None}[strictness]
-        progress_tolerance = {"strict": 10.0, "balanced": 20.0, "broad": None}[strictness] if cohort_source == "progression" and fight["kill"] is False else None
+        duration_tolerance = {"strict": 0.10, "balanced": 0.20, "broad": None}.get(strictness)
+        progress_tolerance = {"strict": 10.0, "balanced": 20.0, "broad": None}.get(strictness) if cohort_source == "progression" and fight["kill"] is False else None
         target_ilvl = fight.get("average_item_level") or _average_item_level(analysis.get("player_details"))
-        composition_floor = {"strict": 0.80, "balanced": 0.60, "broad": None}[strictness]
-        item_level_tolerance = {"strict": 3.0, "balanced": 6.0, "broad": None}[strictness]
+        composition_floor = {"strict": 0.80, "balanced": 0.60, "broad": None}.get(strictness)
+        item_level_tolerance = {"strict": 3.0, "balanced": 6.0, "broad": None}.get(strictness)
         if speed:
             item_level_tolerance = None
-            duration_tolerance, composition_floor = MATCHES[strictness] if nearby else (None, 0.0)
+            duration_tolerance, composition_floor = MATCHES.get(strictness, (None, 0.0)) if nearby else (None, 0.0)
+        if strictness == "close" and cohort_source != "fastest":
+            duration_tolerance = 0.25
         candidate_rows = []
         seen_candidates: set[tuple[str, int]] = set()
         for row in rows:
@@ -960,7 +964,7 @@ class ReportService:
         for batch_start in range(0, len(candidate_rows), 5):
             batch = candidate_rows[batch_start:batch_start + 5]
             loaded = await asyncio.gather(*(
-                self._get_benchmark_report(candidate, fight["encounter_id"], difficulty, roster_size, fight["kill"] is True)
+                self._get_benchmark_report(candidate, fight["encounter_id"], difficulty, roster_size, fight["kill"] is True, margin)
                 for candidate in batch
             ), return_exceptions=True)
             for candidate, reference in zip(batch, loaded):
@@ -972,7 +976,8 @@ class ReportService:
                 reference_fight = reference["fight"]
                 candidate_duration = reference_fight["duration_ms"] / 1000
                 candidate["duration_seconds"] = candidate_duration
-                if nearby and not 0 < candidate_duration < duration_seconds:
+                candidate["roster_size"] = len(reference_fight.get("friendly_players") or [])
+                if nearby and not relaxed and not 0 < candidate_duration < duration_seconds:
                     continue
                 if speed and duration_seconds:
                     candidate["time_saved"] = round(duration_seconds - candidate_duration, 2)
@@ -1039,9 +1044,9 @@ class ReportService:
             "match_basis": [
                 "same encounter",
                 "same difficulty",
-                f"same raid size ({roster_size})",
+                f"raid size {roster_size} ± {margin}" if margin else f"same raid size ({roster_size})",
                 "public speed rankings" if speed else "same-report attempts with the same kill/wipe result" if cohort_source == "progression" else "same-spec recent rankings" if cohort_source == "recent" else "execution leaderboard kills",
-                f"up to {int(duration_tolerance * 100)}% shorter" if nearby else f"pull duration within {int(duration_tolerance * 100)}%" if duration_tolerance is not None else "duration not filtered",
+                f"up to {int(duration_tolerance * 100)}% shorter" if nearby and not relaxed else f"pull duration within {int(duration_tolerance * 100)}%" if duration_tolerance is not None else "duration not filtered",
                 f"wipe progress within ±{progress_tolerance:.0f} percentage points when reported" if progress_tolerance is not None else "wipe progress not filtered",
                 f"class composition overlap ≥ {int(composition_floor * 100)}%" if composition_floor and target_classes else "class composition not filtered",
                 f"average item level within ±{item_level_tolerance:.0f}" if item_level_tolerance is not None and target_ilvl is not None else "item level not filtered",

@@ -316,6 +316,10 @@ def test_similar_groups_and_fastest_have_separate_time_and_class_filters():
     assert [c["time_saved"] for c in top["candidates"]] == [20, 3]
     client.peer_reports[("PeerA123", 10)]["fights"][0]["endTime"] = 70001
     assert asyncio.run(service.get_benchmarks("Guild123", 1, "broad", "nearby"))["status"] == "empty"
+    wide = asyncio.run(service.get_benchmarks("Guild123", 1, "flexible", "nearby"))
+    assert wide["sample_size"] == 2
+    assert wide["candidates"][0]["report_code"] == "PeerA123"
+    assert wide["candidates"][0]["duration_seconds"] > 60
 
 
 def test_slightly_faster_search_prefers_matching_rosters_near_midpoint():

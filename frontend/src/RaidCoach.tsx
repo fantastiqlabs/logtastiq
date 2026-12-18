@@ -1,5 +1,5 @@
 import {useState} from 'react'
-import {average,matches,measures,type Member,type Pull} from './averages'
+import {healingCoverage,average,matches,measures,type Member,type Pull} from './averages'
 import {gearReview} from './coaching'
 import {validNight,type SavedNight} from './history'
 import {LogLink} from './LogLink'
@@ -29,6 +29,7 @@ export default function RaidCoach({night,site,pull,players,peers}:Props){
   const [id,select]=useState(0)
   const who=players.find(p=>p.id===id)
   const roster=who?[who]:players
+  const coverage=healingCoverage(pull,roster.map(p=>p.id))
   const current=measures(pull,roster.map(p=>p.id),!!who)
   const seen=new Set([night.code+'-'+pull.fight.fight_id])
   const samples=peers.flatMap(({reference:r,players:group})=>{
@@ -73,7 +74,7 @@ export default function RaidCoach({night,site,pull,players,peers}:Props){
     <div className="review-scroll"><table><thead><tr><th>Metric</th><th>This pull</th><th>Average</th><th>Gap</th><th>Pulls</th><th>Evidence</th></tr></thead>
       <tbody>{rows.map(r=><tr key={r.key}><th>{r.label}</th><td>{r.format(r.value)}</td><td>{r.format(r.avg.value)}</td><td>{r.format(r.delta,true)}</td><td>{r.avg.n}</td>
         <td><LogLink {...target} source={r.key==='speed'?undefined:who?.id} tab={r.tab}/></td></tr>)}</tbody></table></div>
-    <p>Gap = this pull minus average. Overhealing uses percentage points. Check roles and assignments before interpreting differences.</p>
+    <p>Gap = this pull minus average. Overhealing gap in percentage points · reported for {coverage.known.length} of {coverage.total} healing entries on this pull. Check roles and assignments before interpreting differences.</p>
     {!!samples.length&&<details><summary>Matched pulls</summary>{samples.map(s=><LogLink key={s.code+s.fight} site={site} {...s} label={s.code+' #'+s.fight}/>)}</details>}
     <h4>Next raid</h4>
     {tips.length?<ol>{tips.slice(0,3).map(t=><li key={t.tab}>{t.text} <LogLink {...target} tab={t.tab}/></li>)}</ol>:<p>No clear priority from this sample. Select a player to check gear and performance.</p>}

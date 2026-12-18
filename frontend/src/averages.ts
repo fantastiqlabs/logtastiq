@@ -9,6 +9,12 @@ export function average(values:(number|null)[]){
   const data=values.filter(valid)
   return {n:data.length,value:data.length?data.reduce((a,b)=>a+b,0)/data.length:null}
 }
+export function healingCoverage(p:Pull,ids:number[]){
+  const table=p.tables.healing as {data?:{entries?:Entry[]}}|null
+  const all=table?.data?.entries
+  const rows=Array.isArray(all)?all.filter(row=>ids.includes(row?.id)):[]
+  return {total:rows.length,known:rows.filter(r=>valid(r.total)&&valid(r.overheal))}
+}
 export function measures(p:Pull,ids:number[],personal:boolean){
   const time=p.fight.duration_ms/1000
   function entries(key:string){
@@ -27,12 +33,12 @@ export function measures(p:Pull,ids:number[],personal:boolean){
     if(!ids.length||block?.nextPageTimestamp!=null||!Array.isArray(block?.data))return null
     return block.data.filter(e=>ids.includes(Number(e[field]))).length/(personal?ids.length:1)
   }
-  const heals=entries('healing')
+  const heals=healingCoverage(p,ids).known
   const excess=heals.reduce((s,r)=>s+(r.overheal??0),0)
   const raw=excess+heals.reduce((s,r)=>s+r.total,0)
   return {
     dps:rate('damage'),taken:rate('damage_taken'),speed:p.fight.kill&&time>0?time:null,
-    overheal:raw>0&&heals.every(r=>valid(r.overheal)&&valid(r.total))?100*excess/raw:null,
+    overheal:raw>0?100*excess/raw:null,
     hps:rate('healing'),deaths:count('deaths'),interrupts:count('interrupts'),dispels:count('dispels')
   }
 }

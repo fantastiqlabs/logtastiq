@@ -110,7 +110,7 @@ async def get_fight_analysis(
 async def get_fight_benchmarks(
     report_code: str = REPORT_CODE_PATH,
     fight_id: int = Path(gt=0),
-    strictness: str = Query(default="balanced", pattern="^(strict|balanced|broad)$"),
+    strictness: str = Query(default="balanced", pattern="^(strict|balanced|broad|close|open|flexible)$"),
     source: str = Query(default="recent", pattern="^(recent|execution|progression|nearby|fastest)$"),
     service: ReportService = Depends(get_report_service),
 ) -> dict[str, Any]:

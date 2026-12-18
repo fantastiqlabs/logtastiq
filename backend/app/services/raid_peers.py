@@ -13,11 +13,15 @@ query RaidPeers($boss: Int!, $difficulty: Int!, $size: Int!, $page: Int!) {
 MATCHES = {"strict": (0.05, 0.90), "balanced": (0.10, 0.80), "broad": (0.20, 0.70)}
 
 
+OPEN_MATCHES = {"close", "open", "flexible"}
+
+
 async def speed_rows(client: Any, fight: dict, size: int, classes: dict, strictness: str, fastest: bool) -> list:
     target = fight["duration_ms"]
-    if not fastest and (not classes or target <= 0):
+    relaxed = strictness in OPEN_MATCHES
+    if not fastest and not relaxed and (not classes or target <= 0):
         return []
-    max_gain, min_overlap = MATCHES[strictness]
+    max_gain, min_overlap = MATCHES.get(strictness, (0, 0))
     parameters = {"boss": fight["encounter_id"], "difficulty": fight["difficulty"], "size": size}
     # WCL supports pages 1 to 20. Bisect towards a modest improvement, retaining
     # matching rows from every probe, including the closest adjacent pages.
@@ -34,7 +38,13 @@ async def speed_rows(client: Any, fight: dict, size: int, classes: dict, strictn
             return rows
         for row in rows:
             duration = row.get("duration")
-            if not isinstance(duration, (int, float)) or not target * (1 - max_gain) <= duration < target:
+            if not isinstance(duration, (int, float)) or duration <= 0:
+                continue
+            if relaxed:
+                if strictness != "close" or abs(duration - target) <= target * 0.25:
+                    scored.append((abs(target - duration), 0, row))
+                continue
+            if not target * (1 - max_gain) <= duration < target:
                 continue
             counts = Counter(a.get("class") for a in row.get("allCharacters") or [])
             if counts and sum(counts.values()) != sum(classes.values()):
