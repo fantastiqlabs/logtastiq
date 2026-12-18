@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['1.9.0', 'Raid leader assistant', 'Open Team → Raid planner to suggest assignments from recorded abilities, edit primary and backup duties, check for gaps and copy a Discord briefing.'],
   ['1.8.0', 'Guild progress', 'Open Entire raid → Guild Progress to save nights in this browser. Compare matching bosses, attendance, wipe counts, composition, survival and fastest kills. Remove saved nights at any time.'],
   ['1.7.0', 'Raid readiness', 'Open Readiness on a boss pull to check gear, class buffs, world buffs, potion timing and protection needs. Estimate supplies using raid duration and recorded wipes.'],
   ['1.6.0', 'Player report cards', 'In My Performance, choose a player and explore six evidence-backed measures. Review survival streaks, compare similar teammates and set personal utility and cooldown targets. Follow View on Warcraft Logs to inspect source data.'],

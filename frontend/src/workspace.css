@@ -100,3 +100,9 @@
 .readiness article h4 { margin-top:0; }
 .readiness button[aria-pressed=true] { color:var(--accent); }
 .readiness input { background:transparent; color:inherit; padding:6px; border:1px solid var(--line); width:86px; }
+.leader-assistant { border:1px solid var(--line); border-radius:12px; padding:16px; margin:12px 0; background:var(--panel,transparent); }
+.leader-assistant h4 { margin-top:0; color:var(--accent); }
+.leader-assistant textarea { width:100%; display:block; background:var(--ground,transparent); color:inherit; padding:12px; border:1px solid var(--line); border-radius:8px; margin:10px 0; }
+.leader-assistant summary { cursor:pointer; margin-top:12px; color:var(--accent); }
+.leader-assistant button:disabled { opacity:.6; cursor:default; }
+.plan-open { color:var(--cool,var(--theme-accent-cool)); padding:9px 15px; border:1px solid currentColor; border-radius:7px; margin:12px 0; }

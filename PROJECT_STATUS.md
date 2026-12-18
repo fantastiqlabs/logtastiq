@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid leader assistant in v1.9.0
+
+Open Team → Raid planner to suggest assignments from recorded abilities, edit primary and backup duties, check for gaps and copy a Discord briefing. See #95.
+
 ## Guild progress in v1.8.0
 
 Open Entire raid → Guild Progress to save nights in this browser. Compare matching bosses, attendance, wipe counts, composition, survival and fastest kills. Remove saved nights at any time. See #94.

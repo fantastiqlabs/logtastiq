@@ -98,3 +98,54 @@ export function overlaps(events:EventRow[],spells:Set<string>,duration:number) {
   }
   return results
 }
+
+export function suggestPlans(players:Player[],events:EventRow[]) {
+  const groups=new Map<string,Map<string,number>>()
+  const playersById=new Map(players.map(p=>[p.id,p]))
+  const targets=new Map<string,Map<string,number>>()
+  for(const [,kind,id,target,name,spell,amount] of events){
+    const p=playersById.get(id)
+    if(!p||!provider(players,p.name))continue
+    const duty=kind==='interrupt'?'Interrupt':kind==='dispel'?'Dispel':
+      kind==='apply'&&/^Curse of /i.test(spell)?'Debuff':
+      kind==='cast'&&/^(Shield Wall|Last Stand|Divine Shield|Blessing of Protection|Barkskin|Ice Block|Power Word: Shield|Divine Protection|Ice Barrier)$/i.test(spell)?'Defensive':
+      kind==='heal'&&id!==target&&playersById.has(target)&&amount?'Healing':''
+    if(!duty||!spell||/^Ability \d+$/.test(spell))continue
+    const key=duty==='Healing'?duty:duty+'|'+spell
+    const weights=groups.get(key)??new Map<string,number>()
+    weights.set(p.name,(weights.get(p.name)??0)+(duty==='Healing'?amount!:1))
+    groups.set(key,weights)
+    if(duty==='Healing'&&name&&provider(players,name)){
+      const values=targets.get(p.name)??new Map<string,number>()
+      values.set(name,(values.get(name)??0)+amount!)
+      targets.set(p.name,values)
+    }
+  }
+  const plans:Plan[]=[]
+  const assigned=new Set<string>()
+  for(const [key,weights] of groups){
+    const [job,spell='']=key.split('|')
+    const names=[...weights.keys()].sort((a,b)=>weights.get(b)!-weights.get(a)!)
+    const primary=job==='Debuff'?names.find(n=>!assigned.has(n)):names[0]
+    if(!primary)continue
+    if(job==='Debuff')assigned.add(primary)
+    const turns=['Interrupt','Healing','Defensive'].includes(job)?names:[primary]
+    for(const [i,person] of turns.entries()){
+      if(job==='Healing'&&weights.get(person)!<Math.max(...weights.values())*.15)continue
+      const ally=job==='Healing'?[...(targets.get(person)??[])].sort((a,b)=>b[1]-a[1])[0]?.[0]:undefined
+      const backup=names.length>1 && job!=='Defensive'?names[(names.indexOf(person)+1)%names.length]:''
+      plans.push({...blank,job,spell,primary:person,backup,targets:ally?[ally]:[],
+        phase:job==='Interrupt'?'Turn '+(i+1):''})
+    }
+  }
+  return plans
+}
+
+export function briefing(boss:string,plans:Plan[]){
+  const clean=(s:string)=>s.replace(/[@`*_~<>\r\n]/g,' ')
+  return ['**'+clean(boss)+' · Raid plan**',...plans.map(p=>[
+    clean(p.job),clean(p.phase),clean(p.spell),clean(p.primary),
+    p.backup?'backup '+clean(p.backup):'',p.targets.length?'→ '+p.targets.map(clean).join(', '):'',
+    p.from||p.until?p.from+'s–'+(p.until==null?'end':p.until+'s'):'',
+    p.interval?'refresh every '+p.interval+'s':''].filter(Boolean).join(' · '))].join('\n')
+}

@@ -1019,6 +1019,7 @@ function ReportPage({ code }: { code: string }) {
             incoming={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/incoming`,{end:String(analysis.data.fight.end_time_ms)})}/>
           </Panel>
           <Panel active={space.view} show="team">
+          <button className="plan-open" onClick={()=>setPlanner(previous=>({id:analysis.data!.fight.fight_id,request:previous.request+1}))}>Open raid planner</button>
           <ClassReview startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
             pulls={report.data.fights.filter(f => f.encounter_id === analysis.data?.fight.encounter_id).map(f => ({
               id: f.fight_id, boss: f.name, duration: f.duration_ms,

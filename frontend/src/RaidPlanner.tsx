@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { blank, inspectPlan, jobs, overlaps, provider, readPlans, type Plan } from './planner'
+import { suggestPlans, briefing, blank, inspectPlan, jobs, overlaps, provider, readPlans, type Plan } from './planner'
 import { time, unique, type EventRow, type Sample } from './coverage'
 
 export function RaidPlanner({samples}:{samples:Sample[]}) {
@@ -16,6 +16,8 @@ export function RaidPlanner({samples}:{samples:Sample[]}) {
 
 function Planner({sample,scope}:{sample:Sample;scope:string}) {
   const {players}=sample.data
+  const [preview,setPreview]=useState(false)
+  const [message,setMessage]=useState('')
   const [problem,setProblem]=useState('')
   const [plans,setPlans]=useState<Plan[]>(() => {
     try { return readPlans(localStorage.getItem(scope)) }
@@ -48,6 +50,7 @@ function Planner({sample,scope}:{sample:Sample;scope:string}) {
   const defensive = new Set(plans.filter(p=>p.job==='Defensive').flatMap(p=>p.spell.split('|').map(s=>s.trim())))
   const combined = overlaps(events,defensive,sample.duration)
   const save = (next:Plan[]) => {
+    setMessage('')
     setPlans(next)
     setProblem('')
     try { localStorage.setItem(scope,JSON.stringify(next)) }
@@ -70,6 +73,11 @@ function Planner({sample,scope}:{sample:Sample;scope:string}) {
       default: return true
     }
   })
+  const proposed=suggestPlans(players,events)
+  const duties=['Debuff','Interrupt','Dispel','Healing','Defensive']
+  const covered=(plan:Plan)=>provider(players,plan.primary) && proposed.some(p=>p.job===plan.job&&p.spell===plan.spell&&(p.primary===plan.primary||p.backup===plan.primary))
+  const gaps=duties.filter(job=>!proposed.some(p=>p.job===job))
+  const text=briefing(sample.boss,plans)
   return <section className="planner">
     <div className="review-controls"><strong>Raid planner · #{sample.id}</strong>
       <button aria-pressed={brief} onClick={()=>setBrief(!brief)}>{brief?'Full timeline':'Between pulls'}</button>
@@ -77,6 +85,25 @@ function Planner({sample,scope}:{sample:Sample;scope:string}) {
     {query.isLoading && <p>Loading additional events…</p>}
     {query.isError && <p>Extra raid events unavailable. Evidence is partial. <button onClick={()=>query.refetch()}>Retry</button></p>}
     {!!query.data?.incomplete.length && <p>Partial streams · {query.data.incomplete.join(', ')}</p>}
+    <div className="leader-assistant">
+      <h4>Raid leader assistant</h4>
+      <p>Suggestions use observed casts and successful actions on this pull. Healing targets reflect recorded volume. Check talents, cooldowns, groups and tank assignments before sharing.</p>
+      <button disabled={query.isLoading} aria-expanded={preview} onClick={()=>setPreview(!preview)}>{preview?'Hide suggestions':'Suggest assignments'}</button>
+      {preview&&<>
+        <p>{gaps.length?'No confirmed provider for '+gaps.join(', ')+'. Check the roster or assign manually.':'Recorded providers in all five categories.'}</p>
+        <div className="review-scroll"><table><thead><tr><th>Duty</th><th>Ability / target</th><th>Primary</th><th>Backup</th><th>Draft</th></tr></thead>
+          <tbody>{proposed.map((p,i)=>{
+            const used=plans.some(x=>x.job===p.job&&x.spell===p.spell&&x.primary===p.primary)
+            return <tr key={i}><td>{p.job} {p.phase}</td><td>{p.spell||p.targets.join(', ')||'Raid'}</td><td>{p.primary}</td><td>{p.backup||'—'}</td>
+              <td><button disabled={used||edit>=0} onClick={()=>save([...plans,p])}>{used?'Added':'Add to plan'}</button></td></tr>
+          })}</tbody></table></div>
+      </>}
+      {!!plans.length&&<details><summary>Discord briefing · {plans.length} duties</summary>
+        {plans.filter(p=>!covered(p)||p.backup&&!provider(players,p.backup)).map((p,i)=><p key={i}>Verify {p.primary} · {p.job} and backup against this roster. Evidence is incomplete.</p>)}
+        <textarea readOnly rows={Math.min(10,plans.length+2)} value={text} aria-label="Discord preview" onFocus={e=>e.target.select()}/>
+        <button onClick={async()=>{try{await navigator.clipboard.writeText(text);setMessage('Copied')}catch{setMessage('Select the preview to copy manually.')}}}>Copy for Discord</button> <span role="status">{message}</span>
+      </details>}
+    </div>
     {problem && <p role="alert">{problem}</p>}
     {!brief && <details open={!plans.length || edit>=0}>
       <summary>{edit>=0?'Edit assignment':'Add assignment'}</summary>
