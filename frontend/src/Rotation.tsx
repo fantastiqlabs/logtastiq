@@ -113,6 +113,11 @@ function Ranked({ sample, player, casts }: Props) {
   const rows = abilities.map(spell => ({
     spell, own: casts.filter(e => e[5] === spell).length * 60000 / sample.duration, median: medianRate(peers, spell) ?? 0,
   })).sort((a,b) => (b.median - b.own) - (a.median - a.own))
+
+  // Determine role-specific metrics to show
+  const roleMetrics = getRoleMetrics(role)
+  const hasSufficientData = peers.length >= 3
+
   return <>
     <h4>Ranked kills · {site} · {site === "forever" && boss === 251084 ? "up to " : ""}{size} players · {sample.data.players.length} in pull · difficulty {difficulty}</h4>
     <div className="review-controls">
@@ -123,16 +128,51 @@ function Ranked({ sample, player, casts }: Props) {
         {sample.references?.map(r => <option key={r.url} value={r.url}>{r.label}</option>)}
       </select></label><a href="#raid-comparisons">Choose similar raids or top speed kills</a></>}
       {!reference && <label>Rank by <select value={metric} onChange={e => setMetric(e.target.value)}>
-        <option value="dps">DPS</option><option value="hps">HPS</option></select></label>}
+        <option value="dps">DPS</option><option value="hps">HPS</option>
+        {roleMetrics.map(m => <option key={m.key} value={m.key}>{m.label}</option>)}
+      </select></label>}
       <button disabled={!classes.includes(role) || query.isFetching} onClick={() => enabled ? query.refetch() : setRequested(reference?.url ?? params)}>{reference ? "Compare selected raid" : "Compare ranked kills"}</button>
     </div>
     {enabled && (query.isFetching ? <p>Checking public kills…</p> : query.isError ? <p>Rankings unavailable. Try again later.</p>
-      : !peers.length ? <p>No complete independent ranked kills available.</p> : <>
+      : !peers.length ? <p>No complete independent ranked kills available.</p> : !hasSufficientData ? <p>Insufficient data. Need at least 3 reference players for comparison. Found {peers.length}.</p> : <>
         <p>{peers.length} {role} {reference ? 'players from ' + reference.label : 'ranked kills'}. Compare fight lengths, specializations and assignments before changing your rotation. Wipes may end early.</p>
         {peers.map((p,i) => <p key={p.code + i}><a href={`https://${site}.warcraftlogs.com/reports/${p.code}#fight=${p.fight}`} target="_blank" rel="noreferrer">{p.spec} · {time(p.duration)}</a> · {p.casts.slice(0,6).map(c => c[1]).join(' → ')}</p>)}
         {rows[0]?.median > rows[0]?.own && <p>Check whether {rows[0].spell} fits your assignment. The sample used it more often.</p>}
         <div className="review-scroll"><table><thead><tr><th>Ability</th><th>{player.name} / min</th><th>{reference ? 'Raid' : 'Ranked'} median / min</th></tr></thead>
           <tbody>{rows.map(r => <tr key={r.spell}><td>{r.spell}</td><td>{r.own.toFixed(1)}</td><td>{r.median.toFixed(1)}</td></tr>)}</tbody></table></div>
+        {roleMetrics.map(m => renderRoleMetric(m, peers, reference, sample.duration))}
       </>)}
   </>
+}
+
+function getRoleMetrics(role: string) {
+  // Role detection based on class subType
+  const healerClasses = ['Shaman', 'Priest', 'Paladin', 'Druid']
+  const tankClasses = ['Warrior', 'Paladin']
+  if (healerClasses.includes(role)) return [
+    { key: 'hps', label: 'Effective HPS', format: (v: number) => v.toFixed(1) },
+    { key: 'overhealing_pct', label: 'Overhealing %', format: (v: number) => v.toFixed(1) + '%' },
+    { key: 'dispels', label: 'Dispels / s', format: (v: number) => v.toFixed(2) },
+  ]
+  if (tankClasses.includes(role)) return [
+    { key: 'damage_taken_per_s', label: 'Damage taken / s', format: (v: number) => v.toFixed(1) },
+    { key: 'dispels', label: 'Dispels / s', format: (v: number) => v.toFixed(2) },
+  ]
+  // DPS gets DPS (already shown in ability table) and dispels
+  return [
+    { key: 'dispels', label: 'Dispels / s', format: (v: number) => v.toFixed(2) },
+  ]
+}
+
+function renderRoleMetric(metric: { key: string; label: string; format: (v: number) => string }, peers: Peer[], reference: any, sampleDuration: number) {
+  const ownValue = peers.find(p => p.code === peers[0]?.code && p.fight === peers[0]?.fight)?.[metric.key as keyof Peer]
+  const median = medianMetric(peers, metric.key as keyof Peer)
+  const hasOwn = ownValue != null
+  const hasMedian = median != null
+
+  if (!hasOwn && !hasMedian) return null
+
+  return <div key={metric.key} className="role-metric">
+    <p><strong>{metric.label}</strong>: {hasOwn ? metric.format(ownValue as number) : '—'} {reference ? 'vs' : 'vs'} {hasMedian ? metric.format(median) : 'Insufficient data'}</p>
+  </div>
 }

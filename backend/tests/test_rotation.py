@@ -75,3 +75,54 @@ def test_ranked_preparation_only_for_matched_actor():
     assert sample["weaponBuff"] and sample["buffs"] == ["Well Fed"]
     info["nextPageTimestamp"] = 1200
     assert "buffs" not in peer_sample({**REPORT, "info": info}, RANK, filters)
+
+
+def test_role_specific_metrics_extraction():
+    filters = {"class": "Priest", "size": 20, "difficulty": 3, "boss": 3337}
+    rank = dict(report=dict(code="xyz", fightID=1), name="Healer", spec="Holy", **{"class": "Priest"})
+    player = dict(id=2, type="Player", name="Healer", subType="Priest")
+    duration_ms = 2500
+    heal_entries = [
+        {"sourceID": 2, "total": {"amount": {"healing": 10000}}, "overheal": 2500},
+    ]
+    dt_entries = [
+        {"sourceID": 2, "total": {"damageTaken": {"damage": 5000}}},
+    ]
+    dispel_data = [
+        {"type": "dispel", "sourceID": 2},
+        {"type": "dispel", "sourceID": 2},
+        {"type": "dispel", "sourceID": 1},
+    ]
+    report = {
+        "masterData": {"actors": [player], "abilities": [dict(gameID=3, name="Flash Heal")]},
+        "fights": [dict(FIGHT, startTime=500, endTime=3000)],
+        "events": {"data": [dict(type="cast", timestamp=900, abilityGameID=3, sourceID=2)]},
+        "damageTaken": {"data": {"entries": dt_entries}},
+        "healing": {"data": {"entries": heal_entries}},
+        "dispelEvents": {"data": dispel_data, "nextPageTimestamp": None},
+    }
+    sample = peer_sample(report, rank, filters)
+    assert sample is not None
+    assert sample.get("hps") == 4000  # 10000 / 2.5s
+    assert sample.get("overhealing_pct") == 25.0  # 2500 / 10000 * 100
+    assert sample.get("damage_taken_per_s") == 2000  # 5000 / 2.5s
+    assert sample.get("dispels") == 2  # 2 dispels by player
+
+
+def test_insufficient_data_for_role_metrics():
+    filters = {"class": "Warrior", "size": 20, "difficulty": 3, "boss": 3337}
+    rank = dict(report=dict(code="xyz", fightID=1), name="Tank", spec="Protection", **{"class": "Warrior"})
+    player = dict(id=2, type="Player", name="Tank", subType="Warrior")
+    report = {
+        "masterData": {"actors": [player], "abilities": [dict(gameID=3, name="Shield Bash")]},
+        "fights": [dict(FIGHT, startTime=500, endTime=3000)],
+        "events": {"data": [dict(type="cast", timestamp=900, abilityGameID=3, sourceID=2)]},
+        "damageTaken": {"data": {"entries": []}},
+        "healing": {"data": {"entries": []}},
+        "dispelEvents": {"data": [], "nextPageTimestamp": None},
+    }
+    sample = peer_sample(report, rank, filters)
+    assert sample is not None
+    assert sample.get("hps") is None
+    assert sample.get("damage_taken_per_s") is None
+    assert sample.get("dispels") == 0
