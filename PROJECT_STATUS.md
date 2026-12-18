@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Forever talent trees in v2.3.0
+
+Open Rotations, choose Analyze beside a player and select Talents. See all three class trees, hover for ranks and peer picks, or click to pin a talent. See #102.
+
 ## Clearer cast gaps in v2.2.2
 
 Open the full cast timeline to see gaps highlighted at your selected threshold. Single-player reviews hide redundant selectors. See #99.

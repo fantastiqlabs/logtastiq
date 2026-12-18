@@ -1,3 +1,4 @@
+import {TalentTrees} from './TalentTrees'
 import {useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import {deficits,castShare,table,type ProfilePull,type Reference} from './deficits'
@@ -34,7 +35,6 @@ function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string
   const mixes=peers.flatMap(v=>{const mix=castShare(v.ref,v.id);return mix?[mix]:[]})
   const keys=[...new Set([...(mine?.keys()??[]),...mixes.flatMap(m=>[...m.keys()])])].sort((a,b)=>(mine?.get(b)??0)-(mine?.get(a)??0))
   const trees=peers.map(r=>r.build.ranks).filter(t=>Object.keys(t).length)
-  const talents=[...new Set([...(build?Object.keys(build.ranks):[]),...trees.flatMap(t=>Object.keys(t))])]
   const stats=build?.stats??{}
   const active=damage?.activeTime
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)
@@ -59,8 +59,7 @@ function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string
       })}</tbody></table>{!keys.length&&<p>No ability counts recorded.</p>}</>}
     {section==='Debuffs'&&<><p>Observed debuff uptime as a share of the full pull. Adds may only be present briefly.</p>
       {aura?.length?<table><thead><tr><th>Debuff</th><th>Target</th><th>Uptime</th></tr></thead><tbody>{aura.map((a,i)=><tr key={i}><td>{spell(a.ability)}</td><td>{pull.enemy_actors?.find(e=>e.id===a.target)?.name??'#'+a.target} {a.instance||''}</td><td>{fmt(a.percent)}%</td></tr>)}</tbody></table>:<p>{aura?'No attributed debuff applications.':'Debuff events incomplete or unavailable.'}</p>}</>}
-    {section==='Talents'&&<><p>Ranks by logged talent ID · {trees.length} comparable trees. Missing trees are excluded. Unnamed talents retain their IDs.</p>
-      {talents.length?<table><thead><tr><th>Talent</th><th>Rank</th><th>Mean rank</th><th>Picked</th></tr></thead><tbody>{talents.map(k=><tr key={k}><td>{pull.abilities?.find(a=>Number(a.gameID)===+k)?.name??'Talent #'+k}</td><td>{build&&Object.keys(build.ranks).length?build.ranks[k]??0:'—'}</td><td>{fmt(average(trees.map(t=>t[k]??0)).value)}</td><td>{trees.length?trees.filter(t=>t[k]>0).length+' / '+trees.length:'—'}</td></tr>)}</tbody></table>:<p>No talent trees recorded.</p>}</>}
+    {section==="Talents"&&<TalentTrees job={p.subType} ranks={build?.ranks??{}} peers={trees} pct={pct} site={site}/>}
     {section==='Gear & consumes'&&<><p>Raw Warcraft Logs values. Ratings are shown as recorded. A dash means unreported.</p>
       <table><tbody>{[...new Set(['Item Level','Hit','Crit','Spell Penetration',...Object.keys(stats)])].map(k=><tr key={k}><th>{k}</th><td>{fmt(stats[k]?.min)}{stats[k]?.min!==stats[k]?.max?' – '+fmt(stats[k]?.max):''}</td></tr>)}</tbody></table>
       <p>Observed consumables · {p.consumables?.join(', ')||'No named consumables recorded'} <LogLink {...target} tab="buffs"/></p></>}

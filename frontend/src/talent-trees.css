@@ -1,0 +1,23 @@
+.talent-view {max-width:1120px;margin:14px auto;font-variant-numeric:tabular-nums}
+.talent-strip,.talent-heading,.talent-foot {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.talent-strip {background:var(--panel);border:1px solid var(--line);padding:10px 18px;margin-bottom:10px;border-radius:9px;flex-wrap:wrap}
+.talent-strip img {width:42px;border-radius:6px}
+.talent-strip div:first-of-type {flex:1;min-width:170px}
+.talent-strip div:not(:first-of-type) {text-align:right;min-width:14%}
+.talent-strip strong,.talent-strip small {display:block}
+.talent-strip small {opacity:.8;margin-bottom:4px}
+.talent-branches {display:grid;grid-template-columns:repeat(3,minmax(238px,1fr));overflow:auto;gap:12px}
+.talent-branch {border:1px solid #72634c;border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--branch) 24%,transparent),transparent 80%),linear-gradient(145deg,#151920,#0b0e14);box-shadow:inset 0 0 28px #0006}
+.talent-heading {padding:11px 16px;background:#05060966;color:var(--branch);font-size:1.05em;font-weight:700;border-bottom:1px solid #ffffff24}
+.talent-heading b {font-size:.85em;color:#ffda89}
+.talent-grid {display:grid;position:relative;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(7,1fr);place-items:center;height:clamp(410px,37vw,490px);margin:6px 4% 12px}
+.talent-grid svg {position:absolute;width:100%;height:100%;pointer-events:none}
+.talent-grid button.talent-icon {position:relative;padding:0;width:clamp(38px,3.4vw,46px);height:auto;aspect-ratio:1;min-width:0;border:2px solid currentColor;border-radius:6px;color:#878a91;background:#111;box-shadow:0 0 0 2px #050507,0 3px 8px #0009;cursor:pointer;overflow:visible}
+.talent-icon img {display:block;width:100%;border-radius:4px}
+.talent-grid .talent-icon.full {color:#ffda65}
+.talent-grid .talent-icon.partial {color:#6ef198}
+.talent-icon.empty img {filter:grayscale(1) brightness(.63)}
+.talent-icon.empty span {color:#ced1d5}
+.talent-grid button.talent-icon[data-active=true] {outline:2px solid white;outline-offset:3px;box-shadow:0 0 16px var(--branch)}
+.talent-icon span {position:absolute;right:-8px;bottom:-6px;background:#08090b;padding:1px 4px;border:1px solid #666054;border-radius:4px;font:bold 12px/1.25 system-ui}
+.talent-foot {margin:9px 0;font-size:.8em;opacity:.8;flex-wrap:wrap}
