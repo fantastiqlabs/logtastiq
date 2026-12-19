@@ -158,3 +158,33 @@ def test_missing_forever_credentials_returns_configuration_error(tmp_path) -> No
         response = client.get("/api/reports/AbC123?site=forever")
     assert response.status_code == 503
     assert "WCL_FOREVER_CLIENT_ID" in response.json()["detail"]
+
+
+def test_replay_rebuilds_legacy_cache_and_preserves_both_measurements(tmp_path) -> None:
+    from app.services.report_service import PRACTICE
+
+    payload = fresh_report()
+    payload.update({stream: {"data": []} for stream in PRACTICE})
+    payload["masterData"] = {"actors": [dict(id=11, type="Player", subType="Warrior", name="A")]}
+    payload["casts"]["data"].append(dict(type="cast", sourceID=11, resourceActor=1, timestamp=10100,
+                                         floorID=1, mapID=5, x=2, y=4, abilityGameID=7,
+                                         classResources=[dict(type=1, max=100, amount=50)]))
+    counts = {}
+    app = create_app(make_settings(tmp_path / "replay.sqlite3"), http_transport=api_transport(payload, counts=counts))
+    with TestClient(app) as client:
+        fight = client.get("/api/reports/AbC123").json()["fights"][0]
+        cache = app.state.report_service.cache
+        suffix = f"AbC123:1:{fight['end_time_ms']}"
+        cache.set(f"practice:v4:{suffix}", {"rage": []})
+        url = "/api/reports/AbC123/fights/1/class-review?replay=true"
+        replay = client.get(url).json()
+        assert replay["rage"][0]["percent"] == 50
+        assert replay["samples"][0]["floor"] == 1
+        assert "distance" in replay
+        assert cache.get(f"practice:v5:{suffix}") == replay
+        assert client.get(url).json() == replay
+        assert counts["graphql"] == 2
+        payload["fights"][0]["friendlyPlayers"] = [12]
+        assert client.get("/api/reports/AbC123?refresh=true").status_code == 200
+        assert cache.get(f"practice:v5:{suffix}") is None
+        assert client.get(url).json()["rage"] == []
