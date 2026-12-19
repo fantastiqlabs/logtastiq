@@ -5,6 +5,9 @@ This file is the persistent handoff for contributors continuing Logtastiq. Read 
 ## Warlock Class Inspector (#140)
 
 In Forever Rotations, select a Warlock and open Warlock. Check saved curse assignments against casts and possible replacements. Expand target rows for aura timestamps. Uptime uses the whole pull and is withheld for incomplete or ambiguous intervals. Life Tap shows timing only.
+## Mage Class Inspector (#142, pending review)
+
+Choose a Forever Mage in Rotations and open Mage for timestamped spell shares, sampled mana, recovery casts and saved assignments. Cooldown offsets use the nearest recorded Bloodlust or Heroism gain on that player after pull start. Partial casts or buffs suppress offsets. Samples cannot establish mana restored or continuous resource levels.
 
 ## Class Inspector and talent comparisons in v2.10.0
 
