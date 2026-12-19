@@ -1,6 +1,7 @@
+import { Debrief } from './Debrief'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Trophy, TrendingUp, Flag, Copy, X } from 'lucide-react'
+import { Trophy, TrendingUp, Flag } from 'lucide-react'
 import { count, defaults, discord, filters, members, sharePath, summarize, type Scope } from './recap'
 import { stamp, type Attempt } from './progression'
 import { HallOfShame } from './HallOfShame'
@@ -12,7 +13,7 @@ export function ReportRecap({code,updated,load,go}:{code:string;updated:number;l
     retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false,staleTime:60000})
   if (!query.data) return <section className="review recap" aria-live="polite"><h3>Raid recap</h3>
     {query.isError ? <>{query.error.message} <button onClick={()=>query.refetch()}>Retry recap</button></> : 'Reading boss attempts…'}</section>
-  return <Recap pulls={query.data} go={go} />
+  return <Recap key={code} code={code} pulls={query.data} go={go} />
 }
 
 const unique = (items:string[])=>[...new Set(items)].sort()
@@ -25,7 +26,7 @@ function Copy({text,label}:{text:string; label:string}) {
     {message.startsWith('Select') && <input aria-label={label} readOnly value={text} onFocus={e=>e.target.select()}/>}</>
 }
 
-export function Recap({pulls,go,local=false}:{pulls:Attempt[];go:Go;local?:boolean}) {
+export function Recap({pulls,go,code,local=false}:{pulls:Attempt[];go:Go;code?:string;local?:boolean}) {
   const [scope,setScope] = useState(()=>local ? defaults : filters(pulls,location.hash))
   const [names,setNames] = useState(false)
   const [hall,setHall] = useState(false)
@@ -52,6 +53,7 @@ export function Recap({pulls,go,local=false}:{pulls:Attempt[];go:Go;local?:boole
   const people = roster.filter(m=>!scope.job || m.job===scope.job).sort((a,b)=>a.name.localeCompare(b.name))
   return <section className="review recap" aria-label="Raid recap">
     <header><h3>Raid recap</h3><span>{count(rows.length,'pull')} · {count(kills,'kill')} · {count(wipes,'wipe')} · {count(hits.length,'matching death')}</span>
+      {code && rows.length>0 && <Debrief key={JSON.stringify(scope)} data={data} code={code} />}
       <button aria-expanded={share} onClick={()=>{setNames(false);setShare(!share)}}>Share recap</button></header>
     <div className="review-controls">
       {select('boss','Encounter',unique(pulls.map(p=>p.boss)))}

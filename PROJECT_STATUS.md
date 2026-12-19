@@ -150,6 +150,10 @@ Forever and Fresh use on-demand fight event streams. Uploaded logs use GUIDs and
 
 Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aimed at Classic Fresh reports. The user wants a guild improvement tool with raid-wide and per-player views: damage, healing, ability/buff uptime, deaths, interrupts, and practical suggestions. The intent is to keep expanding this into an evidence-led review tool, not just a report viewer.
 
+## In review · Discord debrief (#132)
+
+Report Recap offers an editable Discord preview for the current selection. FastAPI formats up to five recent pulls and three matching death priorities. The browser adds Raid Doctor first-death guidance and up to three locally saved assignments by site, boss and difficulty. Names are opt-in. Evidence links open the original roster. Local uploads retain the existing in-browser Share recap flow. Human merge and live verification are pending.
+
 ## Current state
 
 - v0.5.0 includes a dated Forever speed-kill snapshot in `frontend/src/forever-kills.json`. Each source is a ranked public kill. Refresh by querying speed rankings for encounters 3337, 3346 and 3349 at difficulty 3 and size 20, then deduplicate Casts and CombatantInfo by friendly actor ID per item. Keep source links and sample date current. Live WCL validation required both start and end time on incoming damage and lowercase execution ranking metric.

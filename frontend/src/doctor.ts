@@ -2,6 +2,10 @@ import {average,matches,measures,spread,type Member} from './averages.ts'
 import {deficits,type ProfilePull,type Reference} from './deficits.ts'
 import {groundDamage} from './mechanics.ts'
 
+export function firstDeathReview(seconds:number, who='First recorded death', cause?:string) {
+  return who+' at '+seconds.toFixed(1)+'s'+(cause?' · '+cause:'')+'. Check the preceding damage and healing.'
+}
+
 export function diagnose(code:string,p:ProfilePull,players:Member[],refs:Reference[],pct:number) {
   const {fight}=p
   const seen=new Set([code+'-'+fight.fight_id])
@@ -22,7 +26,7 @@ export function diagnose(code:string,p:ProfilePull,players:Member[],refs:Referen
     const who=players.find(m=>m.id===death.targetID)?.name??'Raider'
     const cause=p.abilities?.find(a=>Number(a.gameID)===death.killingAbilityGameID)?.name
     priorities.push({title:'Review the first death',view:'practice',
-      detail:who+' at '+((death.timestamp-fight.start_time_ms)/1000).toFixed(1)+'s · '+(cause??'Unknown killing blow')+'. Check the preceding damage and healing.'})
+      detail:firstDeathReview((death.timestamp-fight.start_time_ms)/1000,who,cause??'Unknown killing blow')})
   }
   const danger=players.flatMap(m=>{
     const entries=(p.tables.damage_taken as {data?:{entries?:{id:number;abilities?:{name:string;total:number}[]}[]}})?.data?.entries
