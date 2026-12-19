@@ -33,7 +33,7 @@ export function ClassReview({ pulls, current, openDesk, initialPlayer, startRota
     return data ? [{ ...p, data }] : []
   })
   return <details ref={panel} open={open} className="review class-review" onToggle={e => setOpen(e.currentTarget.open)}>
-    <summary>Class review · Abilities, assignments, rotations, buffs &amp; raid planner</summary>
+    <summary>{openDesk?'Review class abilities and buff coverage':'Class review · Abilities, assignments, rotations, buffs & raid planner'}</summary>
     {open && <>
       <div className="review-controls"><strong>{selected[0]?.boss}</strong>
         <label><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> All attempts ({pulls.length})</label>

@@ -74,13 +74,14 @@ function Detective(props:Props & {pulls:Attempt[]}) {
       <div><strong>{missing}</strong>Without recorded deaths</div>
       <div><strong>{[...roles].map(([r,n])=>r+' '+n).join(' · ')||'—'}</strong>First deaths by role</div>
     </div>
-    <p>A cluster starts when three different players die within five seconds. The review starts up to ten seconds before the cluster or first death. Event order alone cannot establish why a raid wiped.</p>
+    <p>Times start at pull 0:00. The first three distinct players to die within five seconds mark a collapse. The timeline starts up to ten seconds before that group or the first death.</p>
     <div className="case-grid">
       <article><h4>Pull #{p.id} · {stamp(start)}–{stamp(end)}</h4>
         <p>{first?'First death at '+stamp(first.at)+' · '+player(first.id):'No recorded deaths. Showing the end of the pull.'}</p>
         {chain.map((e,i)=><div className="chain-row" key={i}><time>{stamp(e.at)}</time><span>{player(e.id)}{e===cluster?' · cluster starts':''}</span><strong>{e.ability}</strong></div>)}
       </article>
       <article><h4>Recurring killing blows</h4>
+        <p>These are clues. The final hit may follow an earlier mistake or a wipe call.</p>
         {repeated.length?repeated.slice(0,5).map(([name,n])=><div key={name} className="recurrence"><span>{name}</span><strong>{n} / {attempts.length} wipes</strong>
           <meter min={0} max={attempts.length} value={n}/></div>):<p>No repeated named killing blows in these windows.</p>}
         {repeated.length>0&&<p>Review {repeated[0][0]} first. Each wipe counts once per ability.</p>}

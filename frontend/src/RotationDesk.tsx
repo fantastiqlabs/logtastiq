@@ -1,3 +1,4 @@
+import {RoleReview} from './RoleReview'
 import {TalentTrees} from './TalentTrees'
 import {useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
@@ -83,15 +84,19 @@ export default function RotationDesk({pct,setPct,pull,players,refs,site,code,sou
   const display=rows.filter(r=>role==='all'||r.build?.role===role)
   return <section className="review rotation-desk">
     <div className="review-controls"><h3>Rotation Inspector</h3>
-      <label>Target percentile <select value={pct} onChange={e=>setPct(+e.target.value)}>{[50,65,75,80,90,95].map(n=><option key={n} value={n}>P{n}</option>)}</select></label>
+      {(active||role==="dps"||role==="all")&&<label>Target percentile <select value={pct} onChange={e=>setPct(+e.target.value)}>{[50,65,75,80,90,95].map(n=><option key={n} value={n}>P{n}</option>)}</select></label>}
       <label>Match <select aria-label="Match rotation peers" value={broader?'class':'spec'} onChange={e=>broaden(e.target.value==='class')}>
         <option value="spec">Same spec &amp; role</option><option value="class">Same class &amp; role</option></select></label>
-      {active?<button onClick={()=>select('')}>Back to DPS gaps</button>:<label>Role <select value={role} onChange={e=>filter(e.target.value)}><option value="dps">Damage</option><option value="tanks">Tanks</option><option value="healers">Healers</option><option value="all">All players</option></select></label>}
+      {active?<button onClick={()=>select('')}>{role==='healers'||role==='tanks'?'Back to role review':'Back to DPS gaps'}</button>:<label>Role <select value={role} onChange={e=>filter(e.target.value)}><option value="dps">Damage</option><option value="tanks">Tanks</option><option value="healers">Healers</option><option value="all">All players</option></select></label>}
     </div>
     {broader&&<p role="status">Different specializations included. Abilities and talent choices may differ by build.</p>}
     {active&&active.goal===null&&pull.fight.kill===true&&!loading&&<p>Fewer than three comparable kills or missing role data. {broader?'Try another reference group under Compare.':'Try Same class & role above.'}</p>}
     {active&&active.peers.length>0&&<p>Reference builds · {[...new Set(active.peers.map(v=>v.ref.player_specs[v.id]??'Unknown'))].join(', ')} · {active.peers.length} selected from {active.n} players</p>}
-    {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct}}/>:<>
+    {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct}}/>:role==='healers'||role==='tanks'?<>
+      {loading&&<p>Loading matched kills…</p>}
+      {pull.fight.kill!==true&&<p>Only confirmed kills can be compared. Showing this pull only.</p>}
+      <RoleReview key={role+pull.fight.fight_id} role={role} rows={display} refs={valid} {...{pull,site,code,broader,select}}/>
+    </>:<>
       <h4>DPS gaps · {pull.fight.name}</h4>
       <p>{pull.fight.kill!==true?'Select a confirmed kill to compare DPS. Individual casts are still available.':loading?'Loading comparable kills…':source+' · '+valid.length+' confirmed kills. Largest relative shortfall first.'}</p>
       <p>Open a player to check deaths, activity, casts and build. Peers shows selected / eligible players. A single peer is one example. A dash means no reliable comparison.</p>

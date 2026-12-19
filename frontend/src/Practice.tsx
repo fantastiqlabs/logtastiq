@@ -88,6 +88,10 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       {props.code && <a href={url(props.site!,props.code,pull.id)} target="_blank" rel="noreferrer">Source pull #{pull.id} ↗</a>}
     </div>
     {!!data.incomplete.length && <p role="status">Incomplete streams · {data.incomplete.join(', ')}. Totals are lower bounds.</p>}
+    <details><summary>How to read the replay</summary>
+      <p>0:00 is the pull start. Drag the timeline or select a phase to jump. Each bar covers three seconds. Select a bar to inspect nearby events.</p>
+      <p>Incomplete streams can leave gaps in the totals. Map points show recorded positions. Gaps between samples cannot tell you whether someone moved.</p>
+    </details>
     <div className="playback">
       <div className="transport">
         <button onClick={()=>{if(at>=pull.duration)setAt(0);setPlaying(!playing)}}>{playing?<Pause size={16}/>:<Play size={16}/>}{playing?'Pause':'Play'}</button>

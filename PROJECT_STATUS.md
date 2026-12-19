@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Role reviews and clearer raid reports in v2.5.0
+
+In Rotations, choose Healers or Tanks to compare role metrics, inspect healing around deaths and check defensive uptime. Survival opens on deaths by ability. Recap, Wipe Detective, Replay, Readiness and raid timing explain the evidence behind their totals. See #103.
+
 ## Clearer player reviews in v2.4.0
 
 My Performance shows the first death, cast activity in full five-second windows and each measured buff separately. Compare highlights what to review and distinguishes averages from percentile targets. See #106.

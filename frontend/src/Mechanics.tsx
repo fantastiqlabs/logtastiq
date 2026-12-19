@@ -70,14 +70,14 @@ export function Mechanics({ forever, fight, incoming, casts, complete }: Props) 
             <div><small>Hits / ticks</small><strong>{selected.reduce((n,r) => n+r.hits,0)}</strong></div>
             <div><small>{all ? 'Incoming damage' : 'Ground effect damage'}</small><strong>{amount.toLocaleString()}</strong></div>
           </div>
-          {cues?.map(cue => <p key={cue.name}><b>{cue.name}</b> · {cue.summary}</p>)}
+          {cues?.map(cue => <p key={cue.name}><b>Guide · {cue.name}</b> · {cue.summary}</p>)}
           <div className="review-scroll"><table><thead><tr><th>Player</th><th>Ability</th><th>Hits</th><th>Damage</th><th>Share</th></tr></thead>
             <tbody>{selected.map((r,i) => <tr key={i}><td>{r.player}</td><td>{r.ability}</td><td>{r.hits}</td><td>{r.amount.toLocaleString()}</td><td><meter min={0} max={amount} value={r.amount} /> {Math.round(r.amount*100/amount)}%</td></tr>)}</tbody>
           </table></div>
         </> : <p>{all ? 'No incoming damage recorded.' : 'No tracked ground effects matched. Select all damage to review other spells.'}</p>}
       </>}
-      <h4>Interrupt review</h4>
-      <p>Shows recorded stops and completed casts on the encounter watchlist. Check the assigned rotation and immunity windows before treating a completion as a missed interrupt.</p>
+      <h4>Recorded interrupts and watchlist casts</h4>
+      <p>Stops come from recorded interrupts. The guide highlights completed spells to review. Some casts cannot be interrupted.</p>
       {!complete && <p role="status">Cast or interrupt data is missing or partial. Counts may be incomplete.</p>}
       {kicks.length ? <div className="review-scroll"><table><thead><tr><th>Enemy / ability</th><th>Stopped</th><th>Completed for review</th><th>Interrupted by</th></tr></thead>
         <tbody>{kicks.map((k,i) => <tr key={i}>

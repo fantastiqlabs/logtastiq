@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['2.5.0', 'Role reviews and clearer raid reports', 'In Rotations, choose Healers or Tanks to compare role metrics, inspect healing around deaths and check defensive uptime. Survival opens on deaths by ability. Recap, Wipe Detective, Replay, Readiness and raid timing explain the evidence behind their totals.'],
   ['2.4.0', 'Clearer player reviews', 'My Performance shows the first death, cast activity in full five-second windows and each measured buff separately. Compare highlights what to review and distinguishes averages from percentile targets.'],
   ['2.3.0', 'Forever talent trees', 'Open Rotations, choose Analyze beside a player and select Talents. See all three class trees, hover for ranks and peer picks, or click to pin a talent.'],
   ['2.2.2', 'Clearer cast gaps', 'Open the full cast timeline to see gaps highlighted at your selected threshold. Single-player reviews hide redundant selectors.'],

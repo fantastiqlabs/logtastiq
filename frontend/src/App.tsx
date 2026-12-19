@@ -599,7 +599,7 @@ function HomePage() {
       {modern && <Skyline />}
       <div className="eyebrow"><Activity size={14} /> WARCRAFT LOGS · FOREVER</div>
       <h1>Read the raid.</h1>
-      <p>A private, self-hosted workspace for understanding every pull.</p>
+      <p>Find what caused deaths, compare kills and plan your next pull.</p>
     </section>
     <section className="connect-panel">
       <div className="panel-heading"><div><span className="step">01</span><h2>Connect a report</h2></div><span className="ready"><Check size={14} /> READY FOR INPUT</span></div>
@@ -611,7 +611,7 @@ function HomePage() {
         {sourceTab === 'live' && <div className="live-settings"><RefreshInterval value={refreshSeconds} onChange={setRefreshSeconds} /><SessionDuration value={sessionMinutes} onChange={setSessionMinutes} /><p>Check for new pulls until the selected time limit, then stop automatically. Checks pause in background tabs; time away still counts toward the limit.</p></div>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
-      <div className="panel-foot"><span>Paste a public Forever or Fresh report link to begin.</span><span>PRIVATE BY DESIGN</span></div></> : <>
+      <div className="panel-foot"><span>Paste a public Forever or Fresh link, e.g. forever.warcraftlogs.com/reports/AbCdEf1234567890</span><span>PRIVATE BY DESIGN</span></div></> : <>
       <form className="report-form" onSubmit={async (event) => { event.preventDefault(); const file = (event.currentTarget.elements.namedItem('combat-log') as HTMLInputElement).files?.[0]; if (!file) return; setLocalLoading(true); setLocalError(''); setLocalLog(null); try { setLocalLog(await uploadCombatLog(file)) } catch (err) { setLocalError(err instanceof Error ? err.message : 'Could not analyze this combat log.') } finally { setLocalLoading(false) } }}>
         <label htmlFor="combat-log">WOW ADVANCED COMBAT LOG (.TXT OR .LOG, UP TO 160 MB · LARGE FILES COMPRESSED)</label><div className="input-row"><input id="combat-log" name="combat-log" type="file" accept=".txt,.log,text/plain" required /><button type="submit" disabled={localLoading}>{localLoading ? <LoaderCircle className="spin" size={15} /> : 'ANALYZE FILE'} {!localLoading && <ArrowUpRight size={15} />}</button></div>{localError && <p className="form-error" role="alert">{localError}</p>}
       </form><div className="panel-foot"><span>Analysis runs locally on this server. The file is not sent to Warcraft Logs.</span><span>UPLOAD</span></div>
@@ -619,7 +619,6 @@ function HomePage() {
     </section>
     {!localLog && <LearningLibrary modern={modern} />}
     {localLog && <LocalLogView log={localLog} />}
-    {!localLog && <section className="empty-state"><div className="empty-icon"><Swords size={19} /></div><div><h3>Awaiting encounter data</h3><p>Report overview, boss progression, kills, wipes, and fight durations appear after analysis.</p></div><span className="empty-index">— / —</span></section>}
     <Footer />
   </main>
 }
@@ -657,7 +656,7 @@ function LocalLogView({ log }: { log: LocalLog }) {
     }}/>
     </Panel>
     <Panel active={space.view} show="survival">
-    <RaidSurvival local>{view => view === 'progression' ? <Progression select={id => { setSelected(id-1); if(modern) space.choose('stats') }}
+    <RaidSurvival local modern={modern} active={!modern||space.view==='survival'}>{view => view === 'progression' ? <Progression select={id => { setSelected(id-1); if(modern) space.choose('stats') }}
       local={attempts} /> : <DeathFilter view={view} local pulls={log.encounters.map((fight, index) => ({
         id: index + 1, boss: fight.name, kill: fight.kill, roster: fight.roster,
       }))} rows={log.raid_deaths.map(death => ({
@@ -749,8 +748,8 @@ const survivalViews = [
   ['deaths', 'Deaths by ability'], ['survival', 'Survival & wipes'], ['hall', 'Hall of Shame'], ['progression','Progression'],
 ] as const
 
-function RaidSurvival({ local, children }: { local?: boolean; children: (view: SurvivalView) => ReactNode }) {
-  const [view, setView] = useState<SurvivalView | null>(null)
+function RaidSurvival({ local, children, modern=false, active=true }: { modern?:boolean; active?:boolean; local?: boolean; children: (view: SurvivalView) => ReactNode }) {
+  const [view, setView] = useState<SurvivalView | null>(modern?'deaths':null)
   return <section className="raid-deaths" aria-label="Raid survival">
     <div className="survival-nav">
       <h3>Raid survival <small>· Entire {local ? 'log' : 'report'}</small></h3>
@@ -758,7 +757,7 @@ function RaidSurvival({ local, children }: { local?: boolean; children: (view: S
         <button key={id} aria-expanded={view === id} onClick={() => setView(view === id ? null : id)}>{label}</button>
       )}</div>
     </div>
-    {view && children(view)}
+    {view && active && children(view)}
   </section>
 }
 
@@ -981,7 +980,7 @@ function ReportPage({ code }: { code: string }) {
       </div>
       </Panel>
       <Panel active={space.view} show="survival">
-      <RaidSurvival>{view => view === 'progression' ? <Progression code={code} updated={report.dataUpdatedAt}
+      <RaidSurvival key={code} modern={modern} active={!modern||space.view==='survival'}>{view => view === 'progression' ? <Progression code={code} updated={report.dataUpdatedAt}
         load={loadProgression} link={(c,id) => `https://${reportSite()}.warcraftlogs.com/reports/${c}#fight=${id}&type=deaths`} />
         : <ReportDeaths view={view} report={report.data!} updated={report.dataUpdatedAt} />}</RaidSurvival>
       </Panel>
@@ -1043,6 +1042,7 @@ function ReportPage({ code }: { code: string }) {
             initial={rotation.id===analysisFightId?rotation.player:undefined} pull={analysis.data} players={playerStats} refs={benchmarks.data?.reference_analyses??[]}
             source={benchmarks.data?.source??'Matched reports'} loading={benchmarks.isFetching}/></Suspense>}
           <Panel active={space.view} show="team">
+          {modern&&<h3>Assignments and class abilities</h3>}
           <button className="plan-open" onClick={()=>setPlanner(previous=>({id:analysis.data!.fight.fight_id,request:previous.request+1}))}>Open raid planner</button>
           <ClassReview openDesk={modern?()=>{setRotation({id:0,request:0,player:''});space.choose('rotations')}:undefined} initialPlayer={rotation.id===analysisFightId?rotation.player:undefined} startRotation={rotation.id===analysisFightId?rotation.request:0} startPlanner={planner.id===analysis.data.fight.fight_id ? planner.request : 0} key={code + analysis.data.fight.fight_id} current={analysis.data.fight.fight_id}
             pulls={report.data.fights.filter(f => f.encounter_id === analysis.data?.fight.encounter_id).map(f => ({
@@ -1568,13 +1568,13 @@ function BossCastCard({ incoming, fightName, durationMs, startTimeMs = 0, casts,
   return <>
     <Mechanics forever={!!localCasts || reportSite() === 'forever'} incoming={incoming} fight={fightName} casts={normalized}
       complete={!!localCasts || (eventDataComplete(casts) && eventDataComplete(interrupts))} />
-    <article className={`analysis-card boss-cast-card ${localCasts ? 'local-analysis-section' : ''}`}><div className="card-heading"><div><h3>Boss cast priorities</h3><p>Enemy casts, successful stops, and encounter-specific review flags</p></div><span>{completed} CASTS · {stopped} INTERRUPTS</span></div>
+    <article className={`analysis-card boss-cast-card ${localCasts ? 'local-analysis-section' : ''}`}><div className="card-heading"><div><h3>Enemy cast timeline</h3><p>Times and interrupts come from the log. Priority labels come from encounter guides.</p></div><span>{localCasts||eventDataComplete(casts)?completed+' COMPLETED':'CASTS INCOMPLETE'} · {localCasts||eventDataComplete(interrupts)?stopped+' INTERRUPTS':'INTERRUPTS INCOMPLETE'}</span></div>
     {!available ? <p className="analysis-empty">Enemy cast events were not returned for this pull.</p> : !normalized.length ? <p className="analysis-empty">No boss casts or interrupt events were recorded in the available data.</p> : <>
       <div className="boss-cast-track" role="img" aria-label={`${completed} boss casts and ${stopped} interrupts over ${formatDuration(durationMs)}`}><span>0:00</span><div>{normalized.slice(0, 250).map((cast, index) => <i key={`${cast.ability}-${index}`} className={`${cast.status} ${cast.priority}`} style={{ left: `${Math.min(100, cast.timeMs * 100 / duration)}%` }} title={`${formatDuration(cast.timeMs)} · ${cast.ability} · ${cast.status}`} />)}</div><span>{formatDuration(durationMs)}</span></div>
       <div className="boss-cast-legend"><span><i className="critical" /> Critical</span><span><i className="high" /> High</span><span><i className="review" /> Other cast</span><span><i className="interrupted" /> Interrupted</span></div>
       <div className="boss-cast-list">{normalized.map((cast, index) => <div className={`boss-cast-row ${cast.priority}`} key={`${cast.ability}-${cast.timeMs}-${index}`}><time>{formatDuration(cast.timeMs)}</time><b>{cast.ability}</b><span>{cast.source}</span><em className={cast.status}>{cast.status === 'completed' ? 'CAST COMPLETED' : cast.status === 'interrupted' ? `STOPPED${cast.interrupted_by ? ` · ${cast.interrupted_by}` : ''}` : 'OUTCOME UNKNOWN'}</em><small>{cast.reason}</small></div>)}</div>
     </>}
-    <p className="data-note">Critical flags are a small, encounter-specific guide set—not a complete tactics script. Completed casts are observations, not proof that a player failed an assignment; phase and encounter strategy still matter.</p>
+    <p className="data-note">A completed cast may be immune to interrupts or intentionally allowed. Check timing and assignments before calling it a missed stop.</p>
     </article>
   </>
 }

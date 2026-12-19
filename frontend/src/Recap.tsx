@@ -74,12 +74,13 @@ export function Recap({pulls,go,local=false}:{pulls:Attempt[];go:Go;local?:boole
       {person && <p><strong>{person.member.name} · {person.member.job}</strong> · {count(person.pulls,'pull')} · {count(person.deaths,'total death')} · {person.clean}/{person.kills} kills without a recorded death</p>}
       <div className="recap-grid">
         <div><h4><Flag size={17}/>Next raid priorities</h4>
+          {!!priorities.length&&<p>Ranked by matching deaths. Repeat deaths count each time. Check wipe calls before changing assignments.</p>}
           {!priorities.length && <p>No matching deaths recorded. Check coverage before drawing conclusions.</p>}
           {priorities.map((bucket,i)=>{
             const h=bucket[0]
             return <div className="recap-action" key={h.ability}>
-              <strong>{i+1}. {h.ability}</strong> · {count(bucket.length,'death')} across {count(new Set(bucket.map(e=>e.id)).size,'player')}
-              <p>{h.ability==='Unknown ability'?'Check the combat log for the killing blow.':h.pull.kill===false?'Check the wipe call and defensive timing.':'Review damage and healing before the hit.'}</p>
+              <strong>{i+1}. {h.ability}</strong> · {count(bucket.length,'death')} across {count(new Set(bucket.map(e=>e.id)).size,'player')} in {count(new Set(bucket.map(e=>e.pull.id)).size,'pull')}
+              <p>{/^unknown ability$/i.test(h.ability)?'Check the combat log for the killing blow.':h.pull.kill===false?'Check the wipe call and defensive timing.':'Review damage and healing before the hit.'}</p>
               <button onClick={()=>go(h.pull.id)}>{h.pull.boss} #{h.pull.id} · {stamp(h.at)} · {h.member.name}</button>
               <button onClick={()=>go(h.pull.id,true)}>Assignments</button>
               {bucket.length>1 && <details><summary>Review all {bucket.length} deaths</summary>

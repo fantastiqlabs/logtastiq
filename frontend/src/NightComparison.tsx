@@ -37,6 +37,10 @@ export default function NightComparison({night,site,load}:{night:Night;site:stri
   return <section className="review pace night-compare">
     <h3>Compare raid times</h3>
     <p>Match {night.zone??'this zone'} reports with the same confirmed boss kills and difficulties. Each report counts once. Partial routes may match if they cover exactly the same bosses.</p>
+    <details><summary>Which kills must match?</summary>
+      <ul>{[...new Set(night.fights.filter(f=>f.encounter_id>0&&f.kill===true).map(f=>f.name+' · difficulty '+(f.difficulty??'unknown')))].map(name=><li key={name}>{name}</li>)}</ul>
+      <p>Choose a report with a kill for every attempted boss and the same set of kills as this report.</p>
+    </details>
     <form onSubmit={e=>{e.preventDefault();submit(text)}}>
       <textarea aria-label="Raid reports" rows={2} placeholder="Paste up to 10 Warcraft Logs links or codes, one per line" value={text} onChange={e=>edit(e.target.value)}/>
       <div className="review-controls"><button type="submit">Compare raids</button>
@@ -46,6 +50,7 @@ export default function NightComparison({night,site,load}:{night:Night;site:stri
     {error&&<p role="alert">{error}</p>}
     {!current&&<p>No comparable timeline for this report. Check for unfinished bosses, missing times or overlapping fights.</p>}
     {codes.length>0&&<p role="status">{reports.some(q=>q.isFetching)?'Loading reports… ':''}{rows.length} matched · {candidates.length-all.length} different or invalid · {all.length-rows.length} excluded · {reports.filter(q=>q.isError).length} unavailable</p>}
+    {current&&codes.length>0&&!rows.length&&!reports.some(q=>q.isFetching)&&<p>{all.length?'Clear “Exclude incomplete trash records” to include reports with unknown trash times.':'Check report access, boss kills and difficulty under Report details.'}</p>}
     {current&&<><p>● This raid · ◆ Mean · ▼ P80 (shorter times). Boxes show the middle half of at least three runs. Gaps include travel and breaks. Without trash records, trash and gap times are unknown.</p>
       <div className="review-scroll"><table><thead><tr><th>Segment</th><th>This raid</th><th>Mean</th><th>Gap</th><th>Runs</th><th>P80</th><th>Distribution</th></tr></thead>
       <tbody>{metrics.map(([key,label])=>{

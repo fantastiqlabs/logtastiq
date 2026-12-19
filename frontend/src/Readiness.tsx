@@ -47,7 +47,8 @@ export default function Readiness(props:Props){
   const observed=buffs.start.filter(s=>consumable.test(s))
   const list=[stock.potions+' × '+(potions[0]?.[5]??'chosen potion'),stock.long+' × one-hour persistent buff',stock.short+' × one-hour buff lost on death']
   return <section className="review readiness"><h3>Readiness · pull #{fight}</h3>
-    <p>Choose a player. Class checks compare starting buffs seen on teammates with a matching provider present. A dash means no evidence. Confirm group assignments before acting.</p>
+    <p>Gear snapshots for {rows.filter(r=>r.profile?.gear.length).length} of {rows.length} players. Zero checks means no explicit gaps were found. A dash means no matching evidence.</p>
+    <p>Select a player for details. Class buffs are suggested when a provider is present and teammates had that buff at pull. Check group assignments first.</p>
     {!!data.incomplete.length&&<p role="alert">Partial streams · {data.incomplete.join(', ')}</p>}
     <div className="review-scroll"><table><thead><tr><th>Player</th><th>Gear checks</th><th>Class buffs to verify</th><th>World buffs at pull</th><th>Named potions</th></tr></thead>
       <tbody>{rows.map(r=><tr key={r.p.id}><td><button aria-pressed={p.id===r.p.id} onClick={()=>{setSelected(r.p.id);setCopied('')}}>{r.p.name}</button></td>
