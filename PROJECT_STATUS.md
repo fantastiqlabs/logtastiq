@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Phase and cast gap review in v2.6.0
+
+Open Rotations, choose Analyze and select Phases. Compare casts with one matched peer by phase or elapsed time, see recorded death intervals and label gaps for movement, assignments or unavailable targets. See #99.
+
 ## Role reviews and clearer raid reports in v2.5.0
 
 In Rotations, choose Healers or Tanks to compare role metrics, inspect healing around deaths and check defensive uptime. Survival opens on deaths by ability. Recap, Wipe Detective, Replay, Readiness and raid timing explain the evidence behind their totals. See #103.

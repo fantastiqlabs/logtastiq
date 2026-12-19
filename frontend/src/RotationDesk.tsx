@@ -1,3 +1,4 @@
+import {PhaseReview} from './PhaseReview'
 import {RoleReview} from './RoleReview'
 import {TalentTrees} from './TalentTrees'
 import {useState} from 'react'
@@ -40,7 +41,7 @@ function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string
   const active=damage?.activeTime
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)
   const bossDamage=damage?.targets?.filter(t=>t.type==='Boss').reduce((sum,t)=>sum+t.total,0)
-  const tabs=['Rotation','Targets','Cast mix','Debuffs','Talents','Gear & consumes']
+  const tabs=['Rotation','Phases','Targets','Cast mix','Debuffs','Talents','Gear & consumes']
   return <article className="player-study">
     <h4>{p.name} · {p.specName} {p.subType} <LogLink {...target} tab="summary"/></h4>
     <p className="fatal-first">{!fatal?'Death data unavailable':fatal.length?fatal.map(e=>stamp(e.timestamp-f.start_time_ms)+' · Killed by '+spell(e.killingAbilityGameID)).join(' / '):deaths?.nextPageTimestamp?'Incomplete death events':'No recorded deaths'} <LogLink {...target} tab="deaths"/></p>
@@ -49,6 +50,7 @@ function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string
     <p>{fatal?.length?'Review the killing blow and lost time first.':row.gap!==null&&row.gap<0?'Check forced movement, target assignments and gaps before changing your opener.':'Check target swaps and cooldown timing against the encounter plan.'}</p>
     <div className="review-controls">{tabs.map(t=><button key={t} aria-pressed={t===section} onClick={()=>choose(t)}>{t}</button>)}</div>
     {section==='Rotation'&&(data&&person?<Rotation roster={[person]} samples={[{id:f.fight_id,boss:f.name,duration:f.duration_ms,encounter:f.encounter_id,difficulty:f.difficulty,site,url,data}]}/>:<p>{query.isFetching?'Loading cast timeline…':'Cast history unavailable.'} <LogLink {...target} tab="casts"/></p>)}
+    {section==='Phases'&&(data?<PhaseReview data={data} {...{site,code,id,peers,pct}} fight={f.fight_id} duration={f.duration_ms}/>:<p>{query.isFetching?'Loading cast history…':'Cast history unavailable.'}</p>)}
     {section==='Targets'&&<>
       {targetDamage&&bossDamage!==undefined?<div className="review-stats"><div>Boss damage<strong>{fmt(bossDamage)}</strong></div><div>Other targets<strong>{fmt(targetDamage-bossDamage)}</strong></div></div>:null}
       <p>Recorded target damage. Non-boss damage can include priority adds and does not prove simultaneous cleave. <LogLink {...target} tab="damage-done"/></p>

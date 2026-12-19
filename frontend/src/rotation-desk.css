@@ -16,3 +16,11 @@
 .review .player-study input[type=number] {width:82px}
 .review tr.cast-gap td {background:color-mix(in srgb,var(--accent) 12%,transparent)}
 .review tr.cast-gap td:last-child {font-weight:700;border-inline-end:3px solid var(--accent)}
+.phase-review .phase-bar {display:flex;height:7px;background:var(--line);min-width:130px;margin-top:6px;border-radius:5px;overflow:hidden}
+.phase-review .phase-totals {display:flex;gap:14px;flex-wrap:wrap}
+.phase-review .phase-totals span {border-left:5px solid;padding-left:8px}
+.phase-review .phase-assign {display:grid;grid-template-columns:repeat(auto-fit,minmax(305px,1fr));gap:10px 24px;margin-bottom:14px}
+.phase-review .phase-assign label {display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;gap:5px}
+.phase-review .phase-assign select {color:inherit;background:var(--panel);padding:7px;border:1px solid var(--line);border-radius:6px}
+.phase-review .review-scroll {max-height:380px}
+.phase-review button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
