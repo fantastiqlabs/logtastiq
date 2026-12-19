@@ -1,6 +1,5 @@
 from app.services.practice import STREAMS as PRACTICE, normalize_practice
 from app.services.planner import STREAMS as PLANNER, normalize_plan
-from app.services.warrior_mechanics import normalize_warrior_mechanics
 import asyncio
 import json
 from typing import Any
@@ -490,7 +489,7 @@ class ReportService:
                 if previous_fights.get(fight["fight_id"]) != fight:
                     old = previous_fights.get(fight["fight_id"])
                     if old:
-                        self.cache.delete(f"{self.cache_prefix}practice:v3:{code}:{old['fight_id']}:{old['end_time_ms']}")
+                        self.cache.delete(f"{self.cache_prefix}practice:v4:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}planner:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}class:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
@@ -537,7 +536,7 @@ class ReportService:
         fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
         if not fight:
             raise ReportNotFoundError("Fight unavailable.")
-        scope = "practice:v3" if replay else "planner:v1" if planner else "class:v2"
+        scope = "practice:v4" if replay else "planner:v1" if planner else "class:v2"
         streams = PRACTICE if replay else PLANNER if planner else STREAMS
         key = f"{self.cache_prefix}{scope}:{code}:{fight_id}:{fight['end_time_ms']}"
         cached = self.cache.get(key)

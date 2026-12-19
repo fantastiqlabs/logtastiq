@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { suggestPlans, briefing, blank, inspectPlan, jobs, overlaps, provider, readPlans, type Plan } from './planner'
+import { suggestPlans, briefing, blank, inspectPlan, jobs, overlaps, provider, planScope, readPlans, type Plan } from './planner'
 import { time, unique, type EventRow, type Sample } from './coverage'
 
 export function RaidPlanner({samples}:{samples:Sample[]}) {
   const [id,setId] = useState(samples[0].id)
   const sample = samples.find(p => p.id === id) ?? samples[0]
-  const scope = JSON.stringify(['logtastiq-plan-v1',sample.site ?? 'upload',sample.boss,sample.difficulty])
+  const scope = planScope(sample.site,sample.boss,sample.difficulty)
   return <>
     {samples.length > 1 && <label>Planning pull <select value={sample.id} onChange={e => setId(Number(e.target.value))}>
       {samples.map(p => <option key={p.id} value={p.id}>#{p.id} · {time(p.duration)}</option>)}</select></label>}
