@@ -92,6 +92,21 @@ export function RaidEfficiency({night,load,site}:{night:Night,load:(code:string)
           {longCount>0 && <label className="pace-break"><input type="checkbox" checked={skipLong}
             onChange={e=>setSkipLong(e.target.checked)}/> Exclude resets of 10+ minutes from savings ({longCount})</label>}
           <output>{clock(potential(included,target))} potential savings</output>
+          <div className="pace-divider"/>
+          <div className="pace-downtime">
+            <div className="pace-downtime-item">
+              <span className="pace-downtime-label">Target reset time</span>
+              <strong>{clock(target*1000)}</strong>
+            </div>
+            <div className="pace-downtime-item">
+              <span className="pace-downtime-label">Excluded breaks</span>
+              <strong>{longCount}</strong>
+            </div>
+            <div className="pace-downtime-item">
+              <span className="pace-downtime-label">Total resets</span>
+              <strong>{r.gaps.length}</strong>
+            </div>
+          </div>
           <p>Only time above the target counts. Allow for planned breaks and strategy discussions.</p>
         </> : <p>No consecutive retries recorded.</p>}
         <p>A reset runs from a wipe to the next pull of the same boss, with no other fight in between.</p>

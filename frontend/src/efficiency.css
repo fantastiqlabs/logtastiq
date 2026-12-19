@@ -15,6 +15,11 @@
 .pace-target label strong { float:right; }
 .pace-target input[type=range] { display:block; width:100%; accent-color:var(--accent); margin:12px 0; cursor:pointer; }
 .pace-target output { display:block; font-size:1.1rem; font-weight:700; color:var(--accent); margin-bottom:6px; }
+.pace-divider { display:block; height:1px; background:var(--line); margin:12px 0; }
+.pace-downtime { display:flex; flex-wrap:wrap; gap:24px 48px; margin:12px 0; }
+.pace-downtime-item { display:flex; flex-direction:column; gap:4px; }
+.pace-downtime-label { font-size:.85rem; color:var(--theme-accent,#eeb953); }
+.pace-downtime strong { font-size:1.1rem; font-weight:700; color:var(--accent); }
 .pace .review-controls input { flex:1 1 230px; min-width:0; border:1px solid var(--line); padding:9px 12px; border-radius:6px; color:inherit; background:transparent; }
 .pace .review-controls button { color:var(--accent); padding:8px 14px; }
 .pace table { width:100%; }
