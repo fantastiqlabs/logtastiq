@@ -152,6 +152,8 @@ Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aime
 
 ## Current state
 
+- Druid Mechanics in Forever Class Inspector shows form and utility casts, paired healing buffs by recipient, saved assignments and recorded mana gains. Missing or partial resource history cannot establish regeneration rates.
+
 - v0.5.0 includes a dated Forever speed-kill snapshot in `frontend/src/forever-kills.json`. Each source is a ranked public kill. Refresh by querying speed rankings for encounters 3337, 3346 and 3349 at difficulty 3 and size 20, then deduplicate Casts and CombatantInfo by friendly actor ID per item. Keep source links and sample date current. Live WCL validation required both start and end time on incoming damage and lowercase execution ranking metric.
 
 - v0.5.0 exposes all three raid survival views directly and adds What’s new plus 26 boss plans including all 13 Forever Hyjal encounters with role assignments, pre-pull checks and consumable suggestions. The selected player’s incoming school totals come from the same damage events as Mechanics review. Roles, build and version are user selections. Numeric masks and school names map to single schools where possible. Mixed or unknown damage is excluded from potion triggers.

@@ -28,7 +28,7 @@ def review_query(streams: list[str], metadata: bool, replay: bool = False) -> st
         fields.append("fights(fightIDs: [$fight]) { size }")
         fields.append("masterData { actors { id name type subType } abilities { gameID name } }")
         fields.append("info: events(dataType: CombatantInfo, fightIDs: [$fight], limit: 500, useActorIDs: true) { data }")
-    sources = {**STREAMS, **PLANNER, "outgoing": "DamageDone", "afflictions": "Debuffs"}
+    sources = {"mana": "Resources", **STREAMS, **PLANNER, "outgoing": "DamageDone", "afflictions": "Debuffs"}
     for key in streams:
         resources = "includeResources: true, " if replay and key in ("casts", "heals") else ""
         fields.append(
