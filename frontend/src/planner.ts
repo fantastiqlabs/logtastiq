@@ -1,5 +1,9 @@
 import { coverage, time, type EventRow, type Player } from './coverage.ts'
 
+export function planScope(site:string|undefined, boss:string, difficulty?:number|null) {
+  return JSON.stringify(['logtastiq-plan-v1',site ?? 'upload',boss,difficulty])
+}
+
 export type Plan = {
   phase:string; job:string; spell:string; primary:string; backup:string; targets:string[]
   from:number; until:number|null; interval:number|null
