@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## What-if simulator (#133, pending review)
+
+Open Compare and expand What-if simulator. The shared DPS percentile uses one matched kill per other report, with at least three reports. The estimate holds total logged damage constant. For a wipe, enter a shorter reset time against the next consecutive same-boss, same-difficulty attempt. The gap may include breaks. No independent death or debuff gain is assumed. The API calculates alternatives from existing comparison data without new Warcraft Logs requests or persistent scenario storage.
+
 ## Class Inspector and talent comparisons in v2.10.0
 
 Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.

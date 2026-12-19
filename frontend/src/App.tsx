@@ -1,3 +1,4 @@
+import WhatIf from "./WhatIf"
 import {measuredUptime} from './card'
 import {matches} from './averages'
 import {ammunition} from './coaching'
@@ -1274,6 +1275,7 @@ function BenchmarkCard({ pct,setPct,rotate, chooseFight, night, benchmarks, anal
       {strictness!=='flexible'&&<button onClick={()=>onStrictnessChange('flexible')}>Allow any time and composition</button>}
       {!wipe&&<button onClick={()=>{onStrictnessChange('flexible');onSourceChange(source==='execution'?'nearby':'execution')}}>Try {source==='execution'?'speed':'execution'} rankings</button>}
     </div>}
+    {analysis && <WhatIf key={night.code+"-"+analysis.fight.fight_id} code={night.code} pull={analysis} fights={night.fights} refs={references} pct={pct} setPct={setPct} />}
     {analysis && analysis.fight.kill===true && <Suspense fallback={null}><RaidCoach pct={pct} setPct={setPct} rotate={rotate} key={night.code+'-'+analysis.fight.fight_id} site={reportSite()} night={night} pull={analysis} players={players} peers={referencePlayers} /></Suspense>}
     {isLoading && <p className="analysis-empty">Loading public reference logs…</p>}
     {error && <p className="analysis-empty">Reference logs unavailable: {error}</p>}

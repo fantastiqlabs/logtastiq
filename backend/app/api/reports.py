@@ -1,5 +1,5 @@
 import logging
-from typing import Any
+from typing import Annotated, Any
 
 import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, UploadFile
@@ -11,6 +11,7 @@ from app.services.report_normalizer import ReportNormalizationError
 from app.services.report_parser import InvalidReportURL, ReportSite, parse_report_link
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
+from app.services.what_if_simulator import simulate
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -206,3 +207,18 @@ async def forever_tooltip(request: Request, spell: int = Path(gt=0, le=214748364
 @router.post("/debrief")
 async def preview_debrief(payload: Debrief) -> dict[str, str]:
     return {"debrief": generate_debrief(payload)}
+
+
+class WhatIfScenario(BaseModel):
+    baseline_dps: float = Field(ge=0, le=1e12)
+    duration_seconds: float = Field(ge=0, le=86400)
+    references: dict[str, Annotated[float, Field(ge=0, le=1e12)]] = Field(max_length=100)
+    percentile: float = Field(ge=0, le=100)
+    reset_seconds: float | None = Field(default=None, ge=0, le=86400)
+    reset_target: float | None = Field(default=None, ge=0, le=86400)
+
+
+@router.post("/what-if")
+def what_if(scenario: WhatIfScenario) -> dict[str, Any]:
+    """Use the already loaded comparison sample without fetching another report."""
+    return simulate(**scenario.model_dump())
