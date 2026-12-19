@@ -21,3 +21,11 @@
 .talent-grid button.talent-icon[data-active=true] {outline:2px solid white;outline-offset:3px;box-shadow:0 0 16px var(--branch)}
 .talent-icon span {position:absolute;right:-8px;bottom:-6px;background:#08090b;padding:1px 4px;border:1px solid #666054;border-radius:4px;font:bold 12px/1.25 system-ui}
 .talent-foot {margin:9px 0;font-size:.8em;opacity:.8;flex-wrap:wrap}
+.talent-compare {margin:12px 0}
+.talent-compare label {cursor:pointer;font-weight:600}
+.talent-compare input {width:auto;vertical-align:middle}
+.talent-compare div {display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:8px;font-size:.9em}
+.talent-view [data-mark] {display:inline-grid;place-items:center;background:#8bdbff;color:#08121d;border:1px solid #10141a;border-radius:50%;width:19px;height:19px;font:bold 15px/1 system-ui}
+.talent-view [data-mark="Rank gap"] {background:#ffcf70}
+.talent-view [data-mark="Unusual"] {background:#e3b1ff}
+.talent-icon [data-mark] {position:absolute;top:-7px;left:-7px}

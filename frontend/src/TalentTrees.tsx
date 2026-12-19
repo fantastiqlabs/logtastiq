@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import catalog from './forever-talents.json'
-import {talentSummary, type Ranks} from './talent-tree'
+import {minimumPeers,talentDifferences,talentSummary, type Ranks} from './talent-tree'
 import './talent-trees.css'
 
 type Props = {job:string|null; site:string; ranks:Ranks; peers:Ranks[]; pct:number}
@@ -14,12 +14,16 @@ const colors:Record<string,string> = {
 }
 
 export function TalentTrees({job,site,ranks,peers,pct}:Props){
+  const [compare,setCompare] = useState(false)
   const [pinned,setPinned] = useState<number>()
   const [preview,setPreview] = useState<number>()
   if(site!=='forever'||!job||!Object.prototype.hasOwnProperty.call(catalog.classes,job))
     return <p>Talent trees require a recognized WoW Forever class.</p>
   const {branches,nodes,edges} = catalog.classes[job as keyof typeof catalog.classes]
-  const {points,unknown,sample,byId} = talentSummary(nodes,ranks,peers)
+  const summary = talentSummary(nodes,ranks,peers)
+  const {points,unknown,sample,byId} = summary
+  const marks = compare ? talentDifferences(summary) : undefined
+  const available = !unknown.length && points.some(Boolean) && sample>=minimumPeers
   const recorded = Object.keys(ranks).length>unknown.length
   const selected = nodes.find(n=>n.id===(preview??pinned)) ?? nodes.find(n=>byId[n.id].rank) ?? nodes[0]
   const rankLabel = (id:number,max:number) => (recorded&&!unknown.includes(id)?byId[id].rank:'—')+'/'+max
@@ -28,9 +32,18 @@ export function TalentTrees({job,site,ranks,peers,pct}:Props){
   return <div className="talent-view">
     {!recorded&&<p>No readable player build recorded. Ranks are unavailable.</p>}
     {!!unknown.length&&<p role="status">Unmapped selections ({unknown.length}) excluded. Totals may be incomplete.</p>}
+    {available ? <div className="talent-compare">
+      <label><input type="checkbox" checked={compare} onChange={e=>setCompare(e.target.checked)}/> Show differences · {sample} builds near P{pct}</label>
+      {compare && <div role="status">
+        <span><b data-mark="Popular">+</b> Unpicked · over 50% picked</span>
+        <span><b data-mark="Rank gap">↑</b> Selected · at least 1 rank below mean</span>
+        <span><b data-mark="Unusual">?</b> Selected · under 25% picked</span>
+        {!marks?.size && <span>No differences at these thresholds.</span>}
+      </div>}
+    </div> : <p>Differences require a valid player build with points and at least {minimumPeers} comparable builds.</p>}
     <div className="talent-strip" aria-live="polite">
       <img src={icon(selected.icon)} alt=""/>
-      <div><small>{branches[selected.tree]}</small><strong>{selected.name}</strong></div>
+      <div><small>{branches[selected.tree]}</small><strong>{selected.name}{marks?.has(selected.id) && " · "+marks.get(selected.id)}</strong></div>
       <div><small>Player rank</small><strong>{rankLabel(selected.id,selected.max)}</strong></div>
       <div><small>P{pct} mean rank</small><strong>{stat.mean?.toFixed(1)??'—'}</strong></div>
       <div><small>Peers who picked it</small><strong>{sample?stat.picked+' / '+sample:'—'}</strong></div>
@@ -53,12 +66,15 @@ export function TalentTrees({job,site,ranks,peers,pct}:Props){
           </svg>
           {nodes.filter(n=>n.tree===tree).sort((a,b)=>a.row-b.row||a.col-b.col).map(n=>{
             const spent=byId[n.id].rank, label=rankLabel(n.id,n.max)
+            const mark=marks?.get(n.id)
+            const info=compare && available ? ' · '+byId[n.id].picked+' of '+sample+' picked · mean rank '+byId[n.id].mean?.toFixed(1) : ''
             return <button type="button" key={n.id} style={{gridColumn:n.col+1,gridRow:n.row+1}}
               className={'talent-icon '+(spent===n.max?'full':spent?'partial':'empty')}
-              aria-label={n.name+' · '+label} aria-pressed={pinned===n.id} data-active={selected.id===n.id}
+              aria-label={n.name+' · '+label+(mark?' · '+mark:'')+info} aria-pressed={pinned===n.id} data-active={selected.id===n.id}
               onMouseEnter={()=>setPreview(n.id)} onMouseLeave={()=>setPreview(undefined)}
               onFocus={()=>setPreview(n.id)} onBlur={()=>setPreview(undefined)} onClick={()=>setPinned(n.id)}>
               <img src={icon(n.icon)} alt=""/><span>{label}</span>
+              {mark && <b aria-hidden="true" data-mark={mark}>{mark==='Popular'?'+':mark==='Rank gap'?'↑':'?'}</b>}
             </button>
           })}
         </div>

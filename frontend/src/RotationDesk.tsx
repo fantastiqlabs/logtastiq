@@ -37,7 +37,7 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
   const mine=castShare(pull,id)
   const mixes=peers.flatMap(v=>{const mix=castShare(v.ref,v.id);return mix?[mix]:[]})
   const keys=[...new Set([...(mine?.keys()??[]),...mixes.flatMap(m=>[...m.keys()])])].sort((a,b)=>(mine?.get(b)??0)-(mine?.get(a)??0))
-  const trees=peers.map(r=>r.build.ranks).filter(t=>Object.keys(t).length)
+  const trees=peers.map(r=>r.build.ranks)
   const stats=build?.stats??{}
   const active=damage?.activeTime
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)

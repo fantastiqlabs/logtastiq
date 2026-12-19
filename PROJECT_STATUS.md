@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Talent comparison overlay (#122, pending review)
+
+In Rotations, choose Analyze → Talents → Show differences. Markers require a readable build and three valid peers in the percentile band. Smaller samples still show counts and means.
+
 ## Raid Doctor in v2.9.0
 
 In the modern view, choose Raid Doctor under Selected pull. Set a pace target, review up to three priorities and open any DPS player’s rotation from the gap table. See #123.
