@@ -49,7 +49,7 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)
   const bossDamage=damage?.targets?.filter(t=>t.type==='Boss').reduce((sum,t)=>sum+t.total,0)
   const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics'}))
-  const classTab=site==='forever'?classTabs.get(p.subType):undefined
+  const classTab=site==='forever'&&p.subType?classTabs.get(p.subType):undefined
   const tabs=['Rotation',...(classTab?[classTab]:[]),'Phases','Targets','Cast mix','Debuffs','Talents','Gear & consumes']
   return <article className="player-study">
     <h4>{p.name} · {p.specName} {p.subType} <LogLink {...target} tab="summary"/></h4>
