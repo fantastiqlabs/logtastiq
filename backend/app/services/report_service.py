@@ -1,5 +1,6 @@
 from app.services.practice import STREAMS as PRACTICE, normalize_practice
 from app.services.planner import STREAMS as PLANNER, normalize_plan
+from app.services.warrior_mechanics import normalize_warrior_mechanics
 import asyncio
 import json
 from typing import Any
