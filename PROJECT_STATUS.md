@@ -10,6 +10,10 @@ In Rotations, choose Analyze → Talents → Show differences. Markers require a
 
 In the modern view, choose Raid Doctor under Selected pull. Set a pace target, review up to three priorities and open any DPS player’s rotation from the gap table. See #123.
 
+## Class Inspector selector (#125, pending review)
+
+In Forever Rotations, use Class Inspector to switch between pull participants grouped by class. Choosing a player resets matching to the same spec and role. Class-specific checks remain tracked in #140–148.
+
 ## Boss awards in v2.8.0
 
 Open Raid Awards and choose Reveal awards. Filter by boss to see each raider’s Nemesis, time spent dead in Floor Inspector and who stood last on wipes in Survivor. See #124, #135 and #138.

@@ -1,3 +1,4 @@
+import {inspectorGroups} from './class-inspector'
 import {PhaseReview} from './PhaseReview'
 import {RoleReview} from './RoleReview'
 import {TalentTrees} from './TalentTrees'
@@ -82,18 +83,28 @@ export default function RotationDesk({replay,pct,setPct,pull,players,refs,site,c
     seen.add(key)
     return true
   })
-  const rows=deficits(pull,players,valid,pct,broader)
+  const groups=inspectorGroups(players,pull.fight.friendly_players)
+  const rows=deficits(pull,groups.flatMap(([,members])=>members),valid,pct,broader)
   const active=rows.find(r=>String(r.player.id)===selected)
   const display=rows.filter(r=>role==='all'||r.build?.role===role)
   return <section className="review rotation-desk">
     <div className="review-controls"><h3>Rotation Inspector</h3>
+      {site==='forever' && (groups.length ? <label>Class Inspector <select value={active?selected:''}
+        onChange={e=>{select(e.target.value);broaden(false)}}>
+        <option value="">Choose a player</option>
+        {groups.map(([job,members])=><optgroup key={job} label={job}>
+          {members.map(p=><option key={p.id} value={p.id}>{p.name} · {p.specName || 'Spec unavailable'} · #{p.id}</option>)}
+        </optgroup>)}
+      </select></label> : <p role="status">Class Inspector unavailable. No players identified on this pull.</p>)}
       {(active||role==="dps"||role==="all")&&<label>Target percentile <select value={pct} onChange={e=>setPct(+e.target.value)}>{[50,65,75,80,90,95].map(n=><option key={n} value={n}>P{n}</option>)}</select></label>}
       <label>Match <select aria-label="Match rotation peers" value={broader?'class':'spec'} onChange={e=>broaden(e.target.value==='class')}>
         <option value="spec">Same spec &amp; role</option><option value="class">Same class &amp; role</option></select></label>
       {active?<button onClick={()=>select('')}>{role==='healers'||role==='tanks'?'Back to role review':'Back to DPS gaps'}</button>:<label>Role <select value={role} onChange={e=>filter(e.target.value)}><option value="dps">Damage</option><option value="tanks">Tanks</option><option value="healers">Healers</option><option value="all">All players</option></select></label>}
     </div>
     {broader&&<p role="status">Different specializations included. Abilities and talent choices may differ by build.</p>}
-    {active&&active.goal===null&&pull.fight.kill===true&&!loading&&<p>Fewer than three comparable kills or missing role data. {broader?'Try another reference group under Compare.':'Try Same class & role above.'}</p>}
+    {active&&site==='forever'&&(!active.player.subType||!active.build?.role||(!broader&&!active.player.specName))&&
+      <p role="status">Matched comparison unavailable. Class, role or specialization is missing. Review recorded targets and casts for this pull.</p>}
+    {active&&active.player.subType&&active.build?.role&&(broader||active.player.specName)&&active.goal===null&&pull.fight.kill===true&&!loading&&<p>Fewer than three comparable kills or missing role data. {broader?'Try another reference group under Compare.':'Try Same class & role above.'}</p>}
     {active&&active.peers.length>0&&<p>Reference builds · {[...new Set(active.peers.map(v=>v.ref.player_specs[v.id]??'Unknown'))].join(', ')} · {active.peers.length} selected from {active.n} players</p>}
     {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct,replay}}/>:role==='healers'||role==='tanks'?<>
       {loading&&<p>Loading matched kills…</p>}
