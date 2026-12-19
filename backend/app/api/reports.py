@@ -12,6 +12,7 @@ from app.services.report_parser import InvalidReportURL, ReportSite, parse_repor
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
+from app.services.wrapped import summarize_wrapped
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 logger = logging.getLogger(__name__)
@@ -208,3 +209,15 @@ async def forever_tooltip(request: Request, spell: int = Path(gt=0, le=214748364
     if result is None:
         raise HTTPException(status_code=404, detail="No verified spell text")
     return result
+
+
+@router.get("/{report_code}/wrapped")
+async def get_wrapped_summary(
+    report_code: str = REPORT_CODE_PATH,
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    try:
+        report = await service.get_report(report_code)
+        return summarize_wrapped(report["fights"])
+    except Exception as exc:
+        _raise_api_error(exc)

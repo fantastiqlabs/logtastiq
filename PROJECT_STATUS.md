@@ -6,6 +6,10 @@ This file is the persistent handoff for contributors continuing Logtastiq. Read 
 
 Open Entire raid → Guild Progress, select an encounter and load player data before saving. Each pending pull uses cached fight analysis when available. Saved histories stay in the browser. Choose kills or wipes to review output, deaths, repeated killing blows, potion use and improvements. Records require an explicitly confirmed complete night with known difficulty and full rosters. Older saves retain attendance and need a new save for records. Cross-night player trends require a character GUID, region, realm, class, spec and role.
 
+## Raid Night Wrapped (#127, pending review)
+
+Open Raid Night Wrapped from a linked report’s Recap or append `#wrapped` to the report URL. The anonymous Markdown preview and JSON export cover the full report, including ties and exclusions. Times are report records grouped by encounter and difficulty. No automatic posting.
+
 ## Class Inspector and talent comparisons in v2.10.0
 
 Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.

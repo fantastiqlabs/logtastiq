@@ -975,7 +975,7 @@ function ReportPage({ code }: { code: string }) {
       </Panel>
       <Panel active={space.view} show="recap">
       <div className="recap-anchor">
-        <ReportRecap code={code} updated={report.dataUpdatedAt} load={loadProgression} go={(id,plan)=>{
+        <ReportRecap wrappedUrl={'/api'+reportPath(code,reportSite(),'/wrapped')} code={code} updated={report.dataUpdatedAt} load={loadProgression} go={(id,plan)=>{
           setSelectedFightId(id)
           setPlanner(previous=>({id:plan?id:0,request:previous.request+1}))
           modern ? space.choose(plan?'team':'stats') : jump('.analysis-section')

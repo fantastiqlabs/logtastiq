@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { Wrapped } from './Wrapped'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Trophy, TrendingUp, Flag } from 'lucide-react'
 import { count, defaults, discord, filters, members, sharePath, summarize, type Scope } from './recap'
@@ -7,7 +8,18 @@ import { HallOfShame } from './HallOfShame'
 import './recap.css'
 
 type Go = (id:number, plan?:boolean)=>void
-export function ReportRecap({code,updated,load,go}:{code:string;updated:number;load:(c:string)=>Promise<Attempt[]>;go:Go}) {
+export function ReportRecap({code,updated,load,go,wrappedUrl}:{wrappedUrl:string;code:string;updated:number;load:(c:string)=>Promise<Attempt[]>;go:Go}) {
+  const [wrapped,setWrapped] = useState(location.hash==='#wrapped')
+  useEffect(()=>{
+    const sync = ()=>setWrapped(location.hash==='#wrapped')
+    window.addEventListener('hashchange',sync)
+    return ()=>window.removeEventListener('hashchange',sync)
+  },[])
+  if (wrapped) return <><a href="#recap">Back to recap</a><Wrapped key={wrappedUrl+updated} url={wrappedUrl} updated={updated}/></>
+  return <><a href="#wrapped">Raid Night Wrapped</a><RecapResults {...{code,updated,load,go}}/></>
+}
+
+function RecapResults({code,updated,load,go}:{code:string;updated:number;load:(c:string)=>Promise<Attempt[]>;go:Go}) {
   const query = useQuery({queryKey:['progression',code,updated],queryFn:()=>load(code),
     retry:false,refetchOnWindowFocus:false,refetchOnReconnect:false,staleTime:60000})
   if (!query.data) return <section className="review recap" aria-live="polite"><h3>Raid recap</h3>
