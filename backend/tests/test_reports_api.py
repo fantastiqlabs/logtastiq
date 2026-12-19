@@ -158,3 +158,21 @@ def test_missing_forever_credentials_returns_configuration_error(tmp_path) -> No
         response = client.get("/api/reports/AbC123?site=forever")
     assert response.status_code == 503
     assert "WCL_FOREVER_CLIENT_ID" in response.json()["detail"]
+
+
+def test_refresh_evicts_mana_for_changed_roster_with_same_end_time(tmp_path) -> None:
+    payload = fresh_report()
+    app = create_app(make_settings(tmp_path / "mana.sqlite3"), http_transport=api_transport(payload))
+    with TestClient(app) as client:
+        fights = client.get("/api/reports/AbC123").json()["fights"]
+        service = app.state.report_service
+        changed, unchanged = [
+            f"{service.cache_prefix}mana:v1:AbC123:{fight['fight_id']}:{fight['end_time_ms']}"
+            for fight in fights[:2]
+        ]
+        for key in (changed, unchanged):
+            service.cache.set(key, {"gains": [{"id": "12"}]})
+        payload["fights"][0]["friendlyPlayers"] = [11]
+        assert client.get("/api/reports/AbC123?refresh=true").status_code == 200
+        assert service.cache.get(changed) is None
+        assert service.cache.get(unchanged) == {"gains": [{"id": "12"}]}
