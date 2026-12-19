@@ -5,6 +5,7 @@
 .review p { font-size:.76rem; }
 .review-controls,.review-stats { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:12px 0; }
 .review-controls select,.review button,.replay button { max-width:100%; font:inherit; color:inherit; background:transparent; border:1px solid currentColor; padding:6px 10px; border-radius:5px; cursor:pointer; }
+.review-controls .reset-target { width:8em; color:inherit; background:transparent; border:1px solid currentColor; border-radius:5px; font:inherit; padding:6px 10px; }
 .review-controls option { color:#161b21; background:white; }
 .review-stats div { flex:1 1 115px; border-left:3px solid var(--accent); padding:4px 12px; }
 .review-stats div:last-child { flex-grow:3; }

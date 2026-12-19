@@ -11,7 +11,6 @@ from app.services.report_normalizer import normalize_fight, normalize_report
 from app.services.report_parser import REPORT_HOSTS, ReportSite
 from app.services.sqlite_cache import SQLiteCache
 from app.services.wcl_client import WCLClient
-from app.services.what_if_simulator import calculate_dps_scenario, _extract_dps_values
 
 
 INCOMING_QUERY = """
@@ -1099,107 +1098,6 @@ class ReportService:
             self.cache.set(cache_key, result)
         return result
 
-    async def get_what_if_dps_scenario(
-        self,
-        code: str,
-        fight_id: int,
-        target_percentile: float,
-        strictness: str = "balanced",
-        source: str = "recent",
-    ) -> dict[str, Any]:
-        """Calculate what-if scenario for DPS percentile changes.
-
-        Args:
-            code: Report code.
-            fight_id: Fight ID.
-            target_percentile: Target DPS percentile (0-100).
-            strictness: Benchmark matching strictness.
-            source: Benchmark source.
-
-        Returns:
-            Dictionary with scenario analysis.
-        """
-        # Get benchmarks to extract reference DPS values
-        benchmarks = await self.get_benchmarks(code, fight_id, strictness, source)
-
-        if benchmarks.get("status") != "available":
-            return {
-                "status": "unavailable",
-                "reason": "Benchmark data unavailable",
-                "candidates": [],
-            }
-
-        # Extract DPS values from benchmarks
-        reference_dps_values = _extract_dps_values(benchmarks)
-
-        if not reference_dps_values:
-            return {
-                "status": "unavailable",
-                "reason": "No DPS data available in reference reports",
-                "candidates": [],
-            }
-
-        # Get the selected fight's baseline DPS
-        analysis = await self.get_fight_analysis(code, fight_id)
-        tables = analysis.get("tables", {})
-        damage_table = tables.get("damage", {})
-        if isinstance(damage_table, dict):
-            data = damage_table.get("data", {})
-            if isinstance(data, dict):
-                entries = data.get("entries", [])
-                if isinstance(entries, list):
-                    for entry in entries:
-                        if isinstance(entry, dict):
-                            dps = entry.get("dps")
-                            if isinstance(dps, (int, float)) and dps > 0:
-                                baseline_dps = float(dps)
-                                break
-                        elif isinstance(entry, list):
-                            # Handle nested structure
-                            for nested in entry:
-                                if isinstance(nested, dict):
-                                    dps = nested.get("dps")
-                                    if isinstance(dps, (int, float)) and dps > 0:
-                                        baseline_dps = float(dps)
-                                        break
-                            else:
-                                continue
-                            break
-                    else:
-                        baseline_dps = reference_dps_values[0]  # Fallback
-                else:
-                    baseline_dps = reference_dps_values[0]
-            else:
-                baseline_dps = reference_dps_values[0]
-        else:
-            baseline_dps = reference_dps_values[0]
-
-        # Get fight duration
-        fight = analysis.get("fight", {})
-        baseline_duration_ms = fight.get("duration_ms", 60000)  # Default 60s
-
-        # Get fight percentage if available
-        current_fight_percentage = fight.get("fight_percentage")
-
-        # Calculate scenario
-        from app.services.what_if_simulator import calculate_dps_scenario
-
-        result = calculate_dps_scenario(
-            baseline_dps=baseline_dps,
-            baseline_duration_ms=baseline_duration_ms,
-            target_percentile=target_percentile,
-            reference_dps_values=reference_dps_values,
-            current_fight_percentage=current_fight_percentage,
-        )
-
-        # Add benchmark metadata
-        result["candidates"] = benchmarks.get("candidates", [])
-        result["reference_count"] = len(reference_dps_values)
-        result["strictness"] = strictness
-        result["source"] = source
-
-        return result
-
 
 def _friendly_damage_by_player(
     source_events: dict[int, Any], participant_ids: set[int]
@@ -1234,39 +1132,3 @@ def _friendly_damage_by_player(
                 existing["amount"] += damage
                 existing["hits"] += 1
     return totals, by_ability, complete
-
-
-def _extract_dps_values(benchmarks: dict[str, Any]) -> list[float]:
-    """Extract DPS values from benchmark candidates for what-if calculations.
-
-    Args:
-        benchmarks: Benchmark results from get_benchmarks.
-
-    Returns:
-        List of DPS values from reference reports.
-    """
-    dps_values = []
-    for candidate in benchmarks.get("candidates", []):
-        if not isinstance(candidate, dict):
-            continue
-        # Try to get DPS from the candidate's reference analysis
-        ref_analyses = benchmarks.get("reference_analyses", [])
-        for ref in ref_analyses:
-            if not isinstance(ref, dict):
-                continue
-            if ref.get("report_code") == candidate.get("report_code") and ref.get("fight_id") == candidate.get("fight_id"):
-                # Extract DPS from the damage table
-                damage_table = ref.get("tables", {}).get("damage", {})
-                if isinstance(damage_table, dict):
-                    data = damage_table.get("data", {})
-                    if isinstance(data, dict):
-                        entries = data.get("entries", [])
-                        if isinstance(entries, list):
-                            for entry in entries:
-                                if isinstance(entry, dict):
-                                    dps = entry.get("dps")
-                                    if isinstance(dps, (int, float)) and dps > 0:
-                                        dps_values.append(float(dps))
-                                        break
-                break
-    return dps_values
