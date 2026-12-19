@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Mana Sponsor (#136, pending review)
+
+In Raid Awards, reveal awards and expand Mana Sponsor under Boss awards. It ranks recipients of external Innervate applications on completed boss pulls. Show names enables Warcraft Logs links. The on-demand buff query requires a complete page and checks spell 29166 against report metadata when events exist. Verify the query on all three Forever raids before release.
+
 ## Class Inspector and talent comparisons in v2.10.0
 
 Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.

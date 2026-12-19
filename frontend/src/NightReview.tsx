@@ -1,3 +1,4 @@
+import {ManaSponsor} from './ManaSponsor'
 import {legends} from './raidLegends'
 import {LogLink} from './LogLink'
 import {useMemo,useState} from 'react'
@@ -202,6 +203,7 @@ function BossAwards(props:Props & {pulls:Attempt[];alias:(id:string)=>string;nam
       {!!nemesis.length&&<div className="review-scroll"><table><thead><tr><th>Raider</th><th>Ability</th><th>Deaths</th><th>Pulls</th><th>First example</th></tr></thead>
         <tbody>{nemesis.map(r=><tr key={r.id+':'+r.name}><td>{props.alias(r.id)}</td><td>{r.name}</td><td>{r.count}</td><td>{r.pulls}</td><td>{evidence(r.first)}</td></tr>)}</tbody></table></div>}
     </details>
+    <ManaSponsor {...props} pulls={pulls}/>
     <details><summary>Floor Inspector · {floor.length===1?'1 raider':floor.length+' raiders'}</summary>
       <p>Time from death to resurrection or pull end. Only complete timelines count.</p>
       {!!floor.length&&<div className="review-scroll"><table><thead><tr><th>Raider</th><th>Dead (m:ss)</th><th>Eligible pulls</th><th>First example</th></tr></thead>

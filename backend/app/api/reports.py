@@ -179,6 +179,16 @@ async def ranked_rotations(
         _raise_api_error(exc)
 
 
+@router.get("/{report_code}/mana-sponsor")
+async def mana_sponsor(
+    report_code: str = REPORT_CODE_PATH, service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    try:
+        return await service.mana_sponsor(report_code)
+    except Exception as exc:
+        _raise_api_error(exc)
+
+
 @router.get("/{report_code}/progression")
 async def progression(
     report_code: str = REPORT_CODE_PATH, service: ReportService = Depends(get_report_service),
