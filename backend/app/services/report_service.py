@@ -491,6 +491,7 @@ class ReportService:
                     old = previous_fights.get(fight["fight_id"])
                     if old:
                         self.cache.delete(f"{self.cache_prefix}practice:v5:{code}:{old['fight_id']}:{old['end_time_ms']}")
+                        self.cache.delete(f"{self.cache_prefix}mana:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}planner:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}class:v3:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")

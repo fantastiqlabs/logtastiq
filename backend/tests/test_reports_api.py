@@ -165,7 +165,8 @@ def test_replay_rebuilds_legacy_cache_and_preserves_both_measurements(tmp_path) 
 
     payload = fresh_report()
     payload.update({stream: {"data": []} for stream in PRACTICE})
-    payload["masterData"] = {"actors": [dict(id=11, type="Player", subType="Warrior", name="A")]}
+    payload["masterData"] = {"actors": [dict(id=11, type="Player", subType="Warrior", name="A"),
+                                        dict(id=12, type="Player", subType="Mage", name="B")]}
     payload["casts"]["data"].append(dict(type="cast", sourceID=11, resourceActor=1, timestamp=10100,
                                          floorID=1, mapID=5, x=2, y=4, abilityGameID=7,
                                          classResources=[dict(type=1, max=100, amount=50)]))
@@ -188,3 +189,21 @@ def test_replay_rebuilds_legacy_cache_and_preserves_both_measurements(tmp_path) 
         assert client.get("/api/reports/AbC123?refresh=true").status_code == 200
         assert cache.get(f"practice:v5:{suffix}") is None
         assert client.get(url).json()["rage"] == []
+
+
+def test_refresh_evicts_mana_for_changed_roster_with_same_end_time(tmp_path) -> None:
+    payload = fresh_report()
+    app = create_app(make_settings(tmp_path / "mana.sqlite3"), http_transport=api_transport(payload))
+    with TestClient(app) as client:
+        fights = client.get("/api/reports/AbC123").json()["fights"]
+        service = app.state.report_service
+        changed, unchanged = [
+            f"{service.cache_prefix}mana:v1:AbC123:{fight['fight_id']}:{fight['end_time_ms']}"
+            for fight in fights[:2]
+        ]
+        for key in (changed, unchanged):
+            service.cache.set(key, {"gains": [{"id": "12"}]})
+        payload["fights"][0]["friendlyPlayers"] = [11]
+        assert client.get("/api/reports/AbC123?refresh=true").status_code == 200
+        assert service.cache.get(changed) is None
+        assert service.cache.get(unchanged) == {"gains": [{"id": "12"}]}
