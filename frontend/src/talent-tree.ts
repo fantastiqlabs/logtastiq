@@ -7,7 +7,7 @@ export function talentSummary(nodes:NodeInfo[], ranks:Ranks, peers:Ranks[]) {
     !limits.has(id) || !Number.isInteger(build[id]) || build[id]<0 || build[id]>limits.get(id)!
   ).map(Number)
   const unknown = invalid(ranks)
-  const valid = peers.filter(p=>Object.keys(p).length && !invalid(p).length)
+  const valid = peers.filter(p=>p && Object.keys(p).length && !invalid(p).length)
   const sample = valid.length
   const points = [0,0,0]
   const byId:Record<number,{rank:number; mean:number|null; picked:number}> = {}
@@ -19,4 +19,18 @@ export function talentSummary(nodes:NodeInfo[], ranks:Ranks, peers:Ranks[]) {
       picked:values.filter(v=>v>0).length}
   }
   return {points, unknown, sample, byId}
+}
+
+export const minimumPeers = 3
+
+export function talentDifferences(summary:ReturnType<typeof talentSummary>) {
+  const {points,unknown,sample,byId} = summary
+  const marks = new Map<number,'Popular'|'Rank gap'|'Unusual'>()
+  if(unknown.length || !points.some(Boolean) || sample<minimumPeers) return marks
+  for(const [id,{rank,mean,picked}] of Object.entries(byId)){
+    if(!rank && picked*2>sample) marks.set(+id,'Popular')
+    else if(rank && picked*4<sample) marks.set(+id,'Unusual')
+    else if(rank && mean!==null && mean-rank>=1) marks.set(+id,'Rank gap')
+  }
+  return marks
 }
