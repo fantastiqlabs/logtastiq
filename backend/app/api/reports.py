@@ -2,7 +2,7 @@ import logging
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, UploadFile
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Path, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 
 from app.services.rotation import ranked_peers
@@ -11,6 +11,7 @@ from app.services.report_parser import InvalidReportURL, ReportSite, parse_repor
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
+from app.services.debrief import generate_debrief, generate_debrief_with_priorities
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 logger = logging.getLogger(__name__)
@@ -200,3 +201,110 @@ async def forever_tooltip(request: Request, spell: int = Path(gt=0, le=214748364
     if result is None:
         raise HTTPException(status_code=404, detail="No verified spell text")
     return result
+
+
+class GenerateDebriefRequest(BaseModel):
+    show_player_names: bool = Field(default=False, description="Include player names in the debrief")
+
+
+class GenerateDebriefResponse(BaseModel):
+    debrief: str
+    character_count: int
+    truncated: bool
+
+
+@router.post("/{report_code}/debrief", response_model=GenerateDebriefResponse)
+async def generate_debrief_endpoint(
+    report_code: str = REPORT_CODE_PATH,
+    payload: GenerateDebriefRequest = Body(default=GenerateDebriefRequest()),
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    """Generate a Discord-ready raid debrief summary."""
+    try:
+        report_data = await service.get_report(report_code)
+    except Exception as exc:
+        logger.exception("Report request failed for %s", report_code)
+        _raise_api_error(exc)
+
+    debrief = generate_debrief(report_data, show_player_names=payload.show_player_names)
+
+    # Check if truncated
+    truncated = len(debrief) > 2000
+
+    return {
+        "debrief": debrief,
+        "character_count": len(debrief),
+        "truncated": truncated,
+    }
+
+
+@router.post("/{report_code}/debrief/priorities", response_model=GenerateDebriefResponse)
+async def generate_debrief_with_priorities_endpoint(
+    report_code: str = REPORT_CODE_PATH,
+    payload: GenerateDebriefRequest = Body(default=GenerateDebriefRequest()),
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    """Generate a Discord-ready raid debrief with priorities from Recap data."""
+    try:
+        report_data = await service.get_report(report_code)
+        # Get progression data for priorities
+        progression_data = await service.progression(report_code)
+        attempts = progression_data.get("attempts", [])
+
+        # Extract priorities from attempts
+        priorities = []
+        for attempt in attempts:
+            if not isinstance(attempt, dict):
+                continue
+            events = attempt.get("events", [])
+            if not isinstance(events, list):
+                continue
+
+            # Group events by ability
+            ability_counts: dict[str, dict[str, Any]] = {}
+            for event in events:
+                if not isinstance(event, dict):
+                    continue
+                if event.get("kind") != "death":
+                    continue
+                ability = event.get("ability", "Unknown ability")
+                if not isinstance(ability, str) or not ability:
+                    continue
+
+                if ability not in ability_counts:
+                    ability_counts[ability] = {"count": 0, "pulls": set(), "fight_id": None}
+                ability_counts[ability]["count"] += 1
+                ability_counts[ability]["pulls"].add(attempt.get("id"))
+                if ability_counts[ability]["fight_id"] is None:
+                    ability_counts[ability]["fight_id"] = attempt.get("id")
+
+            # Convert to priority format
+            for ability, data in ability_counts.items():
+                priorities.append({
+                    "ability": ability,
+                    "count": data["count"],
+                    "pulls": len(data["pulls"]),
+                    "fight_id": data["fight_id"],
+                })
+
+        # Sort by count descending
+        priorities.sort(key=lambda x: x.get("count", 0), reverse=True)
+
+    except Exception as exc:
+        logger.exception("Report request failed for %s", report_code)
+        _raise_api_error(exc)
+
+    debrief = generate_debrief_with_priorities(
+        report_data,
+        priorities,
+        show_player_names=payload.show_player_names,
+    )
+
+    # Check if truncated
+    truncated = len(debrief) > 2000
+
+    return {
+        "debrief": debrief,
+        "character_count": len(debrief),
+        "truncated": truncated,
+    }

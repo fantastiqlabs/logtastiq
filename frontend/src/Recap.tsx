@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Trophy, TrendingUp, Flag } from 'lucide-react'
+import { Trophy, TrendingUp, Flag, Copy, X } from 'lucide-react'
 import { count, defaults, discord, filters, members, sharePath, summarize, type Scope } from './recap'
 import { stamp, type Attempt } from './progression'
 import { HallOfShame } from './HallOfShame'
