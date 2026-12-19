@@ -76,15 +76,27 @@ export function Mechanics({ forever, fight, incoming, casts, complete }: Props) 
           </table></div>
         </> : <p>{all ? 'No incoming damage recorded.' : 'No tracked ground effects matched. Select all damage to review other spells.'}</p>}
       </>}
-      <h4>Interrupt review</h4>
-      <p>Shows recorded stops and completed casts on the encounter watchlist. Check the assigned rotation and immunity windows before treating a completion as a missed interrupt.</p>
+      <h4>Recorded Mechanics</h4>
+      <p>Enemy casts that actually occurred during the pull, with interrupt status from the logs.</p>
       {!complete && <p role="status">Cast or interrupt data is missing or partial. Counts may be incomplete.</p>}
-      {kicks.length ? <div className="review-scroll"><table><thead><tr><th>Enemy / ability</th><th>Stopped</th><th>Completed for review</th><th>Interrupted by</th></tr></thead>
+      {kicks.length ? <div className="review-scroll"><table><thead><tr><th>Enemy / ability</th><th>Stopped</th><th>Completed</th><th>Interrupted by</th></tr></thead>
         <tbody>{kicks.map((k,i) => <tr key={i}>
           <td>{k.source} · {k.ability}</td><td>{k.stopped}</td>
           <td>{k.completed ? k.completed + ' · ' + k.times.map(t => (t/1000).toFixed(1)+'s').join(', ') : '—'}</td>
           <td>{k.players.join(', ') || '—'}</td>
-        </tr>)}</tbody></table></div> : <p>No stops or watchlist completions observed in the available events.</p>}
+        </tr>)}</tbody></table></div> : <p>No recorded mechanics observed in the available events.</p>}
+      {guide && guide.abilities.length > 0 && (
+        <>
+          <h4>Guide Advice</h4>
+          <p>Priorities and suggestions for interrupts based on the encounter guide.</p>
+          <div className="review-scroll">
+            {guide.abilities.filter(a => a.danger === 'interrupt').map((ability, i) => (
+              <p key={i}><b>{ability.name}</b> · {ability.summary}</p>
+            ))}
+            {guide.abilities.filter(a => a.danger === 'interrupt').length === 0 && <p>No specific interrupt advice for this encounter.</p>}
+          </div>
+        </>
+      )}
     </>}
     </details>
   </>
