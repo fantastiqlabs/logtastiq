@@ -7,6 +7,18 @@ class ReportNormalizationError(ValueError):
     pass
 
 
+def normalize_player_sample(raw: dict[str, Any]) -> dict[str, Any]:
+    """Normalize a player position sample from Warcraft Logs."""
+    return {
+        "timestamp": float(raw.get("timestamp", 0)),
+        "x": float(raw.get("x", 0)) if raw.get("x") is not None else None,
+        "y": float(raw.get("y", 0)) if raw.get("y") is not None else None,
+        "z": float(raw.get("z", 0)) if raw.get("z") is not None else None,
+        "map": int(raw.get("map", 0)) if raw.get("map") is not None else None,
+        "unit_type": raw.get("type"),
+    }
+
+
 def _required_number(data: dict[str, Any], key: str) -> float:
     value = data.get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
