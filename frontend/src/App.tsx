@@ -607,7 +607,8 @@ function HomePage() {
       {sourceTab !== 'upload' ? <>
       <form className="report-form" onSubmit={analyzeReport}>
         <label htmlFor="report-url">REPORT URL</label>
-        <div className="input-row"><input id="report-url" type="url" required value={reportUrl} onChange={(event) => setReportUrl(event.target.value)} placeholder="https://forever.warcraftlogs.com/reports/…" /><button type="submit" disabled={submitting}>{submitting ? <LoaderCircle className="spin" size={15} /> : 'ANALYZE LOG'} {!submitting && <ArrowUpRight size={15} />}</button></div>
+        <div className="input-row"><input id="report-url" type="url" required value={reportUrl} onChange={(event) => setReportUrl(event.target.value)} placeholder="https://forever.warcraftlogs.com/reports/ExampleCode123" /><button type="submit" disabled={submitting}>{submitting ? <LoaderCircle className="spin" size={15} /> : 'ANALYZE LOG'} {!submitting && <ArrowUpRight size={15} />}</button></div>
+        <p className="example-url">Example: <a href="https://forever.warcraftlogs.com/reports/ExampleCode123" target="_blank" rel="noreferrer">forever.warcraftlogs.com/reports/ExampleCode123</a></p>
         {sourceTab === 'live' && <div className="live-settings"><RefreshInterval value={refreshSeconds} onChange={setRefreshSeconds} /><SessionDuration value={sessionMinutes} onChange={setSessionMinutes} /><p>Check for new pulls until the selected time limit, then stop automatically. Checks pause in background tabs; time away still counts toward the limit.</p></div>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </form>
@@ -619,7 +620,6 @@ function HomePage() {
     </section>
     {!localLog && <LearningLibrary modern={modern} />}
     {localLog && <LocalLogView log={localLog} />}
-    {!localLog && <section className="empty-state"><div className="empty-icon"><Swords size={19} /></div><div><h3>Awaiting encounter data</h3><p>Report overview, boss progression, kills, wipes, and fight durations appear after analysis.</p></div><span className="empty-index">— / —</span></section>}
     <Footer />
   </main>
 }
