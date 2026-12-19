@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Replay distance (#137, planned v3.3.0)
+
+The three saved Forever replays report map ID 0. No map or floor scale is approved yet. Before enabling yardage, validate coordinates against known events for #98 and record the calibration in `distance.VERIFIED_SCALES`. Check live replay payloads for floor and teleport metadata. Unmarked short teleports can resemble ordinary movement. Estimates sum straight segments with gaps up to two seconds and speeds up to ten yards per second. These conservative cutoffs can exclude fast movement. Only verified segments draw trails.
+
 ## Class Inspector and talent comparisons in v2.10.0
 
 Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.

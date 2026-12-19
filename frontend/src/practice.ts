@@ -1,7 +1,7 @@
 import type { EventRow } from './coverage'
 import type { Attempt } from './progression'
 
-export type Snapshot={id:string;at:number;x?:number|null;y?:number|null;map?:number|null;mana?:number|null}
+export type Snapshot={linkedFrom?:number;id:string;at:number;x?:number|null;y?:number|null;map?:number|null;mana?:number|null}
 export function practiceNotes(pulls:Attempt[],current:Attempt) {
   const groups=new Map<string,{pull:number;at:number}[]>()
   for (const p of pulls) {

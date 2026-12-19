@@ -18,6 +18,10 @@ Open **Replay**, choose a player and press **Play**. Use the slider, jump to an 
 
 Use **Reference** for a same-boss guild kill from this report or another public report code. Ranked comparisons sample up to three reports before matching by encounter, difficulty, class, inferred role, available spec and duration within 25%. Guild selections stay separate. Uploads have fewer streams and assume standard Forever difficulty for ranked comparisons.
 
+In **Fight map**, check the focused player's position count and covered seconds. The distance award (planned for v3.3.0) requires two or more players, complete cast and death streams, and verified segments covering at least 90% of each player's pull. Unreliable means the evidence is insufficient. A skipped award says nothing about how much anyone moved.
+
+![Replay distance coverage when no positions have a verified scale](docs/assets/replay-distance.png)
+
 ![Replay timing and damage windows](docs/assets/practice.png)
 
 In **Team → Boss debuffs**, hover or select an underlined spell. Warcraft Logs provides the spell ID and observed timing. The server fetches current English spell text from [Warcraft DB Forever](https://forever.warcraftdb.com/tool/tooltip), using the numeric ID alone. The result shows its source and check time. A missing or mismatched entry stays unavailable. Current descriptions may differ from the historical version during the raid.
