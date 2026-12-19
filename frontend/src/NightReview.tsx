@@ -8,6 +8,7 @@ import './night-review.css'
 
 type Props={code:string;site:string;updated:number;load:(code:string)=>Promise<Attempt[]>;mode:'detective'|'awards';go:(id:number)=>void}
 const number=(n:number)=>n.toLocaleString()
+const formatRelative=(ms:number,pullStart:number)=>stamp(Math.max(0,ms-pullStart))
 function useEvidence(props:Props,p?:Attempt) {
   return useQuery({queryKey:['replay',props.site,props.code,p?.id,p?.duration],enabled:!!p,staleTime:60000,retry:false,
     queryFn:async({signal}):Promise<Evidence>=>{
@@ -74,19 +75,19 @@ function Detective(props:Props & {pulls:Attempt[]}) {
       <div><strong>{missing}</strong>Without recorded deaths</div>
       <div><strong>{[...roles].map(([r,n])=>r+' '+n).join(' · ')||'—'}</strong>First deaths by role</div>
     </div>
-    <p>A cluster starts when three different players die within five seconds. The review starts up to ten seconds before the cluster or first death. Event order alone cannot establish why a raid wiped.</p>
     <div className="case-grid">
-      <article><h4>Pull #{p.id} · {stamp(start)}–{stamp(end)}</h4>
-        <p>{first?'First death at '+stamp(first.at)+' · '+player(first.id):'No recorded deaths. Showing the end of the pull.'}</p>
-        {chain.map((e,i)=><div className="chain-row" key={i}><time>{stamp(e.at)}</time><span>{player(e.id)}{e===cluster?' · cluster starts':''}</span><strong>{e.ability}</strong></div>)}
+      <article><h4>Detection evidence</h4>
+        <p>A collapse starts when three different players die within five seconds. The review window starts up to ten seconds before the cluster or first death, showing up to 15 seconds total from pull start.</p>
+        <p>{first?'First death at '+formatRelative(first.at,p.start)+' · '+player(first.id):'No recorded deaths. Showing the end of the pull.'}</p>
+        {chain.map((e,i)=><div className="chain-row" key={i}><time>{formatRelative(e.at,p.start)}</time><span>{player(e.id)}{e===cluster?' · collapse starts':''}</span><strong>{e.ability}</strong></div>)}
       </article>
-      <article><h4>Recurring killing blows</h4>
+      <article><h4>Possible causes</h4>
         {repeated.length?repeated.slice(0,5).map(([name,n])=><div key={name} className="recurrence"><span>{name}</span><strong>{n} / {attempts.length} wipes</strong>
           <meter min={0} max={attempts.length} value={n}/></div>):<p>No repeated named killing blows in these windows.</p>}
-        {repeated.length>0&&<p>Review {repeated[0][0]} first. Each wipe counts once per ability.</p>}
+        {repeated.length>0&&<p>Review {repeated[0][0]} first. Each wipe counts once per ability. Event order alone cannot establish why a raid wiped.</p>}
       </article>
     </div>
-    <h4>Raid pressure · {stamp(from*1000)}–{stamp(to*1000)}</h4>
+    <h4>Raid pressure · {formatRelative(from*1000,p.start)}–{formatRelative(to*1000,p.start)}</h4>
     {live.isError?<button onClick={()=>live.refetch()}>Retry pull evidence</button>:!stats?<p>Loading damage, healing and buffs…</p>:<>
       {(live.data?.incomplete.length||win.data?.incomplete.length)?<p role="alert">Some streams are incomplete. Totals are lower bounds.</p>:null}
       <div className="review-scroll"><table><thead><tr><th>Pull</th><th>Damage taken</th><th>Healing</th><th>Hit seconds without healing</th><th>Tracked buff intervals</th></tr></thead>
