@@ -50,3 +50,6 @@
 .replay-marks .mark-list button:first-child {text-align:left;overflow-wrap:anywhere}
 .replay-marks .mark-list time {font-variant-numeric:tabular-nums;color:var(--accent);margin-right:6px}
 .replay-marks .mark-list button:hover {background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.comparison .practice-event { border-left:4px solid var(--cool,var(--accent)); display:block; width:100%; text-align:left; }
+.comparison [data-kind="Death"] { border-left-color:#e05a72; }
+.comparison [data-kind="Spike"] { border-left-color:#df992f; }
