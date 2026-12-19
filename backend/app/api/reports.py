@@ -5,13 +5,13 @@ import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from app.services.guild_progress import metrics
 from app.services.rotation import ranked_peers
 from app.services.report_normalizer import ReportNormalizationError
 from app.services.report_parser import InvalidReportURL, ReportSite, parse_report_link
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
-from app.services.guild_progress import GuildProgressService
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 logger = logging.getLogger(__name__)
@@ -109,6 +109,13 @@ async def get_fight_analysis(
         _raise_api_error(exc)
 
 
+@router.get("/{report_code}/fights/{fight_id}/guild-progress")
+async def guild_progress(
+    analysis: dict[str, Any] = Depends(get_fight_analysis),
+) -> dict[str, Any]:
+    return metrics(analysis)
+
+
 @router.get("/{report_code}/fights/{fight_id}/benchmarks")
 async def get_fight_benchmarks(
     report_code: str = REPORT_CODE_PATH,
@@ -187,25 +194,6 @@ async def progression(
     try:
         return await service.progression(report_code)
     except Exception as exc:
-        _raise_api_error(exc)
-
-
-class GuildProgressRequest(BaseModel):
-    saved_nights: list[dict[str, Any]] = Field(default_factory=list)
-
-
-@router.post("/{report_code}/guild-progress")
-async def guild_progress(
-    report_code: str = REPORT_CODE_PATH,
-    payload: GuildProgressRequest = Body(default_factory=GuildProgressRequest),
-    service: ReportService = Depends(get_report_service),
-) -> dict[str, Any]:
-    """Get guild progress dashboard data for the current report."""
-    try:
-        saved_nights = payload.saved_nights
-        return await service.guild_progress(report_code, saved_nights)
-    except Exception as exc:
-        logger.exception("Guild progress request failed for report %s", report_code)
         _raise_api_error(exc)
 
 
