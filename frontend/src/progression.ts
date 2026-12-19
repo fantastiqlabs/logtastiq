@@ -2,7 +2,7 @@ export type Member = { id:string; name:string; job:string; role:string }
 export type Moment = { id:string; at:number; kind:string; ability:string }
 export type Attempt = {
   id:number; boss:string; difficulty?:number; duration:number; kill:boolean|null; hp?:number|null
-  roster:Member[]; events:Moment[]; phases:{at:number;phase:string}[]; revives:boolean
+  rosterComplete?:boolean; roster:Member[]; events:Moment[]; phases:{at:number;phase:string}[]; revives:boolean
 }
 export type Filters = { job:string; role:string; phase:string }
 export const stamp = (ms:number) => Math.floor(ms / 60000) + ':' + String(Math.floor(ms / 1000) % 60).padStart(2,'0')

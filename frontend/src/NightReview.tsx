@@ -1,3 +1,4 @@
+import {legends} from './raidLegends'
 import {LogLink} from './LogLink'
 import {useMemo,useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
@@ -26,7 +27,7 @@ export function NightReview(props:Props) {
     <h3>{props.mode==='detective'?<><ScanSearch/> Wipe Detective</>:<><Medal/> Raid Awards</>}</h3>
     {query.isError?<button onClick={()=>query.refetch()}>Retry report</button>:!query.data?<p>Reading pulls…</p>:!pulls.length?<p>No completed boss pulls.</p>:
       props.mode==='detective'?<Detective {...props} pulls={pulls}/>:
-      open?<Awards {...props} pulls={pulls}/>:<><p>Three raid awards and seven pull awards. Names are hidden by default.</p><button onClick={()=>setOpen(true)}>Reveal awards</button></>}
+      open?<Awards {...props} pulls={pulls}/>:<><p>Raid and pull awards with a boss breakdown. Names are hidden by default.</p><button onClick={()=>setOpen(true)}>Reveal awards</button></>}
   </section>
 }
 
@@ -157,7 +158,7 @@ function Awards(props:Props & {pulls:Attempt[]}) {
       {a.ids.length>0&&<button onClick={()=>download(a,winners,scope)}><Download size={14}/> Download PNG</button>}</article>
   }
   return <>
-    <div className="review-controls"><label><input type="checkbox" checked={named} onChange={e=>setNamed(e.target.checked)}/> Show names on cards and downloads</label></div>
+    <div className="review-controls"><label><input type="checkbox" checked={named} onChange={e=>setNamed(e.target.checked)}/> Show names on cards, tables and downloads</label></div>
     <p>Shared places are included. These playful awards describe recorded events, not player skill. Download a card to share it on Discord.</p>
     <h4>Entire raid</h4>
     <form className="review-controls" onSubmit={e=>{
@@ -169,6 +170,7 @@ function Awards(props:Props & {pulls:Attempt[]}) {
       <button>Find Most Improved</button></form>
     {error&&<p role="alert">{error}</p>}{previous.isFetching&&<p>Comparing nights…</p>}{previous.isError&&<p role="alert">Previous report unavailable.</p>}
     <div className="award-grid">{night.map(a=>card(a,'Entire raid'))}</div>
+    <BossAwards {...props} alias={alias} named={named}/>
     <div className="review-controls"><label>Pull awards <select value={pull.id} onChange={e=>{setPick(+e.target.value);setFire('')}}>
       {props.pulls.map(p=><option key={p.id} value={p.id}>#{p.id} · {p.boss} · {p.kill?'Kill':'Wipe'}</option>)}</select></label>
       {live.data&&<label>Avoidable fire ability <select value={fire} onChange={e=>setFire(e.target.value)}>
@@ -178,4 +180,37 @@ function Awards(props:Props & {pulls:Attempt[]}) {
     {live.isError?<button onClick={()=>live.refetch()}>Retry pull</button>:!live.data?<p>Reading pull events…</p>:live.data.incomplete.length?<p>Incomplete pull data. Awards withheld.</p>:
       <div className="award-grid">{awards.map(a=>card(a,'Pull #'+pull.id))}</div>}
   </>
+}
+
+function BossAwards(props:Props & {pulls:Attempt[];alias:(id:string)=>string;named:boolean}) {
+  const [boss,setBoss]=useState('')
+  const pulls=props.pulls.filter(p=>!boss||p.boss===boss)
+  const {complete,nemesis,floor,survivors}=legends(pulls)
+  const evidence=(fight:number)=>props.named ? <>
+    <button onClick={()=>props.go(fight)}>Replay #{fight}</button>{' '}
+    <LogLink code={props.code} site={props.site} fight={fight} tab="deaths"/>
+  </> : <>Pull #{fight}</>
+  return <section className="boss-awards">
+    <h4>Boss awards</h4>
+    <div className="review-controls"><label>Boss filter <select value={boss} onChange={e=>setBoss(e.target.value)}>
+      <option value="">All bosses</option>
+      {[...new Set(props.pulls.map(p=>p.boss))].map(b=><option key={b}>{b}</option>)}
+    </select></label> {pulls.length===1?'1 pull':pulls.length+' pulls'} · {complete} with complete survival timelines</div>
+    {!props.named&&<p>Turn on Show names above to open replays and Warcraft Logs.</p>}
+    <details><summary>Nemesis · {nemesis.length===1?'1 match':nemesis.length+' matches'}</summary>
+      <p>Most frequent named killing blow per raider, including ties. Unknown causes are excluded.</p>
+      {!!nemesis.length&&<div className="review-scroll"><table><thead><tr><th>Raider</th><th>Ability</th><th>Deaths</th><th>Pulls</th><th>First example</th></tr></thead>
+        <tbody>{nemesis.map(r=><tr key={r.id+':'+r.name}><td>{props.alias(r.id)}</td><td>{r.name}</td><td>{r.count}</td><td>{r.pulls}</td><td>{evidence(r.first)}</td></tr>)}</tbody></table></div>}
+    </details>
+    <details><summary>Floor Inspector · {floor.length===1?'1 raider':floor.length+' raiders'}</summary>
+      <p>Time from death to resurrection or pull end. Only complete timelines count.</p>
+      {!!floor.length&&<div className="review-scroll"><table><thead><tr><th>Raider</th><th>Dead (m:ss)</th><th>Eligible pulls</th><th>First example</th></tr></thead>
+        <tbody>{floor.map(r=><tr key={r.id}><td>{props.alias(r.id)}</td><td>{stamp(r.ms)}</td><td>{r.pulls}</td><td>{evidence(r.first)}</td></tr>)}</tbody></table></div>}
+    </details>
+    <details><summary>Survivor · {survivors.length===1?'1 wipe':survivors.length+' wipes'}</summary>
+      <p>Last raider standing on a wipe. Multiple survivors and tied final deaths are excluded.</p>
+      {!!survivors.length&&<div className="review-scroll"><table><thead><tr><th>Raider</th><th>Outcome</th><th>Evidence</th></tr></thead>
+        <tbody>{survivors.map(r=><tr key={r.pull}><td>{props.alias(r.id)}</td><td>{r.standing?'Alive at end':'Last recorded death'}</td><td>{evidence(r.pull)}</td></tr>)}</tbody></table></div>}
+    </details>
+  </section>
 }

@@ -18,3 +18,7 @@ def test_timeline_uses_fight_members_and_relative_times():
     assert row["hp"] == 12
     partial, = timelines({"fights": fights}, deaths, {})
     assert partial["hp"] is None and not partial["revives"] and partial["phases"] == []
+    assert row["rosterComplete"]
+    fights[0]["friendly_players"].append(9)
+    missing, = timelines({"fights": fights}, deaths, context)
+    assert not missing["rosterComplete"]

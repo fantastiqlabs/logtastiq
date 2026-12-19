@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['2.8.0', 'Boss awards', 'Open Raid Awards and choose Reveal awards. Filter by boss to see each raider’s Nemesis, time spent dead in Floor Inspector and who stood last on wipes in Survivor.'],
   ['2.7.0', 'Replay bookmarks', 'Jump from a cast gap in Phases straight to Replay with the player selected. Save up to 12 named moments per pull in this browser, then jump back, rename or remove them. Bookmarks are available on Warcraft Logs reports.'],
   ['2.6.0', 'Phase and cast gap review', 'Open Rotations, choose Analyze and select Phases. Compare casts with one matched peer by phase or elapsed time, see recorded death intervals and label gaps for movement, assignments or unavailable targets.'],
   ['2.5.0', 'Role reviews and clearer raid reports', 'In Rotations, choose Healers or Tanks to compare role metrics, inspect healing around deaths and check defensive uptime. Survival opens on deaths by ability. Recap, Wipe Detective, Replay, Readiness and raid timing explain the evidence behind their totals.'],

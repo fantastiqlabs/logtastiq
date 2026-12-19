@@ -445,7 +445,7 @@ query LogtastiqBenchmarkReport($code: String!, $fightId: Int!) {
 class ReportService:
     async def progression(self, code: str) -> dict[str, Any]:
         report = await self.get_report(code)
-        key = f"{self.cache_prefix}progression:v1:{code}"
+        key = f"{self.cache_prefix}progression:v2:{code}"
         cached = self.cache.get(key)
         if cached is not None:
             return cached
@@ -483,7 +483,7 @@ class ReportService:
         normalized = normalize_report(self._report_from_response(data))
         if refresh or cached and cached.get("fights") != normalized["fights"]:
             self.cache.delete(f"{self.cache_prefix}raid-deaths:v1:{code}")
-            self.cache.delete(f"{self.cache_prefix}progression:v1:{code}")
+            self.cache.delete(f"{self.cache_prefix}progression:v2:{code}")
             previous_fights = {fight["fight_id"]: fight for fight in (cached or {}).get("fights", [])}
             for fight in normalized["fights"]:
                 if previous_fights.get(fight["fight_id"]) != fight:

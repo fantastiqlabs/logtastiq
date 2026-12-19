@@ -24,3 +24,7 @@
 .award-card strong { font-size:1.22rem; }
 .award-card span { color:var(--accent); }
 .award-card button { margin-top:auto; }
+.boss-awards { margin-block:1.5rem; }
+.boss-awards summary { padding:.75rem; cursor:pointer; font-weight:600; }
+.boss-awards summary:hover, .boss-awards details[open] summary { color:var(--accent); }
+.boss-awards td { vertical-align:middle; }

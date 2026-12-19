@@ -53,6 +53,7 @@ def timelines(report: dict, deaths: dict, context: dict) -> list[dict[str, Any]]
                   and start <= p["startTime"] < end and p.get("id") is not None]
         attempts.append({"id": fid, "boss": fight["name"], "difficulty": fight.get("difficulty"),
                          "duration": end - start, "kill": fight.get("kill"), "hp": raw.get("bossPercentage"),
+                         "rosterComplete": len(ids) == len(set(fight["friendly_players"])),
                          "roster": roster, "events": sorted(events, key=lambda e: e["at"]),
                          "phases": sorted(phases, key=lambda p: p["at"]), "revives": complete})
     return attempts
