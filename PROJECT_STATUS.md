@@ -5,9 +5,11 @@ This file is the persistent handoff for contributors continuing Logtastiq. Read 
 ## Warlock Class Inspector (#140)
 
 In Forever Rotations, select a Warlock and open Warlock. Check saved curse assignments against casts and possible replacements. Expand target rows for aura timestamps. Uptime uses the whole pull and is withheld for incomplete or ambiguous intervals. Life Tap shows timing only.
+
 ## Mage Class Inspector (#142, pending review)
 
 Choose a Forever Mage in Rotations and open Mage for timestamped spell shares, sampled mana, recovery casts and saved assignments. Cooldown offsets use the nearest recorded Bloodlust or Heroism gain on that player after pull start. Partial casts or buffs suppress offsets. Samples cannot establish mana restored or continuous resource levels.
+
 ## Warrior Mechanics (#143, pending merge)
 
 In Forever Rotations, select a Warrior and open Warrior Mechanics. Rage and cast costs require explicit replay resources. Execute timing cannot establish phase eligibility. Sunder coverage requires complete, single-source intervals per target.
@@ -162,6 +164,8 @@ Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aime
 
 ## Current state
 - Hunter Class Inspector (#141) in Forever Rotations shows shots, casts between Auto Shots, traps, saved assignments and explicit ammunition. Class review v3 separates casts by pets with a verified Hunter owner. Five-second windows measure recorded activity only. Exact pet uptime requires additional presence evidence. Partial casts suppress interval and activity estimates.
+
+- Druid Mechanics in Forever Class Inspector shows form and utility casts, paired healing buffs by recipient, saved assignments and recorded mana gains. Missing or partial resource history cannot establish regeneration rates.
 
 - v0.5.0 includes a dated Forever speed-kill snapshot in `frontend/src/forever-kills.json`. Each source is a ranked public kill. Refresh by querying speed rankings for encounters 3337, 3346 and 3349 at difficulty 3 and size 20, then deduplicate Casts and CombatantInfo by friendly actor ID per item. Keep source links and sample date current. Live WCL validation required both start and end time on incoming damage and lowercase execution ranking metric.
 

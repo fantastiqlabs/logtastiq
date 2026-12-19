@@ -6,6 +6,7 @@ from typing import Any
 
 from app.services.progression import QUERY as PROGRESSION_QUERY, timelines
 from app.services.raid_peers import MATCHES, OPEN_MATCHES, speed_rows
+from app.services.druid_inspector import mana_gains
 from app.services.class_review import STREAMS, normalize_review, review_query
 from app.services.report_normalizer import normalize_fight, normalize_report
 from app.services.report_parser import REPORT_HOSTS, ReportSite
@@ -531,13 +532,16 @@ class ReportService:
             start = cursor
         raise ValueError("Incomplete death stream")
 
-    async def class_review(self, code: str, fight_id: int, planner: bool = False, replay: bool = False) -> dict[str, Any]:
+    async def class_review(self, code: str, fight_id: int, planner: bool = False, replay: bool = False,
+                           mana: bool = False) -> dict[str, Any]:
         report = await self.get_report(code)
         fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
         if not fight:
             raise ReportNotFoundError("Fight unavailable.")
         scope = "practice:v4" if replay else "planner:v1" if planner else "class:v3"
         streams = PRACTICE if replay else PLANNER if planner else STREAMS
+        if mana:
+            scope, streams = "mana:v1", ["mana"]
         key = f"{self.cache_prefix}{scope}:{code}:{fight_id}:{fight['end_time_ms']}"
         cached = self.cache.get(key)
         if cached is not None:
@@ -563,7 +567,10 @@ class ReportService:
                 start = cursor
                 result = await self.client.query(review_query([stream], False, replay), {**variables, "start": start})
                 page = self._report_from_response(result).get(stream)
-        review = (normalize_practice if replay else normalize_plan if planner else normalize_review)(fight, raw, pages, incomplete)
+        if mana:
+            review = mana_gains(fight, raw, pages["mana"], incomplete)
+        else:
+            review = (normalize_practice if replay else normalize_plan if planner else normalize_review)(fight, raw, pages, incomplete)
         if not incomplete:
             self.cache.set(key, review)
         return review
