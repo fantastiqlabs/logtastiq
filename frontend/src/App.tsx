@@ -58,6 +58,7 @@ async function fetchPublicConfig(): Promise<PublicConfig> {
   return response.json()
 }
 
+const RaidDoctor=lazy(()=>import('./RaidDoctor'))
 const RotationDesk=lazy(()=>import('./RotationDesk'))
 const NightComparison=lazy(()=>import('./NightComparison'))
 const RaidCoach=lazy(()=>import('./RaidCoach'))
@@ -915,7 +916,7 @@ function ReportPage({ code }: { code: string }) {
   useEffect(()=>{if(space.view!=='practice'||reviewCue?.code!==code||reviewCue?.fight!==selectedFight?.fight_id)setReviewCue(undefined)},[space.view,code,selectedFight?.fight_id,reviewCue])
   const analysis = useQuery({ queryKey: ['fight-analysis', code, analysisFightId, selectedFight], queryFn: () => fetchFightAnalysis(code, analysisFightId as number), enabled: analysisFightId !== null, retry: 1, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
   const effectiveBenchmarkSource = analysis.data?.fight.kill === false ? 'progression' : benchmarkSource
-  const benchmarks = useQuery({ queryKey: ['fight-benchmarks', code, analysisFightId, benchmarkStrictness, effectiveBenchmarkSource], queryFn: () => fetchBenchmarks(code, analysisFightId as number, benchmarkStrictness, effectiveBenchmarkSource), enabled: !!analysis.data && (!modern||space.view==='compare'||space.view==='team'||space.view==='rotations'), retry: false, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
+  const benchmarks = useQuery({ queryKey: ['fight-benchmarks', code, analysisFightId, benchmarkStrictness, effectiveBenchmarkSource], queryFn: () => fetchBenchmarks(code, analysisFightId as number, benchmarkStrictness, effectiveBenchmarkSource), enabled: !!analysis.data && (!modern||space.view==='compare'||space.view==='team'||space.view==='rotations'||space.view==='doctor'), retry: false, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
   const playerStats = useMemo(() => analysis.data ? makePlayerStats(analysis.data) : [], [analysis.data])
   const encounterActors = analysis.data ? [...analysis.data.actors, ...(analysis.data.enemy_actors ?? [])] : []
   const deathEvents = analysis.data ? tableRows(analysis.data.events.deaths) : []
@@ -1027,6 +1028,11 @@ function ReportPage({ code }: { code: string }) {
             <article className="overview-card composition-card"><span className="overview-icon tint-mint"><Swords size={17} /></span><div><strong>{playerStats.length}</strong><span>Raid roster</span></div><div className="comp-bars">{composition.map(([name, count]) => <span key={name} title={`${name}: ${count}`}><i style={{ width: `${100 * count / Math.max(1, playerStats.length)}%` }} />{name}<b>{count}</b></span>)}</div></article>
           </section>
           </Panel>
+          {modern&&space.view==='doctor'&&<Suspense fallback={<p>Loading Raid Doctor…</p>}>
+            <RaidDoctor key={code+analysisFightId} code={code} site={reportSite()} pull={analysis.data} players={playerStats}
+              refs={benchmarks.data?.reference_analyses??[]} loading={benchmarks.isFetching} pct={percentile} setPct={setPercentile}
+              go={space.choose} rotate={player=>{setRotation(v=>({id:analysisFightId!,request:v.request+1,player}));space.choose('rotations')}}/>
+          </Suspense>}
           {(space.view==='readiness'||!modern)&&<Suspense fallback={<p>Loading readiness…</p>}>
             <Readiness key={analysis.data.fight.fight_id} code={code} site={reportSite()} fight={analysis.data.fight.fight_id}
               end={analysis.data.fight.end_time_ms} profiles={playerStats} duration={report.data.duration_ms}

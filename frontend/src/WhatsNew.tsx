@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['2.9.0', 'Raid Doctor', 'In the modern view, choose Raid Doctor under Selected pull. Set a pace target, review up to three priorities and open any DPS player’s rotation from the gap table.'],
   ['2.8.0', 'Boss awards', 'Open Raid Awards and choose Reveal awards. Filter by boss to see each raider’s Nemesis, time spent dead in Floor Inspector and who stood last on wipes in Survivor.'],
   ['2.7.0', 'Replay bookmarks', 'Jump from a cast gap in Phases straight to Replay with the player selected. Save up to 12 named moments per pull in this browser, then jump back, rename or remove them. Bookmarks are available on Warcraft Logs reports.'],
   ['2.6.0', 'Phase and cast gap review', 'Open Rotations, choose Analyze and select Phases. Compare casts with one matched peer by phase or elapsed time, see recorded death intervals and label gaps for movement, assignments or unavailable targets.'],

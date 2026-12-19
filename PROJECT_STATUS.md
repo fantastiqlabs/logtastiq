@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid Doctor in v2.9.0
+
+In the modern view, choose Raid Doctor under Selected pull. Set a pace target, review up to three priorities and open any DPS player’s rotation from the gap table. See #123.
+
 ## Boss awards in v2.8.0
 
 Open Raid Awards and choose Reveal awards. Filter by boss to see each raider’s Nemesis, time spent dead in Floor Inspector and who stood last on wipes in Survivor. See #124, #135 and #138.

@@ -50,7 +50,7 @@ def create_app(
             await http.aclose()
             engine.dispose()
 
-    application = FastAPI(title=app_settings.app_name, version="2.8.0", lifespan=lifespan)
+    application = FastAPI(title=app_settings.app_name, version="2.9.0", lifespan=lifespan)
     application.state.settings = app_settings
     application.add_middleware(
         CORSMiddleware,

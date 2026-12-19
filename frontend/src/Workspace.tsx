@@ -1,4 +1,4 @@
-import {Gauge} from 'lucide-react'
+import {Gauge,Stethoscope} from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { History, ClipboardCheck, ScanSearch, Award, Timer, Target, Flag, BookOpen, ChartNoAxesCombined, HeartPulse, Swords, Users, GitCompare, PlayCircle } from 'lucide-react'
 
@@ -55,6 +55,7 @@ const views = [
   ['timing','Raid times',Gauge,'Compare matched reports by boss, wipe, trash and gap time'],
   ['bosses','Bosses',Swords,'Choose a pull to review'],
   ['stats','Stats',ChartNoAxesCombined,'Damage, healing, deaths and player breakdowns'],
+  ['doctor','Raid Doctor',Stethoscope,'Priorities and evidence for the selected pull'],
   ['rotations','Rotations',Gauge,'DPS gaps, player casts and talent comparison'],
   ['readiness','Readiness',ClipboardCheck,'Equipment, buffs and supplies'],
   ['coach','My Performance',Target,'Report card, coaching, gear and shopping list'],
@@ -79,7 +80,7 @@ export function useWorkspace(modern:boolean,local=false) {
     })
   }
   const whole=views.slice(0,8).filter(([id])=>!local || !['bosses','timing','efficiency','detective','awards','history'].includes(id))
-  const groups=[['Entire raid',whole],['Selected pull',views.slice(8).filter(([id])=>!local||!['readiness','rotations'].includes(id))]] as const
+  const groups=[['Entire raid',whole],['Selected pull',views.slice(8).filter(([id])=>!local||!['readiness','rotations','doctor'].includes(id))]] as const
   const pulling=modern && !whole.some(([id])=>id===view)
   const nav=modern && <nav className="report-views" aria-label="Report views">
     {groups.map(([label,items])=><div key={label} role="group" aria-label={label}>
