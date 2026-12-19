@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Clearer player reviews in v2.4.0
+
+My Performance shows the first death, cast activity in full five-second windows and each measured buff separately. Compare highlights what to review and distinguishes averages from percentile targets. See #106.
+
 ## Forever talent trees in v2.3.0
 
 Open Rotations, choose Analyze beside a player and select Talents. See all three class trees, hover for ranks and peer picks, or click to pin a talent. See #102.

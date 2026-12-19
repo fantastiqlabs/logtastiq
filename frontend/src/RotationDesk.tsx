@@ -94,9 +94,9 @@ export default function RotationDesk({pct,setPct,pull,players,refs,site,code,sou
     {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct}}/>:<>
       <h4>DPS gaps · {pull.fight.name}</h4>
       <p>{pull.fight.kill!==true?'Select a confirmed kill to compare DPS. Individual casts are still available.':loading?'Loading comparable kills…':source+' · '+valid.length+' confirmed kills. Largest relative shortfall first.'}</p>
-      <p>Open a player to check deaths, activity, casts and build. A dash means no reliable comparison.</p>
-      <details><summary>How P{pct} is calculated</summary><p>In the sample chosen under Compare, match {broader?'class and role':'class, specialization and role'} across at least three kills. Average the players within 10 percentile points of P{pct}, including ties. With sparse samples use the closest rank. Peers shows selected players / eligible players. Active % uses damage active time. A one-player group is a single example. This is a local sample and assignments can differ.</p></details>
-      <div className="review-scroll"><table><thead><tr><th>Player</th><th>DPS</th><th>P{pct} mean</th><th>Gap</th><th>Gap %</th><th>Peers</th><th>Active %</th><th>Deaths</th><th>Review</th></tr></thead>
+      <p>Open a player to check deaths, activity, casts and build. Peers shows selected / eligible players. A single peer is one example. A dash means no reliable comparison.</p>
+      <details><summary>How P{pct} is calculated</summary><p>In the sample chosen under Compare, match {broader?'class and role':'class, specialization and role'} across at least three kills. Average the players within 10 percentile points of P{pct}, including ties. With sparse samples use the closest rank. Active % uses damage active time. A one-player group is a single example. This is a local sample and assignments can differ.</p></details>
+      <div className="review-scroll"><table><thead><tr><th>Player</th><th>DPS</th><th>P{pct} group</th><th>vs group</th><th>Gap %</th><th>Peers</th><th>Active %</th><th>Deaths</th><th>Review</th></tr></thead>
         <tbody>{display.map(r=>{
           const e=pull.events.deaths as {data?:{targetID:number}[];nextPageTimestamp?:number}
           return <tr key={r.player.id}><td><strong>{r.player.name}</strong><small>{r.player.specName} {r.player.subType}</small></td>

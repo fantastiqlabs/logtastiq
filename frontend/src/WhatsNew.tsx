@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['2.4.0', 'Clearer player reviews', 'My Performance shows the first death, cast activity in full five-second windows and each measured buff separately. Compare highlights what to review and distinguishes averages from percentile targets.'],
   ['2.3.0', 'Forever talent trees', 'Open Rotations, choose Analyze beside a player and select Talents. See all three class trees, hover for ranks and peer picks, or click to pin a talent.'],
   ['2.2.2', 'Clearer cast gaps', 'Open the full cast timeline to see gaps highlighted at your selected threshold. Single-player reviews hide redundant selectors.'],
   ['2.2.1', 'More rotation matches', 'Rotations now lets you include other specializations of the same class and role when exact matches are scarce. Check the reference builds before comparing talents and casts.'],

@@ -45,10 +45,10 @@ export default function RaidCoach({pct,setPct,rotate,night,site,pull,players,pee
     const delta=value!==null&&avg.value!==null?value-avg.value:null
     const format=(v:number|null,gap=false)=>{
       if(v===null)return '—'
-      const seconds=Math.round(Math.abs(v))
+      const tenths=Math.round(Math.abs(v)*10)
       const unit=key==='overheal'?(gap?' pp':'%'):''
-      const amount=key==='speed'?Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:1})+unit
-      return (gap&&Math.abs(v)>=(key==='speed'?.5:.05)?v>0?'+':'−':'')+amount
+      const amount=key==='speed'?Math.floor(tenths/600)+':'+String(Math.floor(tenths/10)%60).padStart(2,'0')+'.'+tenths%10:Math.abs(v).toLocaleString(undefined,{maximumFractionDigits:1})+unit
+      return (gap&&Math.abs(v)>=.05?v>0?'+':'−':'')+amount
     }
     return {key,label,tab,value,avg,delta,format,range}
   })
@@ -72,25 +72,25 @@ export default function RaidCoach({pct,setPct,rotate,night,site,pull,players,pee
     <div className="review-controls"><h3>Raid coach</h3><label>Target percentile <select value={pct} onChange={e=>setPct(+e.target.value)}>{[50,65,75,80,90,95].map(n=><option key={n} value={n}>P{n}</option>)}</select></label><label>Review <select aria-label="Coach focus" value={id} onChange={e=>select(Number(e.target.value))}>
       <option value={0}>Entire raid</option>{players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div>
     <p>{pull.fight.name} · {who?[who.subType,who.specName].filter(Boolean).join(' '):'Raid totals'} · {samples.length} confirmed kills. {samples.length<3?'Small sample. ':''}Each kill counts once. A dash means unavailable. Kill time is raid-wide.</p>
-    <p>Targets use matched kills only. Lower is faster for kill time. Damage taken, overhealing and deaths also use the lower end. Check assignments before setting individual goals.</p>
+    <p>P{pct} uses the matched kills here. For time, damage taken, overhealing and deaths, the target is the {100-pct}th percentile.</p>
+    <h4>What to review</h4>
+    {tips.length?<ol>{tips.slice(0,3).map(t=><li key={t.tab}>{t.text} <LogLink {...target} tab={t.tab}/></li>)}</ol>:<p>No clear priority from this sample. Select a player to check gear and performance.</p>}
     {!who&&<Goal seconds={current.speed} dps={current.dps} goal={speed.range?.goal??null} mean={speed.avg.value} rotate={()=>rotate()}/>}
     {who&&<div className="review-controls"><button onClick={()=>rotate(who.id)}>Inspect {who.name}’s casts and gaps</button>
       <button onClick={()=>select(0)}>Back to raid goal</button></div>}
-    <Evidence pull={pull} players={players} focus={who} code={night.code} site={site}/>
-    <h4>Healing &amp; recovery <LogLink {...target} tab="healing"/></h4>
-    <p>{current.hps?.toFixed(1)??'—'} effective HPS · {current.overheal?.toFixed(1)??'—'}% overhealing. Check healing around lethal hits before treating low output as a problem.</p>
     <h4>Where you stand</h4>
     <p>● This pull · ◆ Average · ▼ P{pct} · Box shows the middle half, line marks median, whiskers span minimum to maximum. Targets require three kills.</p>
-    <div className="review-scroll"><table><thead><tr><th>Metric</th><th>This pull</th><th>Average</th><th>Gap</th><th>Kills</th><th>P{pct}</th><th>Distribution</th><th>Evidence</th></tr></thead>
+    <div className="review-scroll"><table><thead><tr><th>Metric</th><th>This pull</th><th>Average</th><th>vs avg</th><th>Kills</th><th>P{pct} target</th><th>Distribution</th><th>Evidence</th></tr></thead>
       <tbody>{rows.map(r=><tr key={r.key}><th>{r.label}</th><td>{r.format(r.value)}</td><td>{r.format(r.avg.value)}</td><td>{r.format(r.delta,true)}</td><td>{r.avg.n}</td><td>{r.format(r.range?.goal??null)}</td>
         <td>{r.range&&r.value!==null&&r.avg.value!==null?<BoxPlot range={r.range} current={r.value} mean={r.avg.value} format={r.format}/>:'—'}</td>
         <td><LogLink {...target} source={r.key==='speed'?undefined:who?.id} tab={r.tab}/></td></tr>)}</tbody></table></div>
-    <p>Gap = this pull minus average. Overhealing gap in percentage points · reported for {coverage.known.length} of {coverage.total} healing entries on this pull. Check roles and assignments before interpreting differences.</p>
+    <p>Differences are against the average. Overhealing difference in percentage points · reported for {coverage.known.length} of {coverage.total} healing entries on this pull. Check roles and assignments before interpreting differences.</p>
     {!!samples.length&&<details><summary>Matched kills</summary>{samples.map(s=><LogLink key={s.code+s.fight} site={site} {...s} label={s.code+' #'+s.fight}/>)}</details>}
     {site==='forever'&&night.zone_id&&<div className="review-controls">Warcraft Logs zone statistics
       {['speed','fightdps','execution','deaths','hps'].map((m,i)=><a className="log-source" key={m} target="_blank" rel="noreferrer" href={'https://forever.warcraftlogs.com/zone/statistics/'+night.zone_id+'/?metric='+m}>{['Speed','Fight DPS','Execution','Deaths','HPS'][i]} ↗</a>)}</div>}
-    <h4>Next raid</h4>
-    {tips.length?<ol>{tips.slice(0,3).map(t=><li key={t.tab}>{t.text} <LogLink {...target} tab={t.tab}/></li>)}</ol>:<p>No clear priority from this sample. Select a player to check gear and performance.</p>}
+    <Evidence pull={pull} players={players} focus={who} code={night.code} site={site}/>
+    <h4>Healing &amp; recovery <LogLink {...target} tab="healing"/></h4>
+    <p>{current.hps?.toFixed(1)??'—'} effective HPS · {current.overheal?.toFixed(1)??'—'}% overhealing. Check healing around lethal hits before treating low output as a problem.</p>
     {past!==null&&current.deaths!==null&&roster.length?<p>Survival · {Math.round(100*alive/roster.length)}% this pull vs {Math.round(past)}% across {nights.length} earlier saved nights.
       {nights.map(n=><LogLink key={n.code} site={site} code={n.code} label={n.code}/>)}</p>:<p>Save comparable nights in Guild Progress to track survival here.</p>}
   </section>

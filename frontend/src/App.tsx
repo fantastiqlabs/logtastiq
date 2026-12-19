@@ -1,3 +1,4 @@
+import {measuredUptime} from './card'
 import {matches} from './averages'
 import {ammunition} from './coaching'
 import {LogLink} from './LogLink'
@@ -373,6 +374,10 @@ function spellUses(value: unknown, actorName: string): SpellUse[] {
 
 function makePlayerStats(analysis: FightAnalysis): PlayerStats[] {
   const participants = new Set(analysis.fight.friendly_players)
+  const groups=(analysis.player_details as {data?:{playerDetails?:Record<string,{id:number}[]>}})?.data?.playerDetails
+  const recordedRoles=new Map<number,"Healer"|"Tank">()
+  for(const row of groups?.tanks??[])recordedRoles.set(row.id,"Tank")
+  for(const row of groups?.healers??[])recordedRoles.set(row.id,"Healer")
   const deaths = tableRows(analysis.events.deaths)
   const interrupts = tableRows(analysis.events.interrupts)
   const combatantEvents = tableRows(analysis.events.combatant_info)
@@ -424,18 +429,14 @@ function makePlayerStats(analysis: FightAnalysis): PlayerStats[] {
       const buffConsumables = allRecords(buffRow).map((record) => isRecord(record.ability) ? record.ability.name : record.name).filter((name): name is string => typeof name === 'string' && consumablePattern.test(name))
       const consumables = [...new Set([...castConsumables, ...buffConsumables, ...auras.filter((name) => consumablePattern.test(name))])]
       const uptimes = allRecords(buffRow).filter((record) => record !== buffRow && (typeof record.name === 'string' || (isRecord(record.ability) && typeof record.ability.name === 'string'))).map((record) => {
-        const rawPercent = record.uptimePercent ?? record.uptime ?? record.percent ?? record.percentage
-        const active = numericValue(record, ['totalUptime', 'activeTime'])
-        const total = numericValue(record, ['totalTime'])
-        let percent = typeof rawPercent === 'string' && rawPercent.endsWith('%') ? Number.parseFloat(rawPercent) : numericValue(record, ['uptimePercent', 'uptime', 'percent', 'percentage'])
-        if (percent === null && active !== null && total !== null && total > 0) percent = active * 100 / total
-        if (percent === null && active !== null && durationSeconds > 0) percent = active * 100 / analysis.fight.duration_ms
-        if (percent !== null && percent > 100 && durationSeconds > 0) percent = 100 * percent / analysis.fight.duration_ms
-        return { name: String((isRecord(record.ability) ? record.ability.name : undefined) ?? record.name), percent: percent === null ? null : Math.max(0, Math.min(100, percent)) }
+        return { name: String((isRecord(record.ability) ? record.ability.name : undefined) ?? record.name),
+          percent: measuredUptime(record,analysis.fight.duration_ms) }
       }).filter((ability, index, rows) => rows.findIndex((item) => item.name === ability.name) === index)
       return {
         ...actor,
         specName,
+        recordedRole: recordedRoles.get(actor.id),
+        potionUses: typeof details?.potionUse==='number' && Number.isInteger(details.potionUse) && details.potionUse>=0 ? details.potionUse : undefined,
         durationSeconds,
         casts: spellUses(castsRow, actor.name),
         damage: numericValue(damageRow, ['total', 'amount', 'damage']),

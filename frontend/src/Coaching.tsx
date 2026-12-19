@@ -1,3 +1,4 @@
+import {stamp} from './progression'
 import {ReportCard,type History} from './ReportCard'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -26,13 +27,13 @@ export function Coaching(props:Props) {
   const data=typeof props.review==='string'?query.data?.[0]:props.review
   const player=data?.players.find(p=>p.id===id) ?? data?.players[0]
   return <details open={open || props.active} className="review coaching" onToggle={e=>setOpen(e.currentTarget.open)}>
-    <summary>My Performance · Report card, coaching, gear &amp; shopping list</summary>
+    <summary>My Performance · Pull review and preparation</summary>
     {open && !data && (query.isError?<p>Player history unavailable. <button onClick={()=>query.refetch()}>Retry</button></p>:<p>Reading pull…</p>)}
     {data && !player && <p>No roster recorded.</p>}
     {data && player && <>
-      <div className="review-controls"><label>Coach player <select value={player.id} onChange={e=>setId(e.target.value)}>
+      <div className="review-controls"><label>Player <select aria-label="Player" value={player.id} onChange={e=>setId(e.target.value)}>
         {data.players.map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>
-        <strong>{props.boss} · #{props.fight} · {time(props.duration)}</strong></div>
+        <strong>{props.boss} · #{props.fight} · {stamp(props.duration)}</strong></div>
       {data.incomplete.length>0 && <p>Partial history · {data.incomplete.join(', ')}. Counts are lower bounds.</p>}
       <Personal key={player.id} {...{props,data,player}} />
     </>}
@@ -50,7 +51,7 @@ function Personal({props,data,player}:{props:Props;data:Review;player:Player}) {
   const [choice,setChoice]=useState<string|null>(null)
   const build=choice??suggested
   const [override,setRole]=useState<Role|null>(null)
-  const role=override??roleFor(job,build)
+  const role=override??(choice===null&&job===inferred?profile?.recordedRole:undefined)??roleFor(job,build)
   const signature=casts.find(e=>e[5]===options[build])
   const incoming=typeof props.incoming==='string'?props.incoming:''
   const damage=useQuery({queryKey:['incoming',incoming],enabled:!!incoming,retry:false,refetchOnWindowFocus:false,
@@ -68,6 +69,9 @@ function Personal({props,data,player}:{props:Props;data:Review;player:Player}) {
   const alternatives=candidates.map(c=>(era==='TBC'?'Major':'Greater')+' '+c.school+' Protection Potion')
   const flask=buffs.find(b=>/flask|supreme power|distilled wisdom/i.test(b))
   return <>
+    <ReportCard player={player} profiles={props.profiles??[]} data={data} duration={props.duration} fight={props.fight} history={props.history} buffs={uptimes}/>
+    <h4>Review and prepare</h4>
+    <p>Check your class, build and role. Suggestions use these settings and may differ from your assignment.</p>
     <div className="review-controls">
       <label>Player class <select value={job} onChange={e=>{setJob(e.target.value);setChoice(null);setRole(null)}}>
         {unique(['Unknown',...Object.keys(signatures),inferred]).map(c=><option key={c}>{c}</option>)}</select></label>
@@ -76,19 +80,17 @@ function Personal({props,data,player}:{props:Props;data:Review;player:Player}) {
       <label>Coaching role <select value={role} onChange={e=>setRole(e.target.value as Role)}>
         {roles.map(r=><option key={r}>{r}</option>)}</select></label>
     </div>
-    <ReportCard player={player} profiles={props.profiles??[]} data={data} duration={props.duration} fight={props.fight} history={props.history} buffs={uptimes}/>
-    <p>Confirm class, build and role before planning. Defaults use available log labels or signature casts. Mixed builds can be ambiguous.</p>
     {job==='Unknown'?<p>Select your class to get a loadout.</p>:<>
       <div className="coach-grid">
-        <section><h4><Target size={17}/> Next pull · {era}</h4>
+        <section><h4><Target size={17}/> Options for next pull · {era}</h4>
           <strong>{potion}</strong><p>{timing}</p>
           <p>{flask?'Pull buff '+flask+' · compare with '+elixir+' before replacing your current buffs.':elixir+' · check existing long buffs before replacing them.'}</p>
-          {candidates.map((c,i)=><p key={c.school}><strong>{alternatives[i]}</strong> · {Math.round(c.share*100)}% of recorded damage ({c.amount.toLocaleString()}). If this burst repeats, reserve your potion cooldown for it instead.</p>)}
-          {!total?<p>{damage.isFetching?'Checking incoming damage…':'No personal damage breakdown available.'}</p>:!candidates.length&&<p>No protection school reached both 2,000 damage and 25% of incoming damage.</p>}
+          {candidates.map((c,i)=><p key={c.school}><strong>{alternatives[i]}</strong> · {Math.round(c.share*100)}% of recorded damage ({c.amount.toLocaleString()}). If this damage repeats, reserve your potion cooldown for it instead.</p>)}
+          {!total?<p>{damage.isFetching?'Checking incoming damage…':'No personal damage breakdown available.'}</p>:!candidates.length&&<p>Protection potions are suggested from 2,000 damage and 25% of incoming damage in one eligible school. None met both thresholds.</p>}
           <h4>What the log shows</h4>
-          <p>Potions · {potions.map(e=>time(e[0])+' '+e[5]).join(' · ')||'No named potion cast recorded'}</p>
+          <p>Potions · {profile?.potionUses!=null&&<>Reported uses {profile.potionUses} · </>}{potions.map(e=>time(e[0])+' '+e[5]).join(' · ')||'No named potion cast recorded'}</p>
           <p>Pull buffs · {buffs.filter(b=>consumable.test(b)).join(', ')||'No recognized consumable snapshot'}</p>
-          <p>Buff uptime · {uptimes.map(u=>u.name+' '+Math.round(u.percent!)+'%').join(', ')||'Unavailable'}</p>
+
           <p>{gear.weapon.join(', ')||'Temporary weapon enchant unknown'}</p>
         </section>
         <section><h4>Timing review · {build||job}</h4>
@@ -98,11 +100,15 @@ function Personal({props,data,player}:{props:Props;data:Review;player:Player}) {
           <p>{resetOrCharge?'Reset seen. Review each cooldown window separately. ':' '}Charges and remaining cooldowns are unknown, so no missed casts are inferred.</p>
           <h4>Equipment checks</h4>
           {gear.checks.map((s,i)=><p key={i}>{s}</p>)}
-          <p>{profile?.gear.length?'Only explicitly empty fields are flagged. Missing metadata cannot confirm an enchant or gem.':'No gear snapshot available.'}</p>
+          <p>{profile?.gear.length?(gear.checks.length?'Check these slots against your build.':'No explicitly empty fields flagged.')+' Missing enchant and gem data cannot confirm readiness.':'No gear snapshot available.'}</p>
         </section>
       </div>
+      {era==='Forever'&&role!=='Tank'&&<details className="coach-extra"><summary>Compare consumables with ranked players</summary>
       <Comparison key={[job,role,build].join(':')} {...{props,data,job,build,role}}/>
+      </details>}
+      <details className="coach-extra"><summary>Plan a shopping list</summary>
       <Basket key={[job,role,build,...alternatives].join(':')} potions={[potion,...alternatives]} elixir={elixir} flask={flask} role={role}/>
+      </details>
     </>}
   </>
 }

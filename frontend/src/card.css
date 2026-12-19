@@ -1,4 +1,4 @@
-.report-card .card-scores,.card-notes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.report-card .card-scores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
 .report-card .card-scores button { text-align:left; background:var(--ground,transparent); border:1px solid var(--line); padding:12px; border-radius:10px; min-width:0; }
 .report-card .card-scores button[aria-pressed=true] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 8%,transparent); }
 .card-scores strong { display:block; font-size:1.45rem; color:var(--accent); font-variant-numeric:tabular-nums; }
@@ -8,7 +8,15 @@
 .card-evidence option { background:white; color:#191a20; }
 .card-evidence input { width:100px; }
 .card-streak { display:flex; gap:6px; flex-wrap:wrap; max-height:148px; overflow:auto; }
-.card-notes { grid-template-columns:2fr 1fr; }
-.report-card .card-notes button { display:block; text-align:left; border:none; padding:6px 0; text-decoration:underline; text-underline-offset:3px; }
-.card-notes button:hover { color:var(--accent); }
-@media(max-width:750px){.report-card .card-scores{grid-template-columns:repeat(2,minmax(0,1fr))}.card-notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:750px){.report-card .card-scores{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.report-card .pull-outcome,.card-checks,.buff-line {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.report-card .pull-outcome {justify-content:space-between}
+.card-checks {margin-top:14px;font-size:.88rem}
+.card-checks button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+.report-card .card-evidence {margin-bottom:0;padding-bottom:0;border-bottom:0}
+.buff-line {max-width:680px;margin:10px 0}
+.buff-line span {flex:1;min-width:150px}
+.buff-line progress {width:40%;accent-color:var(--accent)}
+.buff-line b {min-width:68px;text-align:right}
+.coaching .coach-extra {border-top:1px solid var(--line)}
+.coaching .coach-extra summary {padding-block:14px;color:var(--accent)}

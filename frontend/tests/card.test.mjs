@@ -4,7 +4,7 @@ import {activity,avoidance,cooldownScore,rate,similarPlayers,survivalTrend} from
 
 test('activity bins do not double count casts or include auto attacks',()=>{
   const events=[[0,'cast','1','','','Heal'],[400,'cast','1','','','Heal'],[5200,'cast','1','','','Auto Shot'],[6300,'cast','2','','','Heal']]
-  assert.deepEqual(activity(events,'1',9900),{active:1,total:2,empty:[{at:5000,casts:0}]})
+  assert.deepEqual(activity(events,'1',10000),{active:1,total:2,empty:[{at:5000,casts:0}]})
   assert.equal(rate(0,0),null)
   assert.equal(rate(4,2),100)
 })
@@ -27,4 +27,22 @@ test('same-class and role peers require gear and streaks exclude partial attempt
   assert.deepEqual(similarPlayers({...p,roster:[a,{...b,role:'DPS'}]},a,gear),[])
   const trend=survivalTrend([p,p,{...p,kill:null},{...p,events:[{kind:'death',id:'1'}]},p],1,'1')
   assert.deepEqual([trend.clean,trend.best,trend.streak],[3,2,1])
+})
+
+import {measuredUptime} from '../src/card.ts'
+test('measured buff duration uses pull milliseconds and rejects ambiguous or impossible values',()=>{
+  assert.equal(measuredUptime({totalUptime:120187},120187),100)
+  assert.equal(measuredUptime({totalUptime:50},100000),.05)
+  assert.equal(measuredUptime({totalUptime:90000,totalTime:90000},120000),75)
+  assert.equal(measuredUptime({uptime:'51.5%'},60000),51.5)
+  for(const row of [{totalUptime:60100},{activeTime:-1},{uptime:90},{percent:102},{percent:NaN},{}])
+    assert.equal(measuredUptime(row,60000),null)
+})
+test('only full five-second cast windows count, including exact start boundaries',()=>{
+  const events=[0,1000,2000,3000,4000,5000,120000].map(at=>[at,'cast','1','','','Heal'])
+  const result=activity(events,'1',120187)
+  assert.equal(result.active,2)
+  assert.equal(result.total,24)
+  assert.equal(result.empty.length,22)
+  assert.deepEqual(activity(events,'1',4999),{active:0,total:0,empty:[]})
 })

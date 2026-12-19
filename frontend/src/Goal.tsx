@@ -57,7 +57,7 @@ export function Goal({seconds,dps,goal,mean,rotate}:{seconds:number|null;dps:num
   const target=manual?Number(manual):goal
   const needed=requiredDps(dps,seconds,target)
   return <section className="goal-step">
-    <div className="review-controls"><label>Boss goal (seconds) <input type="number" min="1" step="1" value={manual} placeholder={goal?String(Math.round(goal)):'Enter time'} onChange={e=>set(e.target.value)}/></label>
+    <div className="review-controls"><label>Boss goal (seconds) <input type="number" min="1" step="0.1" value={manual} placeholder={goal?goal.toFixed(1):'Enter time'} onChange={e=>set(e.target.value)}/></label>
     {manual&&<button onClick={()=>set('')}>Use percentile</button>}</div>
     <p>Kill time · {seconds?seconds.toFixed(1)+'s':'—'} this pull · {mean?mean.toFixed(1)+'s':'—'} average · {target&&target>0?target.toFixed(1)+'s':'—'} goal</p>
     {needed!==null&&dps!==null?<><strong>{number(needed)} raid DPS needed · {needed>dps?number(needed-dps)+' additional DPS':'target met'}</strong>

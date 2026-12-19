@@ -25,9 +25,9 @@ export function similarPlayers(pull:Attempt|undefined,player:Player,profiles:Pro
 }
 
 export function activity(events:EventRow[],id:string,duration:number) {
-  const bins=Array.from({length:Math.ceil(duration/5000)},(_,i)=>({at:i*5000,casts:0}))
+  const bins=Array.from({length:Math.floor(duration/5000)},(_,i)=>({at:i*5000,casts:0}))
   for(const [at,k,source,,,name] of events) {
-    if(source!==id||k!=='cast'||at<0||at>=duration||/^(melee|attack|auto shot|shoot|auto attack)$/i.test(name))continue
+    if(source!==id||k!=='cast'||at<0||!Number.isFinite(at)||at>=bins.length*5000||/^(melee|attack|auto shot|shoot|auto attack)$/i.test(name))continue
     bins[Math.floor(at/5000)].casts++
   }
   return {active:bins.filter(b=>b.casts).length,total:bins.length,empty:bins.filter(b=>!b.casts)}
@@ -52,4 +52,15 @@ export function cooldownScore(times:number[],duration:number,seconds:number,rese
 
 export function rate(n:number,d:number){
   return Number.isFinite(n)&&n>=0&&d>0&&Number.isFinite(d)?Math.min(100,Math.round(100*n/d)):null
+}
+
+// Use explicit percentage fields or measured milliseconds, never infer units from magnitude.
+export function measuredUptime(record:Record<string,unknown>,durationMs:number) {
+  const active=record.totalUptime ?? record.activeTime
+  if(typeof active==='number' && Number.isFinite(active) && Number.isFinite(durationMs) && durationMs>0)
+    return active>=0 && active<=durationMs ? active*100/durationMs : null
+  const raw=record.uptimePercent ?? record.percent ?? record.percentage ?? record.uptime
+  const n=typeof raw==='string' && /^\d+(\.\d+)?%$/.test(raw) ? Number(raw.slice(0,-1)) :
+    typeof raw==='number' && (record.uptimePercent??record.percent??record.percentage)!=null ? raw : null
+  return n!=null && n>=0 && n<=100 ? n : null
 }
