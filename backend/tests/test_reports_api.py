@@ -223,3 +223,33 @@ def test_refresh_evicts_mana_for_changed_roster_with_same_end_time(tmp_path) -> 
         assert client.get("/api/reports/AbC123?refresh=true").status_code == 200
         assert service.cache.get(changed) is None
         assert service.cache.get(unchanged) == {"gains": [{"id": "12"}]}
+
+
+def test_report_and_fight_cache_scopes_on_refresh(tmp_path) -> None:
+    payload = fresh_report()
+    counts = {}
+    app = create_app(make_settings(tmp_path / "scopes.sqlite3"), http_transport=api_transport(payload, counts=counts))
+    with TestClient(app) as client:
+        url = "/api/reports/AbC123"
+        fight = client.get(url).json()["fights"][0]
+        cache = app.state.report_service.cache
+        suffix = f"AbC123:1:{fight['end_time_ms']}"
+        sponsor = "mana-sponsor:v1:AbC123"
+        mana = f"mana:v1:{suffix}"
+        replay = f"practice:v5:{suffix}"
+        cache.set(sponsor, {"applications": []})
+        cache.set(mana, {"gains": []})
+        cache.set(replay, {"rage": []})
+        review = f"{url}/fights/1/class-review"
+        assert client.get(f"{url}/mana-sponsor").json() == {"applications": []}
+        assert client.get(f"{review}?mana=true").json() == {"gains": []}
+        assert client.get(f"{review}?replay=true").json() == {"rage": []}
+        assert counts == {"graphql": 1}
+        assert client.get(f"{url}?refresh=true").status_code == 200
+        assert cache.get(sponsor) is None
+        assert cache.get(mana) == {"gains": []}
+        assert cache.get(replay) == {"rage": []}
+        cache.set(sponsor, {"applications": []})
+        payload["fights"][0]["friendlyPlayers"] = [12]
+        assert client.get(f"{url}?refresh=true").status_code == 200
+        assert all(cache.get(key) is None for key in (sponsor, mana, replay))

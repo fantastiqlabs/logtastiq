@@ -4,6 +4,7 @@ import asyncio
 import json
 from typing import Any
 
+from app.services.mana_sponsor import QUERY as MANA_QUERY, analyze_mana_sponsors
 from app.services.progression import QUERY as PROGRESSION_QUERY, timelines
 from app.services.raid_peers import MATCHES, OPEN_MATCHES, speed_rows
 from app.services.druid_inspector import mana_gains
@@ -444,6 +445,25 @@ query LogtastiqBenchmarkReport($code: String!, $fightId: Int!) {
 
 
 class ReportService:
+    async def mana_sponsor(self, code: str) -> dict[str, Any]:
+        report = await self.get_report(code)
+        key = f"{self.cache_prefix}mana-sponsor:v1:{code}"
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        metadata = await self.get_raid_deaths(code)
+        data = await self.client.query(MANA_QUERY, {"code": code, "end": report["duration_ms"]})
+        buffs = self._report_from_response(data).get("buffs") or {}
+        if not isinstance(buffs.get("data"), list) or buffs.get("nextPageTimestamp") is not None:
+            raise ValueError("Incomplete Innervate stream")
+        if buffs["data"] and not any(a.get("gameID") == 29166 and a.get("name") == "Innervate"
+                                     for a in metadata["abilities"]):
+            raise ValueError("Unverified Innervate metadata")
+        players = {p["id"] for p in metadata["players"]}
+        result = {"applications": analyze_mana_sponsors(buffs["data"], report["fights"], players)}
+        self.cache.set(key, result)
+        return result
+
     async def progression(self, code: str) -> dict[str, Any]:
         report = await self.get_report(code)
         key = f"{self.cache_prefix}progression:v2:{code}"
@@ -484,6 +504,7 @@ class ReportService:
         normalized = normalize_report(self._report_from_response(data))
         if refresh or cached and cached.get("fights") != normalized["fights"]:
             self.cache.delete(f"{self.cache_prefix}raid-deaths:v1:{code}")
+            self.cache.delete(f"{self.cache_prefix}mana-sponsor:v1:{code}")
             self.cache.delete(f"{self.cache_prefix}progression:v2:{code}")
             previous_fights = {fight["fight_id"]: fight for fight in (cached or {}).get("fights", [])}
             for fight in normalized["fights"]:
