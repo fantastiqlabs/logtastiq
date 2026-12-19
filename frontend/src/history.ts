@@ -1,16 +1,23 @@
 import type {Attempt} from './progression'
-export type HistoryPull={boss:string;difficulty:number|null;duration:number;kill:boolean;members:{name:string;job:string;died:boolean}[]}
-export type SavedNight={code:string;group:string;zone:string;date:string;combat:number;pulls:HistoryPull[]}
+export type Metric={identity:string;spec:string;role:string;dps:number|null;hps:number|null;potion:boolean|null}
+export type HistoryPull={id?:number;boss:string;difficulty:number|null;duration:number;kill:boolean;members:{name:string;job:string;died:boolean;actor?:string;causes?:string[];metric?:Metric}[]}
+export type SavedNight={complete?:boolean;code:string;group:string;zone:string;date:string;combat:number;pulls:HistoryPull[]}
 export const encounter=(p:HistoryPull)=>p.boss+' · '+(p.difficulty??'unspecified')
-export function compact(pulls:Attempt[]):HistoryPull[]{
-  return pulls.flatMap(p=>p.kill===null?[]:[{boss:p.boss,difficulty:p.difficulty??null,duration:p.duration,kill:p.kill,
-    members:p.roster.map(m=>({name:m.name,job:m.job,died:p.events.some(e=>e.id===m.id&&e.kind==='death')}))}])
+export function compact(pulls:Attempt[],metrics:Record<number,Record<string,Metric>>={}):HistoryPull[]{
+  return pulls.flatMap(p=>p.kill===null?[]:[{id:p.id,boss:p.boss,difficulty:p.difficulty??null,duration:p.duration,kill:p.kill,
+    members:p.roster.map(m=>({name:m.name,job:m.job,actor:m.id,metric:metrics[p.id]?.[m.id],
+      causes:p.events.filter(e=>e.id===m.id&&e.kind==='death').map(e=>e.ability),
+      died:p.events.some(e=>e.id===m.id&&e.kind==='death')}))}])
 }
 export function validNight(n:SavedNight){
   return !!n&&typeof n.code==='string'&&/^[a-zA-Z0-9]+$/.test(n.code)&&typeof n.group==='string'&&typeof n.zone==='string'&&
     Number.isFinite(Date.parse(n.date))&&Number.isFinite(n.combat)&&Array.isArray(n.pulls)&&n.pulls.every(p=>p&&
       typeof p.boss==='string'&&typeof p.kill==='boolean'&&Number.isFinite(p.duration)&&Array.isArray(p.members)&&
-      p.members.every(m=>m&&typeof m.name==='string'&&typeof m.job==='string'&&typeof m.died==='boolean'))
+      p.members.every(m=>m&&typeof m.name==='string'&&typeof m.job==='string'&&typeof m.died==='boolean'&&
+        (!m.causes||Array.isArray(m.causes)&&m.causes.every(c=>typeof c==='string'))&&
+        (!m.metric||[m.metric.identity,m.metric.spec,m.metric.role].every(x=>typeof x==='string'&&x.length)&&
+          [m.metric.dps,m.metric.hps].every(x=>x===null||Number.isFinite(x))&&
+          (m.metric.potion===null||typeof m.metric.potion==='boolean'))))
 }
 export function trends(nights:SavedNight[],boss:string){
   const sorted=[...nights].sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))
@@ -26,7 +33,7 @@ export function trends(nights:SavedNight[],boss:string){
         const x=roster.get(key)??{name:m.name,job:m.job,clean:0,total:0,best:null}
         x.total++
         if(!m.died)x.clean++
-        if(p.kill)x.best=Math.min(x.best??Infinity,p.duration)
+        if(n.complete===true&&p.kill)x.best=Math.min(x.best??Infinity,p.duration)
         roster.set(key,x)
       }
     }
@@ -38,7 +45,7 @@ export function trends(nights:SavedNight[],boss:string){
       people.set(key,history)
     }
     const kills=pulls.filter(p=>p.kill)
-    return [{...n,wipes:pulls.length-kills.length,best:kills.length?Math.min(...kills.map(p=>p.duration)):null,classes,size:roster.size}]
+    return [{...n,wipes:pulls.length-kills.length,best:n.complete===true&&kills.length?Math.min(...kills.map(p=>p.duration)):null,classes,size:roster.size}]
   })
   const players=[...people.values()].map(x=>{
     const last=x.records[x.records.length-1],prior=x.records[x.records.length-2]

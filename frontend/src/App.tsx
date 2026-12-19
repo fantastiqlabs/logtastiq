@@ -969,14 +969,14 @@ function ReportPage({ code }: { code: string }) {
       {(['detective','awards'] as const).map(mode=>space.view===mode || !modern ?
         <Suspense key={mode+code} fallback={<p>Loading raid review…</p>}><NightReview mode={mode} code={code} site={reportSite()} updated={report.dataUpdatedAt}
           load={loadProgression} go={id=>{setSelectedFightId(id); modern?space.choose('practice'):jump('.analysis-section')}}/></Suspense>:null)}
-      {(space.view==='history'||!modern)&&<Suspense fallback={<p>Loading guild history…</p>}><GuildHistory key={code} night={report.data} site={reportSite()} load={loadProgression} updated={report.dataUpdatedAt}/></Suspense>}
+      {(space.view==='history'||!modern)&&<Suspense fallback={<p>Loading guild history…</p>}><GuildHistory key={code+'-'+report.dataUpdatedAt} night={report.data} site={reportSite()} load={loadProgression} updated={report.dataUpdatedAt}/></Suspense>}
       {(space.view==='timing'||!modern)&&<Suspense fallback={null}><NightComparison key={code} night={report.data} site={reportSite()} load={fetchReport}/></Suspense>}
       <Panel active={space.view} show="efficiency">
         <RaidEfficiency key={code} night={report.data} load={fetchReport} site={reportSite()} />
       </Panel>
       <Panel active={space.view} show="recap">
       <div className="recap-anchor">
-        <ReportRecap code={code} updated={report.dataUpdatedAt} load={loadProgression} go={(id,plan)=>{
+        <ReportRecap wrappedUrl={'/api'+reportPath(code,reportSite(),'/wrapped')} code={code} updated={report.dataUpdatedAt} load={loadProgression} go={(id,plan)=>{
           setSelectedFightId(id)
           setPlanner(previous=>({id:plan?id:0,request:previous.request+1}))
           modern ? space.choose(plan?'team':'stats') : jump('.analysis-section')

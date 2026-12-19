@@ -5,3 +5,4 @@
 .guild-history table { font-variant-numeric:tabular-nums; }
 .guild-history .review-controls button { color:var(--accent); }
 .guild-history button:disabled { opacity:.6; cursor:wait; }
+.guild-history .review-controls button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--accent); font-weight: bold; }

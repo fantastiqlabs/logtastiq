@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Reques
 from pydantic import BaseModel, Field
 
 from app.services.debrief import Debrief, generate_debrief
+from app.services.guild_progress import metrics
 from app.services.rotation import ranked_peers
 from app.services.report_normalizer import ReportNormalizationError
 from app.services.report_parser import InvalidReportURL, ReportSite, parse_report_link
@@ -13,6 +14,7 @@ from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
 from app.services.what_if_simulator import simulate
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
+from app.services.wrapped import summarize_wrapped
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 logger = logging.getLogger(__name__)
@@ -108,6 +110,13 @@ async def get_fight_analysis(
     except Exception as exc:
         logger.exception("Fight analysis request failed for report %s fight %s", report_code, fight_id)
         _raise_api_error(exc)
+
+
+@router.get("/{report_code}/fights/{fight_id}/guild-progress")
+async def guild_progress(
+    analysis: dict[str, Any] = Depends(get_fight_analysis),
+) -> dict[str, Any]:
+    return metrics(analysis)
 
 
 @router.get("/{report_code}/fights/{fight_id}/benchmarks")
@@ -222,3 +231,15 @@ class WhatIfScenario(BaseModel):
 def what_if(scenario: WhatIfScenario) -> dict[str, Any]:
     """Use the already loaded comparison sample without fetching another report."""
     return simulate(**scenario.model_dump())
+
+
+@router.get("/{report_code}/wrapped")
+async def get_wrapped_summary(
+    report_code: str = REPORT_CODE_PATH,
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    try:
+        report = await service.get_report(report_code)
+        return summarize_wrapped(report["fights"])
+    except Exception as exc:
+        _raise_api_error(exc)

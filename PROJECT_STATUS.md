@@ -6,6 +6,14 @@ This file is the persistent handoff for contributors continuing Logtastiq. Read 
 
 Open Compare and expand What-if simulator. The shared DPS percentile uses one matched kill per other report, with at least three reports. The estimate holds total logged damage constant. For a wipe, enter a shorter reset time against the next consecutive same-boss, same-difficulty attempt. The gap may include breaks. No independent death or debuff gain is assumed. The API calculates alternatives from existing comparison data without new Warcraft Logs requests or persistent scenario storage.
 
+## Guild Progress player trends (#126)
+
+Open Entire raid → Guild Progress, select an encounter and load player data before saving. Each pending pull uses cached fight analysis when available. Saved histories stay in the browser. Choose kills or wipes to review output, deaths, repeated killing blows, potion use and improvements. Records require an explicitly confirmed complete night with known difficulty and full rosters. Older saves retain attendance and need a new save for records. Cross-night player trends require a character GUID, region, realm, class, spec and role.
+
+## Raid Night Wrapped (#127, pending review)
+
+Open Raid Night Wrapped from a linked report’s Recap or append `#wrapped` to the report URL. The anonymous Markdown preview and JSON export cover the full report, including ties and exclusions. Times are report records grouped by encounter and difficulty. No automatic posting.
+
 ## Class Inspector and talent comparisons in v2.10.0
 
 Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.
