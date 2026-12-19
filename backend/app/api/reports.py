@@ -11,6 +11,7 @@ from app.services.report_parser import InvalidReportURL, ReportSite, parse_repor
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
+from app.services.wrapped import WrappedService
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 logger = logging.getLogger(__name__)
@@ -200,3 +201,26 @@ async def forever_tooltip(request: Request, spell: int = Path(gt=0, le=214748364
     if result is None:
         raise HTTPException(status_code=404, detail="No verified spell text")
     return result
+
+
+@router.get("/{report_code}/wrapped")
+async def get_wrapped_summary(
+    report_code: str = REPORT_CODE_PATH,
+    fight_ids: str = Query(default=""),  # Comma-separated fight IDs
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    """Get raid night wrapped summary for the specified report."""
+    try:
+        # Parse fight IDs if provided
+        parsed_fight_ids = None
+        if fight_ids:
+            try:
+                parsed_fight_ids = [int(f.strip()) for f in fight_ids.split(",") if f.strip()]
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid fight_ids format. Use comma-separated integers.")
+
+        wrapped_service = WrappedService(service.client, service.cache)
+        return await wrapped_service.get_wrapped_summary(report_code, parsed_fight_ids)
+    except Exception as exc:
+        logger.exception("Wrapped summary request failed for %s", report_code)
+        _raise_api_error(exc)
