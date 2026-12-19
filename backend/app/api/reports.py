@@ -10,6 +10,12 @@ from app.services.report_normalizer import ReportNormalizationError
 from app.services.report_parser import InvalidReportURL, ReportSite, parse_report_link
 from app.services.report_service import ReportNotFoundError, ReportService
 from app.services.combat_log import MAX_LOG_BYTES, analyze_combat_log, decompress_combat_log
+from app.services.what_if_simulator import (
+    calculate_dps_scenario,
+    calculate_raid_outcome_scenario,
+    get_percentile_dps,
+    validate_scenario_inputs,
+)
 from app.services.wcl_client import WCLAPIError, WCLConfigurationError, WCLRateLimit
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -200,3 +206,107 @@ async def forever_tooltip(request: Request, spell: int = Path(gt=0, le=214748364
     if result is None:
         raise HTTPException(status_code=404, detail="No verified spell text")
     return result
+
+
+class WhatIfScenarioRequest(BaseModel):
+    baseline_dps: float = Field(gt=0)
+    baseline_duration_ms: int = Field(gt=0)
+    target_percentile: float = Field(ge=0, le=100)
+    reference_dps_values: list[float] = Field(min_length=1)
+    current_fight_percentage: float | None = Field(default=None, ge=0, le=100)
+
+
+class WhatIfOutcomeRequest(BaseModel):
+    baseline_dps: float = Field(gt=0)
+    baseline_duration_ms: int = Field(gt=0)
+    baseline_fight_percentage: float | None = Field(default=None, ge=0, le=100)
+    target_dps: float = Field(gt=0)
+    current_wipes: int = Field(default=0, ge=0)
+
+
+@router.post("/{report_code}/fights/{fight_id}/what-if/dps-scenario")
+async def what_if_dps_scenario(
+    report_code: str = REPORT_CODE_PATH,
+    fight_id: int = Path(gt=0),
+    payload: WhatIfScenarioRequest = None,  # type: ignore[assignment]
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    """Calculate what-if scenario for DPS percentile changes.
+
+    This endpoint estimates raid outcome changes based on reaching a target
+    DPS percentile, separating combat DPS from minutes saved.
+    """
+    if payload is None:
+        raise HTTPException(status_code=400, detail="Request body is required")
+
+    try:
+        result = calculate_dps_scenario(
+            baseline_dps=payload.baseline_dps,
+            baseline_duration_ms=payload.baseline_duration_ms,
+            target_percentile=payload.target_percentile,
+            reference_dps_values=payload.reference_dps_values,
+            current_fight_percentage=payload.current_fight_percentage,
+        )
+        return result
+    except Exception as exc:
+        logger.exception("What-if scenario calculation failed")
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/{report_code}/fights/{fight_id}/what-if/raid-outcome")
+async def what_if_raid_outcome(
+    report_code: str = REPORT_CODE_PATH,
+    fight_id: int = Path(gt=0),
+    payload: WhatIfOutcomeRequest = None,  # type: ignore[assignment]
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    """Calculate what-if scenario for raid outcome changes.
+
+    This endpoint estimates raid outcome changes based on a target DPS,
+    separating combat DPS from minutes saved and avoiding double-counting.
+    """
+    if payload is None:
+        raise HTTPException(status_code=400, detail="Request body is required")
+
+    try:
+        result = calculate_raid_outcome_scenario(
+            baseline_dps=payload.baseline_dps,
+            baseline_duration_ms=payload.baseline_duration_ms,
+            baseline_fight_percentage=payload.baseline_fight_percentage,
+            target_dps=payload.target_dps,
+            current_wipes=payload.current_wipes,
+        )
+        return result
+    except Exception as exc:
+        logger.exception("What-if raid outcome calculation failed")
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@router.post("/{report_code}/fights/{fight_id}/what-if/percentile-dps")
+async def what_if_percentile_dps(
+    report_code: str = REPORT_CODE_PATH,
+    fight_id: int = Path(gt=0),
+    payload: WhatIfScenarioRequest = None,  # type: ignore[assignment]
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    """Get DPS value at a specific percentile from reference data.
+
+    This endpoint returns the DPS value at a given percentile without
+    calculating duration changes.
+    """
+    if payload is None:
+        raise HTTPException(status_code=400, detail="Request body is required")
+
+    try:
+        target_dps = get_percentile_dps(
+            reference_dps_values=payload.reference_dps_values,
+            percentile=payload.target_percentile,
+        )
+        return {
+            "percentile": payload.target_percentile,
+            "dps": round(target_dps, 2),
+            "reference_count": len(payload.reference_dps_values),
+        }
+    except Exception as exc:
+        logger.exception("Percentile DPS calculation failed")
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
