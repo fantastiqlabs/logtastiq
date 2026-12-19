@@ -1,3 +1,4 @@
+import {read,useReplay} from './replay'
 import {ReplayBookmarks} from './ReplayBookmarks'
 import {bookmarkKey} from './bookmarks'
 import {FightMap} from './FightMap'
@@ -5,7 +6,8 @@ import { SupportReview } from './SupportReview'
 import type { Playback } from './support'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Play, Pause, RotateCcw } from 'lucide-react'
+import { Track, Transport, useClock } from './Transport'
+import { ComparisonReview } from './ComparisonReview'
 import { playerClass, type EventRow, type Review } from './coverage'
 import { matchPeers, roleFor, type Profile, type Ranked } from './coaching'
 import { stamp, type Attempt } from './progression'
@@ -16,12 +18,6 @@ import './practice.css'
 type Props={reviewCue?:{code:string;fight:number;player:string;at:number};active:string|null;pulls?:Attempt[];local?:Review;id:number;code?:string;site?:string;updated?:number
   load?:(code:string)=>Promise<Attempt[]>; select:(id:number)=>void;encounter?:number;profiles?:Profile[]}
 const url=(site:string,code:string,id:number)=>'https://'+site+'.warcraftlogs.com/reports/'+code+'#fight='+id
-async function read<T>(path:string,signal:AbortSignal):Promise<T>{
-  const res=await fetch('/api/reports/'+path,{signal})
-  if(!res.ok) throw Error('Unavailable')
-  return res.json()
-}
-
 export function Practice(props:Props) {
   const [cue,setCue]=useState({id:0,at:0})
   useEffect(()=>{if(cue.id!==props.id) setCue({id:props.id,at:0})},[props.id])
@@ -31,15 +27,21 @@ export function Practice(props:Props) {
     queryFn:()=>props.load!(props.code!),retry:false,refetchOnWindowFocus:false,staleTime:Infinity})
   const pulls=props.pulls??attempts.data
   const pull=pulls?.find(p=>p.id===props.id)
-  const replay=useQuery({queryKey:['replay',props.site,props.code,props.id,pull?.duration],enabled:enabled&&!!props.code&&!!pull,
-    queryFn:({signal})=>read<Playback>(props.code+'/fights/'+props.id+'/class-review?replay=true&site='+props.site,signal),
-    retry:false,staleTime:60000,refetchOnWindowFocus:false})
+  const [compare,setCompare]=useState(false)
+  const comparing=compare && !!props.code && !props.local
+  const replay=useReplay(props.site,props.code,pull,enabled&&!comparing)
   const data=props.local??replay.data
   const jump=props.reviewCue?.code===props.code&&props.reviewCue?.fight===props.id?props.reviewCue:undefined
-  const content=enabled && (pull && pulls && data?<Player key={pull.id} {...{pull,pulls,data,props}} start={jump?Math.min(jump.at,pull.duration):cue.id===pull.id?cue.at:0}
+  const content=enabled && <>
+    {props.code && !props.local && pulls && <button aria-pressed={compare} onClick={()=>setCompare(!compare)}>
+      {compare?'Single replay':'Compare pulls'}
+    </button>}
+    {comparing && pulls && props.code ? <ComparisonReview key={props.code} pulls={pulls} initial={props.id}
+      code={props.code} site={props.site}/> : pull && pulls && data?<Player key={pull.id} {...{pull,pulls,data,props}} start={jump?Math.min(jump.at,pull.duration):cue.id===pull.id?cue.at:0}
     switchPull={(id,at)=>{setCue({id,at});props.select(id)}}/>:
     attempts.isError||replay.isError||pulls&&!pull?<p>Replay unavailable for this pull. <button onClick={()=>attempts.isError?attempts.refetch():replay.refetch()}>Retry</button></p>:
-    <p role="status">Loading events…</p>)
+    <p role="status">Loading events…</p>}
+  </>
   return props.active?<section className="review practice">{content}</section>:
     <details className="review practice" onToggle={e=>setExpand(e.currentTarget.open)}><summary>Boss practice &amp; replay</summary>{content}</details>
 }
@@ -47,18 +49,10 @@ export function Practice(props:Props) {
 type Context={pull:Attempt;pulls:Attempt[];data:Playback;props:Props}
 function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number;switchPull:(id:number,at:number)=>void}) {
   const [id,setId]=useState(data.players.find(p=>p.id===props.reviewCue?.player)?.id??data.players[0]?.id??'')
-  const [at,setAt]=useState(start)
+  const clock=useClock(start,pull.duration)
+  const {at,seek}=clock
   const storageKey=bookmarkKey(props.site,props.code,pull.id,!!props.local)
-  const [playing,setPlaying]=useState(false)
-  const [speed,setSpeed]=useState(1)
   const [enemy,setEnemy]=useState('')
-  useEffect(()=>{
-    if(!playing) return
-    const timer=setInterval(()=>setAt(t=>Math.min(pull.duration,t+speed*200)),200)
-    return ()=>clearInterval(timer)
-  },[playing,speed,pull.duration])
-  useEffect(()=>{if(at>=pull.duration) setPlaying(false)},[at,pull.duration])
-  const seek=(t:number)=>{setPlaying(false);setAt(Math.max(0,Math.min(pull.duration,t)))}
   const player=data.players.find(p=>p.id===id)
   const {casts,targets,rows,incoming,output,samples,personal,heal,over}=useMemo(()=>{
     const casts=data.events.filter(e=>e[1]==='cast'&&e[2]===id)
@@ -97,14 +91,7 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       <p>Incomplete streams can leave gaps in the totals. Map points show recorded positions. Gaps between samples cannot tell you whether someone moved.</p>
     </details>
     <div className="playback">
-      <div className="transport">
-        <button onClick={()=>{if(at>=pull.duration)setAt(0);setPlaying(!playing)}}>{playing?<Pause size={16}/>:<Play size={16}/>}{playing?'Pause':'Play'}</button>
-        <button aria-label="Restart" onClick={()=>seek(0)}><RotateCcw size={16}/></button>
-        <strong>{stamp(at)} / {stamp(pull.duration)}</strong>
-        <select aria-label="Replay speed" value={speed} onChange={e=>setSpeed(+e.target.value)}>
-          {[.5,1,2,4,8].map(v=><option key={v} value={v}>{v}×</option>)}</select>
-      </div>
-      <input aria-label="Replay position" type="range" min={0} max={pull.duration} step="any" value={at} onChange={e=>seek(+e.target.value)} />
+      <Transport {...clock}/>
       {storageKey&&<ReplayBookmarks key={storageKey} {...{storageKey,at,seek}} duration={pull.duration}/>}
       {pull.phases.length?pull.phases.map((p,i)=><button key={i} onClick={()=>seek(p.at)}>Phase {p.phase} · {stamp(p.at)}</button>):<p>No phase markers recorded. Use elapsed time.</p>}
       <Track bins={incoming} label="Raid damage taken" {...{bucket,seek}}/>
@@ -142,16 +129,6 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       <p>No repeated killing ability across comparable wipes. Review the largest incoming damage window and agree on a defensive assignment.</p>}
     <p>Check positioning and wipe calls with the raid before changing assignments.</p>
   </>
-}
-
-function Track({bins,label,bucket,seek}:{bins:number[];label:string;bucket:number;seek:(t:number)=>void}) {
-  const peak=Math.max(...bins)
-  if(!peak) return <p>{label} · no recorded values</p>
-  const t=bins.indexOf(peak)*3000
-  return <div className="practice-track"><strong>{label} · {bins[bucket].toLocaleString()}</strong>
-    <button onClick={()=>seek(t)}>Peak {peak.toLocaleString()} · {stamp(t)}</button>
-    <div className="practice-bars" aria-hidden="true">{bins.map((v,i)=><i key={i} className={i===bucket?'current':''} style={{height:Math.max(3,100*v/peak)+'%'}}/>)}</div>
-  </div>
 }
 
 type CompareProps=Omit<Context,'data'> & {casts:EventRow[];spec:string;job:string;at:number;seek:(at:number)=>void}

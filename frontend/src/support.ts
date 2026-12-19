@@ -4,7 +4,8 @@ import type { Snapshot } from './practice'
 export type Outcome = {name:string;spell:number;target:string;by?:string;start:number|null;end:number|null;refreshes:number;outcome:string}
 type Buff = {name:string;spell:number;target:string;source:string;start:number;end:number}
 type Spike = {at:number;damage:number;targets:number;protected:number;buffs:Buff[]}
-export type Playback = Review & {samples?:Snapshot[];support?:{outcomes:Outcome[];spikes:Spike[];intervals:Buff[]}}
+type Distance = {durationMs:number;complete:boolean;winners:string[];players:Record<string,{positions:number;calibrated:number;coveredMs:number;yards:number|null}>}
+export type Playback = Review & {distance?:Distance;samples?:Snapshot[];support?:{outcomes:Outcome[];spikes:Spike[];intervals:Buff[]}}
 
 export function dispelSummary(events:Outcome[]) {
   const grouped=new Map<number,Outcome[]>()

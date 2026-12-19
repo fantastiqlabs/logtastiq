@@ -14,6 +14,21 @@ Open Entire raid → Guild Progress, select an encounter and load player data be
 
 Open Raid Night Wrapped from a linked report’s Recap or append `#wrapped` to the report URL. The anonymous Markdown preview and JSON export cover the full report, including ties and exclusions. Times are report records grouped by encounter and difficulty. No automatic posting.
 
+## Warlock Class Inspector (#140)
+
+In Forever Rotations, select a Warlock and open Warlock. Check saved curse assignments against casts and possible replacements. Expand target rows for aura timestamps. Uptime uses the whole pull and is withheld for incomplete or ambiguous intervals. Life Tap shows timing only.
+
+## Mage Class Inspector (#142, pending review)
+
+Choose a Forever Mage in Rotations and open Mage for timestamped spell shares, sampled mana, recovery casts and saved assignments. Cooldown offsets use the nearest recorded Bloodlust or Heroism gain on that player after pull start. Partial casts or buffs suppress offsets. Samples cannot establish mana restored or continuous resource levels.
+
+## Warrior Mechanics (#143, pending merge)
+
+In Forever Rotations, select a Warrior and open Warrior Mechanics. Rage and cast costs require explicit replay resources. Execute timing cannot establish phase eligibility. Sunder coverage requires complete, single-source intervals per target.
+## Replay distance (#137, planned v3.3.0)
+
+The three saved Forever replays report map ID 0. No map or floor scale is approved yet. Before enabling yardage, validate coordinates against known events for #98 and record the calibration in `distance.VERIFIED_SCALES`. Check live replay payloads for floor and teleport metadata. Unmarked short teleports can resemble ordinary movement. Estimates sum straight segments with gaps up to two seconds and speeds up to ten yards per second. These conservative cutoffs can exclude fast movement. Only verified segments draw trails.
+
 ## Class Inspector and talent comparisons in v2.10.0
 
 Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.
@@ -167,6 +182,9 @@ Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aime
 Report Recap offers an editable Discord preview for the current selection. FastAPI formats up to five recent pulls and three matching death priorities. The browser adds Raid Doctor first-death guidance and up to three locally saved assignments by site, boss and difficulty. Names are opt-in. Evidence links open the original roster. Local uploads retain the existing in-browser Share recap flow. Human merge and live verification are pending.
 
 ## Current state
+- Hunter Class Inspector (#141) in Forever Rotations shows shots, casts between Auto Shots, traps, saved assignments and explicit ammunition. Class review v3 separates casts by pets with a verified Hunter owner. Five-second windows measure recorded activity only. Exact pet uptime requires additional presence evidence. Partial casts suppress interval and activity estimates.
+
+- Druid Mechanics in Forever Class Inspector shows form and utility casts, paired healing buffs by recipient, saved assignments and recorded mana gains. Missing or partial resource history cannot establish regeneration rates.
 
 - v0.5.0 includes a dated Forever speed-kill snapshot in `frontend/src/forever-kills.json`. Each source is a ranked public kill. Refresh by querying speed rankings for encounters 3337, 3346 and 3349 at difficulty 3 and size 20, then deduplicate Casts and CombatantInfo by friendly actor ID per item. Keep source links and sample date current. Live WCL validation required both start and end time on incoming damage and lowercase execution ranking metric.
 
@@ -268,3 +286,7 @@ The user currently develops from Ubuntu in WSL 2 and has accessed the app from a
 ## Publishing preference
 
 The user explicitly wants repository work pushed to GitHub by default. Finish coherent changes with a commit and push; do not leave completed work only in the local workspace. For substantial features or broad refactors, create a focused feature branch, push it, and open a GitHub pull request. Small fixes and documentation-only changes can go directly to `main` unless the user says otherwise. Check status and review staged files first; never stage `.env`, secrets, databases, or build output. Upstream is `origin` (`https://github.com/fantastiqlabs/logtastiq.git`).
+
+## Replay comparison (#128, pending review)
+
+On a Warcraft Logs report, open Replay → Compare pulls. Select two completed pulls for the same boss and known difficulty. The shared clock starts at pull start or a matching phase visit and stops when either pull ends. Comparison uses report-local player IDs, three-second damage windows and the existing support spike list. Position samples expire after three seconds. Missing streams and unconfirmed rosters limit comparisons. Local uploads retain single replay.
