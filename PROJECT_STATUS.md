@@ -155,6 +155,7 @@ Forever and Fresh use on-demand fight event streams. Uploaded logs use GUIDs and
 Logtastiq is a self-hosted Warcraft Logs Fresh raid analysis app, currently aimed at Classic Fresh reports. The user wants a guild improvement tool with raid-wide and per-player views: damage, healing, ability/buff uptime, deaths, interrupts, and practical suggestions. The intent is to keep expanding this into an evidence-led review tool, not just a report viewer.
 
 ## Current state
+- Hunter Class Inspector (#141) in Forever Rotations shows shots, casts between Auto Shots, traps, saved assignments and explicit ammunition. Class review v3 separates casts by pets with a verified Hunter owner. Five-second windows measure recorded activity only. Exact pet uptime requires additional presence evidence. Partial casts suppress interval and activity estimates.
 
 - v0.5.0 includes a dated Forever speed-kill snapshot in `frontend/src/forever-kills.json`. Each source is a ranked public kill. Refresh by querying speed rankings for encounters 3337, 3346 and 3349 at difficulty 3 and size 20, then deduplicate Casts and CombatantInfo by friendly actor ID per item. Keep source links and sample date current. Live WCL validation required both start and end time on incoming damage and lowercase execution ranking metric.
 

@@ -491,7 +491,7 @@ class ReportService:
                     if old:
                         self.cache.delete(f"{self.cache_prefix}practice:v3:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}planner:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
-                        self.cache.delete(f"{self.cache_prefix}class:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
+                        self.cache.delete(f"{self.cache_prefix}class:v3:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                     self.cache.delete(f"{self.cache_prefix}analysis:v9:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
@@ -536,7 +536,7 @@ class ReportService:
         fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
         if not fight:
             raise ReportNotFoundError("Fight unavailable.")
-        scope = "practice:v3" if replay else "planner:v1" if planner else "class:v2"
+        scope = "practice:v3" if replay else "planner:v1" if planner else "class:v3"
         streams = PRACTICE if replay else PLANNER if planner else STREAMS
         key = f"{self.cache_prefix}{scope}:{code}:{fight_id}:{fight['end_time_ms']}"
         cached = self.cache.get(key)
