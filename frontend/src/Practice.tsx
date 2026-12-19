@@ -3,7 +3,7 @@ import { SupportReview } from './SupportReview'
 import type { Playback } from './support'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Play, Pause, RotateCcw } from 'lucide-react'
+import { Play, Pause, RotateCcw, Info } from 'lucide-react'
 import { playerClass, type EventRow, type Review } from './coverage'
 import { matchPeers, roleFor, type Profile, type Ranked } from './coaching'
 import { stamp, type Attempt } from './progression'
@@ -39,6 +39,56 @@ export function Practice(props:Props) {
     <p role="status">Loading events…</p>)
   return props.active?<section className="review practice">{content}</section>:
     <details className="review practice" onToggle={e=>setExpand(e.currentTarget.open)}><summary>Boss practice &amp; replay</summary>{content}</details>
+}
+
+function Guide({incomplete}:{incomplete:string[]}) {
+  const [guideOpen,setGuideOpen]=useState(true)
+  const [symbolsOpen,setSymbolsOpen]=useState(true)
+  const [timeOriginOpen, setTimeOriginOpen]=useState(false)
+  const [incompleteOpen, setIncompleteOpen]=useState(false)
+
+  return <details className="practice-guide" open={guideOpen}>
+    <summary className="guide-summary">
+      <Info size={16} className="guide-icon"/>
+      <span>Replay timeline symbols &amp; data guide</span>
+    </summary>
+    <div className="guide-content">
+      <section className="guide-section">
+        <details open={symbolsOpen} onToggle={e=>setSymbolsOpen(e.currentTarget.open)}>
+          <summary className="guide-section-title">Replay timeline symbols</summary>
+          <div className="guide-section-content">
+            <p><strong>Phase</strong> — Phase marker from the fight log</p>
+            <p><strong>Death</strong> — Player or boss death event with ability name</p>
+            <p><strong>Swap</strong> — Target swap during a cast</p>
+            <p><strong>Cast</strong> — Spell or ability cast</p>
+            <p><strong>Potion</strong> — Potion usage</p>
+            <p><strong>started</strong> — Encounter start</p>
+            <p><strong>completed</strong> — Encounter completion</p>
+            <p><strong>interrupt</strong> — Interrupted cast</p>
+            <p><strong>dispel</strong> — Dispel event</p>
+          </div>
+        </details>
+      </section>
+      <section className="guide-section">
+        <details open={timeOriginOpen} onToggle={e=>setTimeOriginOpen(e.currentTarget.open)}>
+          <summary className="guide-section-title">Time origin indicator</summary>
+          <div className="guide-section-content">
+            <p>The timeline slider starts at <strong>0:00</strong> (time origin) and shows elapsed time in seconds. Click any event button to jump to that moment. The slider position indicates current playback time.</p>
+          </div>
+        </details>
+      </section>
+      <section className="guide-section">
+        <details open={incompleteOpen} onToggle={e=>setIncompleteOpen(e.currentTarget.open)}>
+          <summary className="guide-section-title">Incomplete evidence status</summary>
+          <div className="guide-section-content">
+            <p><strong>Missing coordinates</strong> — Player position data unavailable for movement analysis. Position samples cannot show a movement path.</p>
+            <p><strong>No movement</strong> — Player did not move between casts at the compared timestamps. Position samples show unchanged location.</p>
+            <p>When streams are incomplete, totals are lower bounds. Check the incomplete streams message above for details.</p>
+          </div>
+        </details>
+      </section>
+    </div>
+  </details>
 }
 
 type Context={pull:Attempt;pulls:Attempt[];data:Playback;props:Props}
@@ -88,6 +138,7 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       {props.code && <a href={url(props.site!,props.code,pull.id)} target="_blank" rel="noreferrer">Source pull #{pull.id} ↗</a>}
     </div>
     {!!data.incomplete.length && <p role="status">Incomplete streams · {data.incomplete.join(', ')}. Totals are lower bounds.</p>}
+    <Guide incomplete={data.incomplete}/>
     <div className="playback">
       <div className="transport">
         <button onClick={()=>{if(at>=pull.duration)setAt(0);setPlaying(!playing)}}>{playing?<Pause size={16}/>:<Play size={16}/>}{playing?'Pause':'Play'}</button>
