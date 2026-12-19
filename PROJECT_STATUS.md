@@ -2,7 +2,11 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
-## Talent comparison overlay (#122, pending review)
+## Class Inspector and talent comparisons in v2.10.0
+
+Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.
+
+## Talent comparison overlay (#122, v2.10.0)
 
 In Rotations, choose Analyze → Talents → Show differences. Markers require a readable build and three valid peers in the percentile band. Smaller samples still show counts and means.
 
@@ -10,7 +14,7 @@ In Rotations, choose Analyze → Talents → Show differences. Markers require a
 
 In the modern view, choose Raid Doctor under Selected pull. Set a pace target, review up to three priorities and open any DPS player’s rotation from the gap table. See #123.
 
-## Class Inspector selector (#125, pending review)
+## Class Inspector selector (#125, v2.10.0)
 
 In Forever Rotations, use Class Inspector to switch between pull participants grouped by class. Choosing a player resets matching to the same spec and role. Class-specific checks remain tracked in #140–148.
 
