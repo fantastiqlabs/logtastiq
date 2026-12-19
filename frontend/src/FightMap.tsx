@@ -15,6 +15,8 @@ export function FightMap({data,pull,id,at,seek}:{data:Playback;pull:Attempt;id:s
   const position=locationAt(points,focus,at)
   const sameMap=useMemo(()=>points.filter(s=>s.map===position?.map),[points,position?.map])
   const name=(key:string)=>data.players.find(p=>p.id===key)?.name??'Unknown'
+  const distance=data.distance
+  const estimate=distance?.players[focus]
   const coords=(s?:Position)=>s?'X '+s.x+' · Y '+s.y+' · '+((at-s.at)/1000).toFixed(2)+'s earlier':'No recent coordinates'
   const last=sameMap.filter(s=>s.id===focus&&s.at<=at&&at-s.at<=10000)
   const xs=sameMap.map(p=>p.x),ys=sameMap.map(p=>p.y)
@@ -23,10 +25,21 @@ export function FightMap({data,pull,id,at,seek}:{data:Playback;pull:Attempt;id:s
   const x=(p:Position)=>250+(p.x-(left+right)/2)*scale
   const y=(p:Position)=>150-(p.y-(top+bottom)/2)*scale
   return <details className="fight-map"><summary>Fight map · movement, dispels and deaths</summary>
-    <p>Relative positions from cast samples, in raw log coordinates. Dots expire after 3 seconds. The trail connects recent samples, and do not predict safe movement.</p>
+    <p>Relative positions from cast samples, in raw log coordinates. Dots expire after 3 seconds. Trails connect verified samples only.</p>
+    <p><strong>Distance · {name(focus)}</strong> · {estimate?.yards==null
+      ? <small>Unreliable</small> : <>≈ {estimate.yards} yd observed</>}
+      {distance && estimate ? <>
+        {' · '}{estimate.positions} positions · {estimate.calibrated} with verified map, floor and scale
+        {' · '}{(estimate.coveredMs/1000).toFixed(1)} of {(distance.durationMs/1000).toFixed(1)} s covered
+        {!distance.complete && ' · Cast or death stream incomplete'}
+      </> : ' · Coverage unavailable'}
+    </p>
+    <p>{distance?.winners.length
+      ? <>Longest observed path · {distance.winners.map(name).join(', ')}</>
+      : 'Distance award skipped. Requires at least two players, verified movement and 90% time coverage for every player.'}</p>
     <div className="map-columns"><div>
       {position?<svg viewBox="0 0 500 300" role="img" aria-label={'Position samples for '+name(focus)}>
-        {last.map((s,i)=>i>0&&s.at-last[i-1].at<=3000?<line key={i} stroke="#ffda8b" strokeWidth={2} x1={x(last[i-1])} y1={y(last[i-1])} x2={x(s)} y2={y(s)}/>:null)}
+        {last.map((s,i)=>i>0&&s.linkedFrom===last[i-1].at?<line key={i} stroke="#ffda8b" strokeWidth={2} x1={x(last[i-1])} y1={y(last[i-1])} x2={x(s)} y2={y(s)}/>:null)}
         {data.players.map(p=>{
           const s=locationAt(points,p.id,at)
           return s&&s.map===position.map?<circle key={p.id} cx={x(s)} cy={y(s)} r={5} fill={event?.source===p.id?'#fb91aa':'#90dac9'}><title>{p.name} · {coords(s)}</title></circle>:null

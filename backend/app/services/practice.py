@@ -2,6 +2,7 @@
 from typing import Any
 
 from app.services.class_review import normalize_review
+from app.services.distance import distance_summary
 from app.services.planner import normalize_plan
 from app.services.investigation import evidence
 from app.services.warrior_mechanics import rage_sample
@@ -35,7 +36,8 @@ def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str
                         rage.append(sample)
                 mana = next((r for r in resources if r.get("type") == 0
                              and (r.get("max") or 0) > 0 and isinstance(r.get("amount"), (int, float))), None)
-                samples.append({"id": str(actor), "at": at, "x": row.get("x"), "y": row.get("y"),
+                metadata = {key: row[field] for key, field in (("floor", "floorID"), ("teleport", "teleport")) if field in row}
+                samples.append({**metadata, "id": str(actor), "at": at, "x": row.get("x"), "y": row.get("y"),
                                 "map": row.get("mapID"), "mana": round(100 * mana["amount"] / mana["max"]) if mana else None})
             elif stream == "outgoing" and row.get("type") == "damage" and target not in players:
                 key = (at // 3000 * 3000, "output", str(actor), str(target), names.get(target, "Unknown"), "Damage dealt")
@@ -45,4 +47,5 @@ def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str
                 buckets[key] = buckets.get(key, 0) + max(0, row["overheal"])
     events = [e for e in review["events"] if e[1] in ("cast", "death")] + plan["events"]
     events.extend([*key, value] for key, value in buckets.items())
-    return {**review, "evidence": evidence(fight, raw, pages), "support": support_evidence(fight, raw, pages), "events": sorted(events, key=lambda e: e[0]), "samples": samples, "rage": rage}
+    distance = distance_summary(samples, review, fight["duration_ms"])
+    return {**review, "distance": distance, "evidence": evidence(fight, raw, pages), "support": support_evidence(fight, raw, pages), "events": sorted(events, key=lambda e: e[0]), "samples": samples, "rage": rage}

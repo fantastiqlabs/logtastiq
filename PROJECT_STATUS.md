@@ -13,6 +13,9 @@ Choose a Forever Mage in Rotations and open Mage for timestamped spell shares, s
 ## Warrior Mechanics (#143, pending merge)
 
 In Forever Rotations, select a Warrior and open Warrior Mechanics. Rage and cast costs require explicit replay resources. Execute timing cannot establish phase eligibility. Sunder coverage requires complete, single-source intervals per target.
+## Replay distance (#137, planned v3.3.0)
+
+The three saved Forever replays report map ID 0. No map or floor scale is approved yet. Before enabling yardage, validate coordinates against known events for #98 and record the calibration in `distance.VERIFIED_SCALES`. Check live replay payloads for floor and teleport metadata. Unmarked short teleports can resemble ordinary movement. Estimates sum straight segments with gaps up to two seconds and speeds up to ten yards per second. These conservative cutoffs can exclude fast movement. Only verified segments draw trails.
 
 ## Class Inspector and talent comparisons in v2.10.0
 
