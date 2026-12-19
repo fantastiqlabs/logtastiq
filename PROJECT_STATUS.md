@@ -8,6 +8,9 @@ In Forever Rotations, select a Warlock and open Warlock. Check saved curse assig
 ## Mage Class Inspector (#142, pending review)
 
 Choose a Forever Mage in Rotations and open Mage for timestamped spell shares, sampled mana, recovery casts and saved assignments. Cooldown offsets use the nearest recorded Bloodlust or Heroism gain on that player after pull start. Partial casts or buffs suppress offsets. Samples cannot establish mana restored or continuous resource levels.
+## Warrior Mechanics (#143, pending merge)
+
+In Forever Rotations, select a Warrior and open Warrior Mechanics. Rage and cast costs require explicit replay resources. Execute timing cannot establish phase eligibility. Sunder coverage requires complete, single-source intervals per target.
 
 ## Class Inspector and talent comparisons in v2.10.0
 

@@ -40,3 +40,20 @@ def test_tooltips_cache_plain_text_by_id_and_revalidate(monkeypatch):
     first["checked"] -= 901
     assert asyncio.run(spell_tooltip(123, cache)) is None
     assert get.await_count == 2
+
+
+def test_warrior_rage_requires_explicit_cast_resources_from_the_selected_roster():
+    fight = dict(friendly_players=[1, 2], start_time_ms=100, duration_ms=5000)
+    raw = {"masterData": {"actors": [dict(type="Player", id=1, name="A", subType="Warrior"),
+                                     dict(type="Player", id=2, name="B", subType="Druid")],
+                          "abilities": [dict(gameID=7, name="Execute")]}}
+    rage = dict(type=1, amount=0, max=1000, cost=150)
+    cast = dict(type="cast", sourceID=1, timestamp=200, resourceActor=1, abilityGameID=7,
+                classResources=[rage])
+    casts = [cast, dict(cast, resourceActor=2), dict(cast, sourceID=2), dict(cast, timestamp=99),
+             dict(cast, classResources=[rage, rage]), dict(cast, classResources=[None, dict(rage, max=0)]),
+             dict(cast, classResources=[dict(rage, type=0)]),
+             dict(cast, timestamp=300, classResources=[dict(type=1, max=100, amount=50)])]
+    result = normalize_practice(fight, raw, {"casts": casts}, ["casts"])
+    assert result["rage"] == [dict(id="1", at=100, spell="Execute", percent=0, cost=15),
+                              dict(id="1", at=200, spell="Execute", percent=50, cost=None)]
