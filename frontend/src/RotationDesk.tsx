@@ -13,9 +13,10 @@ import {stamp} from './progression'
 import './rotation-desk.css'
 
 const fmt=(n:number|null|undefined)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString(undefined,{maximumFractionDigits:1})
-type Props={pct:number;setPct:(n:number)=>void;pull:ProfilePull;players:Member[];code:string;site:string;refs:Reference[];loading:boolean;source:string;initial?:string}
+type ReplayJump=(player:number,at:number)=>void
+type Props={replay?:ReplayJump;pct:number;setPct:(n:number)=>void;pull:ProfilePull;players:Member[];code:string;site:string;refs:Reference[];loading:boolean;source:string;initial?:string}
 type Row=ReturnType<typeof deficits>[number]
-function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string;site:string;pct:number}){
+function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pull:ProfilePull;code:string;site:string;pct:number}){
   const {player:p,peers,damage,build}=row
   const id=p.id, f=pull.fight
   const target={site,code,fight:f.fight_id,source:id}
@@ -50,7 +51,7 @@ function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string
     <p>{fatal?.length?'Review the killing blow and lost time first.':row.gap!==null&&row.gap<0?'Check forced movement, target assignments and gaps before changing your opener.':'Check target swaps and cooldown timing against the encounter plan.'}</p>
     <div className="review-controls">{tabs.map(t=><button key={t} aria-pressed={t===section} onClick={()=>choose(t)}>{t}</button>)}</div>
     {section==='Rotation'&&(data&&person?<Rotation roster={[person]} samples={[{id:f.fight_id,boss:f.name,duration:f.duration_ms,encounter:f.encounter_id,difficulty:f.difficulty,site,url,data}]}/>:<p>{query.isFetching?'Loading cast timeline…':'Cast history unavailable.'} <LogLink {...target} tab="casts"/></p>)}
-    {section==='Phases'&&(data?<PhaseReview data={data} {...{site,code,id,peers,pct}} fight={f.fight_id} duration={f.duration_ms}/>:<p>{query.isFetching?'Loading cast history…':'Cast history unavailable.'}</p>)}
+    {section==='Phases'&&(data?<PhaseReview replay={replay} data={data} {...{site,code,id,peers,pct}} fight={f.fight_id} duration={f.duration_ms}/>:<p>{query.isFetching?'Loading cast history…':'Cast history unavailable.'}</p>)}
     {section==='Targets'&&<>
       {targetDamage&&bossDamage!==undefined?<div className="review-stats"><div>Boss damage<strong>{fmt(bossDamage)}</strong></div><div>Other targets<strong>{fmt(targetDamage-bossDamage)}</strong></div></div>:null}
       <p>Recorded target damage. Non-boss damage can include priority adds and does not prove simultaneous cleave. <LogLink {...target} tab="damage-done"/></p>
@@ -70,7 +71,7 @@ function Analysis({row,pull,code,site,pct}:{row:Row;pull:ProfilePull;code:string
   </article>
 }
 
-export default function RotationDesk({pct,setPct,pull,players,refs,site,code,source,loading,initial}:Props){
+export default function RotationDesk({replay,pct,setPct,pull,players,refs,site,code,source,loading,initial}:Props){
   const [selected,select]=useState(initial??'')
   const [broader,broaden]=useState(false)
   const [role,filter]=useState('dps')
@@ -94,7 +95,7 @@ export default function RotationDesk({pct,setPct,pull,players,refs,site,code,sou
     {broader&&<p role="status">Different specializations included. Abilities and talent choices may differ by build.</p>}
     {active&&active.goal===null&&pull.fight.kill===true&&!loading&&<p>Fewer than three comparable kills or missing role data. {broader?'Try another reference group under Compare.':'Try Same class & role above.'}</p>}
     {active&&active.peers.length>0&&<p>Reference builds · {[...new Set(active.peers.map(v=>v.ref.player_specs[v.id]??'Unknown'))].join(', ')} · {active.peers.length} selected from {active.n} players</p>}
-    {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct}}/>:role==='healers'||role==='tanks'?<>
+    {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct,replay}}/>:role==='healers'||role==='tanks'?<>
       {loading&&<p>Loading matched kills…</p>}
       {pull.fight.kill!==true&&<p>Only confirmed kills can be compared. Showing this pull only.</p>}
       <RoleReview key={role+pull.fight.fight_id} role={role} rows={display} refs={valid} {...{pull,site,code,broader,select}}/>

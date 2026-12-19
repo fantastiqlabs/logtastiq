@@ -157,3 +157,11 @@ test('a 187 ms tail cannot turn a single cast into 321 casts per minute',()=>{
   assert.equal(castRate([120001],rows[3]).count,1)
   assert.equal(castRate([120001],{start:120000,end:120187}).rate,null)
 })
+test('a death exactly on a phase boundary never spills into the preceding phase',()=>{
+  const [first,second]=phaseWindows([{at:0,phase:1},{at:5000,phase:2}],10000)
+  const attempt={revives:true,events:[{id:'7',kind:'death',at:5000}]}
+  const gaps=castGaps([1000],10000,attempt,'7',5000)
+  assert.deepEqual(clipGaps(gaps,first),[{start:1000,end:5000,dead:false}])
+  assert.deepEqual(clipGaps(gaps,second),[{start:5000,end:10000,dead:true}])
+  assert.equal(referenceWindow(second,5000,[{at:0,phase:1}]),null)
+})

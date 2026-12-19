@@ -25,8 +25,8 @@ function useHistory(code:string,site:string,enabled:boolean){
     queryFn:async({signal})=>(await read<{attempts:Attempt[]}>(code+'/progression',site,signal)).attempts})
 }
 
-type Props={data:Review;code:string;site:string;id:number;fight:number;duration:number;peers:Peer[];pct:number}
-export function PhaseReview({data,code,site,id,fight,duration,peers,pct}:Props){
+type Props={replay?:(player:number,at:number)=>void;data:Review;code:string;site:string;id:number;fight:number;duration:number;peers:Peer[];pct:number}
+export function PhaseReview({replay,data,code,site,id,fight,duration,peers,pct}:Props){
   const [mode,setMode]=useState('auto')
   const [threshold,setThreshold]=useState(5)
   const [reference,setReference]=useState('')
@@ -95,9 +95,11 @@ export function PhaseReview({data,code,site,id,fight,duration,peers,pct}:Props){
     {!chosen.parts.length?<p>No gaps at this threshold.</p>:<>
       <div className="phase-totals">{[...chosen.totals].map(([k,v])=><span key={k} style={{borderLeftColor:colors[k]}}>{k} · {seconds(v)}</span>)}</div>
       <p>Death uses recorded events. Label the other intervals only when you know the reason. Labels stay here until you leave this review.</p>
-      <div className="phase-assign">{chosen.parts.map(g=><label key={g.key}>{clock(g.start)}–{clock(g.end)} · {seconds(g.end-g.start)}
+      <div className="phase-assign">{chosen.parts.map(g=><div key={g.key}><label>{clock(g.start)}–{clock(g.end)} · {seconds(g.end-g.start)}
         {g.dead?<strong>Death</strong>:<select value={g.reason} onChange={e=>setLabels({...labels,[g.key]:e.target.value as Reason})}>
-          {editable.map(k=><option key={k}>{k}</option>)}</select>}</label>)}</div>
+          {editable.map(k=><option key={k}>{k}</option>)}</select>}</label>
+        {replay&&<button type="button" onClick={()=>replay(id,g.start)} aria-label={'Replay gap at '+clock(g.start)}>Replay</button>}
+      </div>)}</div>
     </>}
     <LogLink site={site} code={code} fight={fight} source={id} tab="casts" label="Check casts on Warcraft Logs"/>
   </section>

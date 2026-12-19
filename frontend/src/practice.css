@@ -41,3 +41,12 @@
 .map-columns svg {background-color:#10212b;background-image:linear-gradient(#ffffff0c 1px,transparent 1px),linear-gradient(90deg,#ffffff0c 1px,transparent 1px);background-size:25px 25px;border-radius:10px;width:100%}
 .map-columns button {display:block;text-align:left;margin-bottom:6px;width:100%}
 @media(max-width:760px){.map-columns{grid-template-columns:1fr}}
+.replay-marks {margin:5px 0 14px}
+.replay-marks form,.replay-marks .mark-list {margin-top:10px}
+.replay-marks small {opacity:.85}
+.replay-marks .mark-list {display:flex;flex-wrap:wrap;gap:8px}
+.replay-marks .mark-list>div {display:flex;align-items:stretch;max-width:100%;border:1px solid var(--line);border-radius:8px}
+.replay-marks .mark-list button {background:transparent;border:none;padding:6px 9px;min-width:36px}
+.replay-marks .mark-list button:first-child {text-align:left;overflow-wrap:anywhere}
+.replay-marks .mark-list time {font-variant-numeric:tabular-nums;color:var(--accent);margin-right:6px}
+.replay-marks .mark-list button:hover {background:color-mix(in srgb,var(--accent) 13%,transparent)}

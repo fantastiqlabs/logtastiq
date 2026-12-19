@@ -1,3 +1,5 @@
+import {ReplayBookmarks} from './ReplayBookmarks'
+import {bookmarkKey} from './bookmarks'
 import {FightMap} from './FightMap'
 import { SupportReview } from './SupportReview'
 import type { Playback } from './support'
@@ -11,7 +13,7 @@ import { foreverFight } from './forever-raids'
 import { movement, practiceNotes, targetSwaps, windows } from './practice'
 import './practice.css'
 
-type Props={active:string|null;pulls?:Attempt[];local?:Review;id:number;code?:string;site?:string;updated?:number
+type Props={reviewCue?:{code:string;fight:number;player:string;at:number};active:string|null;pulls?:Attempt[];local?:Review;id:number;code?:string;site?:string;updated?:number
   load?:(code:string)=>Promise<Attempt[]>; select:(id:number)=>void;encounter?:number;profiles?:Profile[]}
 const url=(site:string,code:string,id:number)=>'https://'+site+'.warcraftlogs.com/reports/'+code+'#fight='+id
 async function read<T>(path:string,signal:AbortSignal):Promise<T>{
@@ -33,7 +35,8 @@ export function Practice(props:Props) {
     queryFn:({signal})=>read<Playback>(props.code+'/fights/'+props.id+'/class-review?replay=true&site='+props.site,signal),
     retry:false,staleTime:60000,refetchOnWindowFocus:false})
   const data=props.local??replay.data
-  const content=enabled && (pull && pulls && data?<Player key={pull.id} {...{pull,pulls,data,props}} start={cue.id===pull.id?cue.at:0}
+  const jump=props.reviewCue?.code===props.code&&props.reviewCue?.fight===props.id?props.reviewCue:undefined
+  const content=enabled && (pull && pulls && data?<Player key={pull.id} {...{pull,pulls,data,props}} start={jump?Math.min(jump.at,pull.duration):cue.id===pull.id?cue.at:0}
     switchPull={(id,at)=>{setCue({id,at});props.select(id)}}/>:
     attempts.isError||replay.isError||pulls&&!pull?<p>Replay unavailable for this pull. <button onClick={()=>attempts.isError?attempts.refetch():replay.refetch()}>Retry</button></p>:
     <p role="status">Loading events…</p>)
@@ -43,8 +46,9 @@ export function Practice(props:Props) {
 
 type Context={pull:Attempt;pulls:Attempt[];data:Playback;props:Props}
 function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number;switchPull:(id:number,at:number)=>void}) {
-  const [id,setId]=useState(data.players[0]?.id??'')
+  const [id,setId]=useState(data.players.find(p=>p.id===props.reviewCue?.player)?.id??data.players[0]?.id??'')
   const [at,setAt]=useState(start)
+  const storageKey=bookmarkKey(props.site,props.code,pull.id,!!props.local)
   const [playing,setPlaying]=useState(false)
   const [speed,setSpeed]=useState(1)
   const [enemy,setEnemy]=useState('')
@@ -101,6 +105,7 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
           {[.5,1,2,4,8].map(v=><option key={v} value={v}>{v}×</option>)}</select>
       </div>
       <input aria-label="Replay position" type="range" min={0} max={pull.duration} step="any" value={at} onChange={e=>seek(+e.target.value)} />
+      {storageKey&&<ReplayBookmarks key={storageKey} {...{storageKey,at,seek}} duration={pull.duration}/>}
       {pull.phases.length?pull.phases.map((p,i)=><button key={i} onClick={()=>seek(p.at)}>Phase {p.phase} · {stamp(p.at)}</button>):<p>No phase markers recorded. Use elapsed time.</p>}
       <Track bins={incoming} label="Raid damage taken" {...{bucket,seek}}/>
       {targets.size>0 && <label>Damage target <select value={enemy} onChange={e=>setEnemy(e.target.value)}>

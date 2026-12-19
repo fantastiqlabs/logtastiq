@@ -905,12 +905,14 @@ function ReportPage({ code }: { code: string }) {
   const fights = live ? { ...fightsQuery, data: report.data?.fights, isLoading: report.isLoading } : fightsQuery
   const [planner,setPlanner] = useState({id:0,request:0})
   const [percentile,setPercentile]=useState(80)
+  const [reviewCue,setReviewCue]=useState<{code:string;fight:number;player:string;at:number}>()
   const [rotation,setRotation]=useState({id:0,request:0,player:''})
   const [selectedFightId, setSelectedFightId] = useState<number | null>(null)
   const [benchmarkStrictness, setBenchmarkStrictness] = useState('flexible')
   const [benchmarkSource, setBenchmarkSource] = useState('nearby')
   const analysisFightId = selectedFightId ?? report.data?.fights.find((fight) => fight.encounter_id > 0)?.fight_id ?? null
   const selectedFight = report.data?.fights.find((fight) => fight.fight_id === analysisFightId)
+  useEffect(()=>{if(space.view!=='practice'||reviewCue?.code!==code||reviewCue?.fight!==selectedFight?.fight_id)setReviewCue(undefined)},[space.view,code,selectedFight?.fight_id,reviewCue])
   const analysis = useQuery({ queryKey: ['fight-analysis', code, analysisFightId, selectedFight], queryFn: () => fetchFightAnalysis(code, analysisFightId as number), enabled: analysisFightId !== null, retry: 1, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
   const effectiveBenchmarkSource = analysis.data?.fight.kill === false ? 'progression' : benchmarkSource
   const benchmarks = useQuery({ queryKey: ['fight-benchmarks', code, analysisFightId, benchmarkStrictness, effectiveBenchmarkSource], queryFn: () => fetchBenchmarks(code, analysisFightId as number, benchmarkStrictness, effectiveBenchmarkSource), enabled: !!analysis.data && (!modern||space.view==='compare'||space.view==='team'||space.view==='rotations'), retry: false, refetchOnWindowFocus: !live, refetchOnReconnect: !live })
@@ -1011,7 +1013,7 @@ function ReportPage({ code }: { code: string }) {
         {selectedFight && <LogLink code={code} site={reportSite()} fight={selectedFight.fight_id}
           tab={space.view==='stats'?'damage-done':space.view==='team'?'buffs':space.view==='learn'?'damage-taken':'summary'}/>}
         <Panel active={space.view} show="practice">
-          {selectedFight && <Practice active={space.view} code={code} site={reportSite()} updated={report.dataUpdatedAt}
+          {selectedFight && <Practice active={space.view} reviewCue={reviewCue} code={code} site={reportSite()} updated={report.dataUpdatedAt}
             load={loadProgression} id={selectedFight.fight_id} select={setSelectedFightId} encounter={selectedFight.encounter_id} profiles={playerStats}/>}
         </Panel>
         {space.view!=='practice' && analysis.isLoading && <div className="minor-loading"><LoaderCircle className="spin" size={14} /> LOADING DAMAGE, HEALING, SURVIVABILITY, INTERRUPTS & UPTIME</div>}
@@ -1038,7 +1040,8 @@ function ReportPage({ code }: { code: string }) {
             review={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/class-review`,{end:String(analysis.data.fight.end_time_ms)})}
             incoming={'/api'+reportPath(code,reportSite(),`/fights/${analysis.data.fight.fight_id}/incoming`,{end:String(analysis.data.fight.end_time_ms)})}/>
           </Panel>
-          {(space.view==='rotations'||!modern)&&<Suspense fallback={<p>Loading rotations…</p>}><RotationDesk pct={percentile} setPct={setPercentile} key={code+analysisFightId} site={reportSite()} code={code}
+          {(space.view==='rotations'||!modern)&&<Suspense fallback={<p>Loading rotations…</p>}><RotationDesk
+            replay={modern?(player,at)=>{setReviewCue({code,fight:analysis.data!.fight.fight_id,player:String(player),at});space.choose('practice')}:undefined} pct={percentile} setPct={setPercentile} key={code+analysisFightId} site={reportSite()} code={code}
             initial={rotation.id===analysisFightId?rotation.player:undefined} pull={analysis.data} players={playerStats} refs={benchmarks.data?.reference_analyses??[]}
             source={benchmarks.data?.source??'Matched reports'} loading={benchmarks.isFetching}/></Suspense>}
           <Panel active={space.view} show="team">

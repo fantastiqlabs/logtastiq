@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Replay bookmarks in v2.7.0
+
+Jump from a cast gap in Phases straight to Replay with the player selected. Save up to 12 named moments per pull in this browser, then jump back, rename or remove them. Bookmarks are available on Warcraft Logs reports. See #121.
+
 ## Phase and cast gap review in v2.6.0
 
 Open Rotations, choose Analyze and select Phases. Compare casts with one matched peer by phase or elapsed time, see recorded death intervals and label gaps for movement, assignments or unavailable targets. See #99.

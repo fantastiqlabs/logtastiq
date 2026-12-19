@@ -24,3 +24,6 @@
 .phase-review .phase-assign select {color:inherit;background:var(--panel);padding:7px;border:1px solid var(--line);border-radius:6px}
 .phase-review .review-scroll {max-height:380px}
 .phase-review button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+.phase-review .phase-assign:has(button) {grid-template-columns:repeat(auto-fit,minmax(min(405px,100%),1fr))}
+.phase-review .phase-assign > div {display:flex;gap:10px;align-items:center}
+.phase-review .phase-assign label {flex:1;flex-wrap:wrap}
