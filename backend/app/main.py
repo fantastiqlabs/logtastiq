@@ -13,7 +13,6 @@ from app.models.cache_entry import CacheEntry  # noqa: F401 - register table met
 from app.services.report_service import ReportService
 from app.services.sqlite_cache import SQLiteCache
 from app.services.wcl_client import WCLClient
-from app.services.wrapped import WrappedService
 
 
 def create_app(
@@ -43,10 +42,6 @@ def create_app(
         application.state.report_services = {
             "fresh": fresh,
             "forever": ReportService(WCLClient(forever_settings, http=http, site="forever"), cache, site="forever"),
-        }
-        application.state.wrapped_services = {
-            "fresh": WrappedService(client, cache),
-            "forever": WrappedService(WCLClient(forever_settings, http=http, site="forever"), cache),
         }
         application.state.database_engine = engine
         try:

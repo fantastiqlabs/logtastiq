@@ -158,3 +158,20 @@ def test_missing_forever_credentials_returns_configuration_error(tmp_path) -> No
         response = client.get("/api/reports/AbC123?site=forever")
     assert response.status_code == 503
     assert "WCL_FOREVER_CLIENT_ID" in response.json()["detail"]
+
+
+def test_wrapped_uses_anonymous_cached_report(tmp_path) -> None:
+    counts = {}
+    app = create_app(make_settings(tmp_path / "wrapped.sqlite3"),
+                     http_transport=api_transport(fresh_report(), counts=counts))
+    with TestClient(app) as client:
+        assert client.get("/api/reports/AbC123").status_code == 200
+        response = client.get("/api/reports/AbC123/wrapped")
+        assert response.status_code == 200
+        assert counts == {"graphql": 1}
+        assert response.json() == {
+            "pulls": 2, "kills": 1, "wipes": 1, "excluded": 0,
+            "bosses": [{"boss": "Lucifron", "difficulty": None, "pulls": 2, "kills": 1,
+                        "fastest_ms": 60000, "fastest_ids": [2]}],
+            "marathon_ms": 60000, "marathon_ids": [1, 2],
+        }

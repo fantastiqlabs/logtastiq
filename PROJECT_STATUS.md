@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Raid Night Wrapped (#127, pending review)
+
+Open Raid Night Wrapped from a linked report’s Recap or append `#wrapped` to the report URL. The anonymous Markdown preview and JSON export cover the full report, including ties and exclusions. Times are report records grouped by encounter and difficulty. No automatic posting.
+
 ## Class Inspector and talent comparisons in v2.10.0
 
 Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds. See #122.
