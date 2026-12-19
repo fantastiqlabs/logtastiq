@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {talentSummary} from '../src/talent-tree.ts';
+import {talentSummary,talentDifferences} from '../src/talent-tree.ts';
 
 test('talentSummary handles empty peers', () => {
   const nodes = [{id: 1, max: 3, tree: 0}, {id: 2, max: 5, tree: 1}, {id: 3, max: 2, tree: 2}];
@@ -78,4 +78,21 @@ test('missing builds, invalid ranks and cross-class selections do not distort co
   assert.equal(s.sample,1)
   assert.deepEqual(s.unknown,[129660])
   assert.deepEqual(s.points,[0,0,0])
+})
+
+test('overlay applies strict pick thresholds and inclusive rank gaps across all classes',()=>{
+  for(const {nodes} of Object.values(catalog.classes)){
+    const [a,b,c]=nodes.filter(n=>n.max>=2).map(n=>n.id)
+    const player={[b]:1,[c]:1}
+    const peer={[a]:1,[b]:2}
+    const marks=(peers,build=player)=>talentDifferences(talentSummary(nodes,build,peers))
+    assert.equal(marks([peer,peer,null,{}, {[a]:99}]).size,0)
+    assert.equal(marks([peer,peer,peer],{}).size,0)
+    assert.equal(marks([peer,peer,peer],{...player,999999:1}).size,0)
+    const result=marks([peer,peer,peer])
+    assert.equal(result.get(a),'Popular')
+    assert.equal(result.get(b),'Rank gap')
+    assert.equal(result.get(c),'Unusual')
+    assert.equal(marks([peer,peer,player,{[b]:1}]).size,0)
+  }
 })
