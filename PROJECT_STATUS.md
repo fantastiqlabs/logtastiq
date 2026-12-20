@@ -2,7 +2,14 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
-## What-if simulator (#133, pending review)
+## Raid Night Wrapped and Class Inspector in v3.0.0
+
+Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.
+
+
+Open Recap for Raid Night Wrapped and a Discord debrief, or Raid Awards for Bingo and Mana Sponsor. Compare pulls in Replay, model a faster kill in Compare and track player trends in Guild Progress. Rotations adds checks for Warlocks, Hunters, Mages, Warriors and Druids. See #149.
+
+## What-if simulator (#133, v3.0.0)
 
 Open Compare and expand What-if simulator. The shared DPS percentile uses one matched kill per other report, with at least three reports. The estimate holds total logged damage constant. For a wipe, enter a shorter reset time against the next consecutive same-boss, same-difficulty attempt. The gap may include breaks. No independent death or debuff gain is assumed. The API calculates alternatives from existing comparison data without new Warcraft Logs requests or persistent scenario storage.
 
@@ -10,7 +17,7 @@ Open Compare and expand What-if simulator. The shared DPS percentile uses one ma
 
 Open Entire raid → Guild Progress, select an encounter and load player data before saving. Each pending pull uses cached fight analysis when available. Saved histories stay in the browser. Choose kills or wipes to review output, deaths, repeated killing blows, potion use and improvements. Records require an explicitly confirmed complete night with known difficulty and full rosters. Older saves retain attendance and need a new save for records. Cross-night player trends require a character GUID, region, realm, class, spec and role.
 
-## Raid Night Wrapped (#127, pending review)
+## Raid Night Wrapped (#127, v3.0.0)
 
 Open Raid Night Wrapped from a linked report’s Recap or append `#wrapped` to the report URL. The anonymous Markdown preview and JSON export cover the full report, including ties and exclusions. Times are report records grouped by encounter and difficulty. No automatic posting.
 
@@ -18,17 +25,17 @@ Open Raid Night Wrapped from a linked report’s Recap or append `#wrapped` to t
 
 In Forever Rotations, select a Warlock and open Warlock. Check saved curse assignments against casts and possible replacements. Expand target rows for aura timestamps. Uptime uses the whole pull and is withheld for incomplete or ambiguous intervals. Life Tap shows timing only.
 
-## Mage Class Inspector (#142, pending review)
+## Mage Class Inspector (#142, v3.0.0)
 
 Choose a Forever Mage in Rotations and open Mage for timestamped spell shares, sampled mana, recovery casts and saved assignments. Cooldown offsets use the nearest recorded Bloodlust or Heroism gain on that player after pull start. Partial casts or buffs suppress offsets. Samples cannot establish mana restored or continuous resource levels.
 
-## Warrior Mechanics (#143, pending merge)
+## Warrior Mechanics (#143, v3.0.0)
 
 In Forever Rotations, select a Warrior and open Warrior Mechanics. Rage and cast costs require explicit replay resources. Execute timing cannot establish phase eligibility. Sunder coverage requires complete, single-source intervals per target.
-## Replay distance (#137, planned v3.3.0)
+## Replay distance (#137, calibration pending)
 
 The three saved Forever replays report map ID 0. No map or floor scale is approved yet. Before enabling yardage, validate coordinates against known events for #98 and record the calibration in `distance.VERIFIED_SCALES`. Check live replay payloads for floor and teleport metadata. Unmarked short teleports can resemble ordinary movement. Estimates sum straight segments with gaps up to two seconds and speeds up to ten yards per second. These conservative cutoffs can exclude fast movement. Only verified segments draw trails.
-## Mana Sponsor (#136, pending review)
+## Mana Sponsor (#136, v3.0.0)
 
 In Raid Awards, reveal awards and expand Mana Sponsor under Boss awards. It ranks recipients of external Innervate applications on completed boss pulls. Show names enables Warcraft Logs links. The on-demand buff query requires a complete page and checks spell 29166 against report metadata when events exist. Verify the query on all three Forever raids before release.
 
@@ -290,6 +297,6 @@ The user currently develops from Ubuntu in WSL 2 and has accessed the app from a
 
 The user explicitly wants repository work pushed to GitHub by default. Finish coherent changes with a commit and push; do not leave completed work only in the local workspace. For substantial features or broad refactors, create a focused feature branch, push it, and open a GitHub pull request. Small fixes and documentation-only changes can go directly to `main` unless the user says otherwise. Check status and review staged files first; never stage `.env`, secrets, databases, or build output. Upstream is `origin` (`https://github.com/fantastiqlabs/logtastiq.git`).
 
-## Replay comparison (#128, pending review)
+## Replay comparison (#128, v3.0.0)
 
 On a Warcraft Logs report, open Replay → Compare pulls. Select two completed pulls for the same boss and known difficulty. The shared clock starts at pull start or a matching phase visit and stops when either pull ends. Comparison uses report-local player IDs, three-second damage windows and the existing support spike list. Position samples expire after three seconds. Missing streams and unconfirmed rosters limit comparisons. Local uploads retain single replay.

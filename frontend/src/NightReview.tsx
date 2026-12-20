@@ -1,3 +1,4 @@
+import {bingo} from './bingo'
 import {ManaSponsor} from './ManaSponsor'
 import {legends} from './raidLegends'
 import {LogLink} from './LogLink'
@@ -171,6 +172,7 @@ function Awards(props:Props & {pulls:Attempt[]}) {
       <button>Find Most Improved</button></form>
     {error&&<p role="alert">{error}</p>}{previous.isFetching&&<p>Comparing nights…</p>}{previous.isError&&<p role="alert">Previous report unavailable.</p>}
     <div className="award-grid">{night.map(a=>card(a,'Entire raid'))}</div>
+    <RaidBingo pulls={props.pulls} go={props.go} named={named}/>
     <BossAwards {...props} alias={alias} named={named}/>
     <div className="review-controls"><label>Pull awards <select value={pull.id} onChange={e=>{setPick(+e.target.value);setFire('')}}>
       {props.pulls.map(p=><option key={p.id} value={p.id}>#{p.id} · {p.boss} · {p.kill?'Kill':'Wipe'}</option>)}</select></label>
@@ -215,4 +217,25 @@ function BossAwards(props:Props & {pulls:Attempt[];alias:(id:string)=>string;nam
         <tbody>{survivors.map(r=><tr key={r.pull}><td>{props.alias(r.id)}</td><td>{r.standing?'Alive at end':'Last recorded death'}</td><td>{evidence(r.pull)}</td></tr>)}</tbody></table></div>}
     </details>
   </section>
+}
+
+function RaidBingo({pulls,go,named}:{pulls:Attempt[];go:Props['go'];named:boolean}) {
+  const {tiles,lines,preview}=useMemo(()=>bingo(pulls),[pulls])
+  const [message,setMessage]=useState('')
+  async function copy(){
+    try {await navigator.clipboard.writeText(preview);setMessage('Copied')}
+    catch {setMessage('Select the preview text to copy manually.')}
+  }
+  return <details className="bingo-card">
+    <summary>Raid Bingo · {tiles.filter(t=>t.pull).length}/9 · {lines} {lines===1?'line':'lines'}</summary>
+    <p>Complete a row, column or diagonal across the entire raid. Each check shows the first qualifying boss pull. Blank tiles have no confirmed match.</p>
+    <div className="raid-bingo">{tiles.map(t=><div key={t.label}>
+      <strong>{t.pull?'✓ ':'○ '}{t.label}</strong>
+      {t.pull!==null&&(named?<button onClick={()=>go(t.pull!)}>Replay #{t.pull}</button>:<span>Pull #{t.pull}</span>)}
+    </div>)}</div>
+    <details><summary>Anonymous sharing preview</summary>
+      <pre style={{whiteSpace:'pre-wrap'}}>{preview}</pre>
+      <button onClick={copy}>Copy Bingo</button> <span role="status">{message}</span>
+    </details>
+  </details>
 }
