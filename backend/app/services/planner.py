@@ -10,6 +10,13 @@ STREAMS = {
     "stacks": "Debuffs, hostilityType: Enemies",
 }
 
+ASSIGNMENT_STREAMS = {
+    "interrupts": "Interrupts",
+    "dispels": "Dispels",
+    "deaths": "Deaths",
+    "combatantInfo": "CombatantInfo",
+}
+
 
 def accumulate(buckets: dict, at: int, kind: str, actor: str, target: str, name: str, amount: int) -> None:
     # Retain healer attribution and combine all incoming damage for the recipient.
