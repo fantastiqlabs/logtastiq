@@ -4,7 +4,7 @@ import {bookmarkKey} from './bookmarks'
 import {FightMap} from './FightMap'
 import { SupportReview } from './SupportReview'
 import type { Playback } from './support'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Track, Transport, useClock } from './Transport'
 import { ComparisonReview } from './ComparisonReview'
@@ -49,6 +49,7 @@ export function Practice(props:Props) {
 type Context={pull:Attempt;pulls:Attempt[];data:Playback;props:Props}
 function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number;switchPull:(id:number,at:number)=>void}) {
   const [id,setId]=useState(data.players.find(p=>p.id===props.reviewCue?.player)?.id??data.players[0]?.id??'')
+  const playback=useRef<HTMLDivElement>(null)
   const clock=useClock(start,pull.duration)
   const {at,seek}=clock
   const storageKey=bookmarkKey(props.site,props.code,pull.id,!!props.local)
@@ -90,7 +91,7 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       <p>0:00 is the pull start. Drag the timeline or select a phase to jump. Each bar covers three seconds. Select a bar to inspect nearby events.</p>
       <p>Incomplete streams can leave gaps in the totals. Map points show recorded positions. Gaps between samples cannot tell you whether someone moved.</p>
     </details>
-    <div className="playback">
+    <div className="playback" ref={playback}>
       <Transport {...clock}/>
       {storageKey&&<ReplayBookmarks key={storageKey} {...{storageKey,at,seek}} duration={pull.duration}/>}
       {pull.phases.length?pull.phases.map((p,i)=><button key={i} onClick={()=>seek(p.at)}>Phase {p.phase} · {stamp(p.at)}</button>):<p>No phase markers recorded. Use elapsed time.</p>}
@@ -101,7 +102,11 @@ function Player({pull,pulls,data,props,start,switchPull}:Context & {start:number
       <p>Three-second windows. Select a peak to review it. Targets include logged enemies. Add identity and pet attribution may be incomplete.</p>
     </div>
     <FightMap {...{data,pull,id,at,seek}}/>
-    {data.support && props.code && <SupportReview {...{data,pull,pulls,seek}} code={props.code} site={props.site!}
+    {props.code && !props.local && <SupportReview {...{data,pull,pulls}} seek={t=>{
+      seek(t)
+      playback.current?.querySelector<HTMLInputElement>('input[type="range"]')?.focus({preventScroll:true})
+      playback.current?.scrollIntoView({block:"center"})
+    }} code={props.code} site={props.site!}
       load={(id,signal)=>read<Playback>(props.code+"/fights/"+id+"/class-review?replay=true&site="+props.site,signal)}/>}
     <div className="practice-grid">
       <section><h4>Events near {stamp(at)}</h4>

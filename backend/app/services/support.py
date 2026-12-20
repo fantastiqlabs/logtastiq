@@ -57,27 +57,52 @@ def support_evidence(fight, raw, pages):
                                  start=None, end=at, refreshes=0, outcome="dispel", by=str(e.get("sourceID") or "")))
 
     opened, buffs = {}, []
+    incomplete = "buffs" not in pages
     for at, e in sorted(records("buffs"), key=lambda pair: pair[0]):
         spell, target = e.get("abilityGameID"), e["targetID"]
-        if spell not in DEFENSIVES or names.get(spell) != DEFENSIVES[spell]:
+        if spell not in DEFENSIVES:
+            continue
+        if names.get(spell) != DEFENSIVES[spell]:
+            incomplete = True
             continue
         key = target, spell
-        if e.get("type") == "applybuff":
-            opened[key] = (at, str(e.get("sourceID") or ""))
-        elif e.get("type") == "removebuff" and key in opened:
-            start, source = opened.pop(key)
-            if at > start:
-                buffs.append(dict(target=str(target), source=source, name=names[spell], spell=spell,
+        kind = e.get("type")
+        source = str(e.get("sourceID") or "")
+        if kind == "applybuff":
+            if key in opened:
+                incomplete = True
+            opened[key] = (at, source)
+        elif kind in ("refreshbuff", "removebuff"):
+            if key not in opened:
+                incomplete = True
+                continue
+            start, caster = opened[key]
+            if source and caster and source != caster:
+                incomplete = True
+                del opened[key]
+                continue
+            if kind == "removebuff":
+                del opened[key]
+                if at <= start:
+                    incomplete = True
+                    continue
+                buffs.append(dict(target=str(target), source=caster, name=names[spell], spell=spell,
                                   start=start, end=at))
     # Only return exact hit times for the highest damage windows.
+    actors = {a["id"]: a["name"] for a in raw["masterData"].get("actors", [])}
     hits = defaultdict(list)
     for at, e in records("hits"):
         if e.get("type") == "damage" and (e.get("amount") or 0) > 0:
-            hits[int(at // 3000) * 3000].append((at, str(e["targetID"]), e["amount"]))
+            spell = e.get("abilityGameID")
+            hits[int(at // 3000) * 3000].append(dict(
+                at=at, target=str(e["targetID"]), damage=e["amount"], spell=spell,
+                name=names.get(spell) or "Unknown spell",
+                caster=actors.get(e.get("sourceID")) or "Unknown caster"))
     spikes = []
-    for start, rows in sorted(hits.items(), key=lambda pair: -sum(r[2] for r in pair[1]))[:5]:
-        recipients = {r[1] for r in rows}
-        matches = [b for b in buffs if any(b["target"] == t and b["start"] <= at < b["end"] for at, t, _ in rows)]
-        spikes.append(dict(at=start, damage=sum(r[2] for r in rows), targets=len(recipients),
-                           protected=len({b["target"] for b in matches}), buffs=matches))
-    return dict(outcomes=outcomes, spikes=spikes, intervals=buffs)
+    for start, rows in sorted(hits.items(), key=lambda pair: -sum(r["damage"] for r in pair[1]))[:5]:
+        recipients = {r["target"] for r in rows}
+        matches = [b for b in buffs if any(b["target"] == r["target"] and b["start"] <= r["at"] < b["end"]
+                                            for r in rows)]
+        spikes.append(dict(at=start, damage=sum(r["damage"] for r in rows), targets=len(recipients),
+                           protected=len({b["target"] for b in matches}), buffs=matches, hits=rows))
+    return dict(outcomes=outcomes, spikes=spikes, intervals=buffs, incompleteBuffs=incomplete or bool(opened))

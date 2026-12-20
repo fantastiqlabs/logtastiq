@@ -1,3 +1,4 @@
+import {CooldownReview} from './CooldownReview'
 import {LogLink} from './LogLink'
 import {useMemo, useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
@@ -38,14 +39,19 @@ export function SupportReview({data,pull,pulls,seek,load,code,site}:Props){
   const peak=Math.max(1,...bins.map(b=>b.damage),...(then??[]).map(b=>b.damage))
   function spikes(d:Playback,attempt:Attempt) {
     const values=d.support?.spikes??[]
-    const partial=d.incomplete.some(k=>k==='hits'||k==='buffs')
+    const partial=d.incomplete.some(k=>k==='hits'||k==='buffs') || d.support?.incompleteBuffs!==false || !Array.isArray(d.support.intervals)
     return <div><h4>Pull #{attempt.id} · {attempt.kill?'Kill':attempt.kill===false?'Wipe':'Partial'}</h4>
       {!values.length && <p>No damage windows recorded.</p>}
       {values.map(s=><details key={s.at}>
-        <summary>{stamp(s.at)} · {amount(s.damage)} damage · {partial?'Incomplete':s.protected? s.protected+'/'+s.targets+' targets with tracked buffs':'No verified overlap'}</summary>
+        <summary>{stamp(s.at)} · {amount(s.damage)} damage · {partial?'Unknown coverage':s.protected? s.protected+' of '+s.targets+(s.targets===1?' target':' targets')+' with tracked buffs':<strong>No tracked coverage observed</strong>}</summary>
         {attempt.id===pull.id && jump(s.at)}
+        {s.hits?.length ? <details><summary>Incoming hits · {s.hits.length}</summary>
+          {s.hits.map((hit,i)=><div key={i}>
+            {attempt.id===pull.id ? <button onClick={()=>seek(hit.at)}>Jump to {(hit.at/1000).toFixed(3)} s</button> : (hit.at/1000).toFixed(3)+' s'} · {hit.name} {hit.spell ? '#'+hit.spell : ''} · {hit.caster} → {name(hit.target,d)} · {amount(hit.damage)} damage
+          </div>)}
+        </details> : <p>Individual hit details unavailable.</p>}
         {s.buffs.map((b,i)=><div key={i}>{name(b.target,d)} · {b.name} #{b.spell} · {stamp(b.start)}–{stamp(b.end)} · from {name(b.source,d)}</div>)}
-        {!s.buffs.length && <p>Buff coverage is unknown outside the tracked intervals.</p>}
+        {!s.buffs.length && <p>No paired defensive recorded at a hit. Other protection may be untracked.</p>}
       </details>)}</div>
   }
   return <section className="support-review">
@@ -97,9 +103,10 @@ export function SupportReview({data,pull,pulls,seek,load,code,site}:Props){
       </tbody></table></div>
     </>)}
     {view==='Defensives' && <>
+      <CooldownReview key={code+":"+pull.id} {...{data,pull,seek,code,site}}/>
       <p>Five highest three-second damage windows per pull. Expand to see tracked buffs active on a target at the instant of a hit. This cannot establish mitigation or missed cooldowns.</p>
       <div className="support-spikes">{spikes(data,pull)}{previous&&prior&&spikes(previous,prior)}</div>
-      <p>Tracks paired gains and removals for Power Word: Shield, Ice Barrier, Blessing of Protection, Divine Shield, Divine Protection, Ice Block, Barkskin, Shield Wall and Last Stand. Other abilities and incomplete intervals are unknown.</p>
+      <p>Tracks paired gains and removals for Power Word: Shield, Ice Barrier, Blessing of Protection, Divine Shield, Divine Protection, Ice Block, Barkskin, Shield Wall and Last Stand. <strong>Untracked</strong> · Other abilities are outside this list.</p>
     </>}
   </section>
 }
