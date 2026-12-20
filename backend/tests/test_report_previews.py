@@ -1,3 +1,4 @@
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -8,7 +9,7 @@ def test_preview_routes_are_independent() -> None:
     preview = "/api/reports/debrief"
     simulator = "/api/reports/what-if"
     for path in (preview, simulator):
-        assert sum(route.path == path and "POST" in route.methods for route in app.routes) == 1
+        assert sum(route.path == path and "POST" in route.methods for route in iter_route_contexts(app.routes)) == 1
 
     recap = dict(site="forever", code="DemoReport", pulls=2, kills=1, wipes=1, bosses=["Demo"], priorities=[])
     scenario = dict(baseline_dps=100, duration_seconds=60, percentile=50,
