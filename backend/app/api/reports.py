@@ -196,9 +196,10 @@ async def ranked_rotations(
     boss: int = Query(gt=0, le=999999), difficulty: int = Query(ge=0, le=100),
     size: int = Query(gt=0, le=40), player_class: str = Query(pattern="^(Warlock|Warrior|Hunter|Mage|Paladin|Druid|Priest|Rogue|Shaman)$"),
     metric: str = Query(pattern="^(dps|hps)$"), service: ReportService = Depends(get_report_service),
+    spec: str | None = Query(default=None, min_length=1, max_length=80),
 ) -> list[dict[str, Any]]:
     try:
-        return await ranked_peers(service, boss, difficulty, size, player_class, metric)
+        return await ranked_peers(service, boss, difficulty, size, player_class, metric, spec)
     except Exception as exc:
         _raise_api_error(exc)
 

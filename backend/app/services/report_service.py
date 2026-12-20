@@ -516,7 +516,7 @@ class ReportService:
                         self.cache.delete(f"{self.cache_prefix}practice:v7:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}mana:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}planner:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
-                        self.cache.delete(f"{self.cache_prefix}class:v3:{code}:{old['fight_id']}:{old['end_time_ms']}")
+                        self.cache.delete(f"{self.cache_prefix}class:v4:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}incoming:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
                     self.cache.delete(f"{self.cache_prefix}analysis:v9:{code}:{fight['fight_id']}")
         self.cache.set(cache_key, normalized)
@@ -562,7 +562,7 @@ class ReportService:
         fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
         if not fight:
             raise ReportNotFoundError("Fight unavailable.")
-        scope = "practice:v7" if replay else "planner:v2" if planner else "class:v3"
+        scope = "practice:v7" if replay else "planner:v2" if planner else "class:v4"
         streams = PRACTICE if replay else PLANNER if planner else STREAMS
         if mana:
             scope, streams = "mana:v1", ["mana"]
@@ -595,6 +595,12 @@ class ReportService:
             review = mana_gains(fight, raw, pages["mana"], incomplete)
         else:
             review = (normalize_practice if replay else normalize_plan if planner else normalize_review)(fight, raw, pages, incomplete)
+        if not (mana or replay or planner):
+            specs = _actor_specs(raw.get("playerDetails"))
+            for player in review["players"]:
+                spec = specs.get(int(player["id"]))
+                if spec:
+                    player["specName"] = spec
         if not incomplete:
             self.cache.set(key, review)
         return review

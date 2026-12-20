@@ -1,3 +1,4 @@
+import {sameSpec} from './rotation.ts'
 import type {Pull,Member} from './averages'
 export type Build={role:string;ranks:Record<string,number>;stats:Record<string,{min:number;max:number}>}
 export type Reference=Pull&{report_code:string;builds?:Record<string,Build>;player_specs:Record<string,string>}
@@ -34,7 +35,7 @@ export function deficits(pull:ProfilePull,roster:Member[],refs:Reference[],pct:n
     const all=refs.flatMap(ref=>ref.fight.friendly_players.flatMap(id=>{
       const other=ref.builds?.[id],row=table(ref,'damage',id)
       if(!other||!player.subType||!row||row.type!==player.subType||!Number.isFinite(row.total)||
-          (!broader&&(!player.specName||ref.player_specs[id]!==player.specName))||build?.role!==other.role)return []
+          (!broader&&!sameSpec(player.specName,ref.player_specs?.[id]))||build?.role!==other.role)return []
       return [{dps:row.total*1000/ref.fight.duration_ms,id,ref,build:other}]
     }))
     const peers=band(all,pct)

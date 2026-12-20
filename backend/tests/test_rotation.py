@@ -75,3 +75,21 @@ def test_ranked_preparation_only_for_matched_actor():
     assert sample["weaponBuff"] and sample["buffs"] == ["Well Fed"]
     info["nextPageTimestamp"] = 1200
     assert "buffs" not in peer_sample({**REPORT, "info": info}, RANK, filters)
+
+
+def test_ranked_rotation_matches_spec_before_report_limit_and_separates_cache():
+    ranks = [dict(RANK, spec="Affliction", report=dict(code=f"other{i}", fightID=1)) for i in range(6)]
+    ranks += [dict(RANK, spec=None), dict(RANK, spec="Destruction")]
+    ranking = {"worldData": {"encounter": {"characterRankings": {"rankings": ranks}}}}
+    cache = {}
+    query = AsyncMock(side_effect=[ranking, {"reportData": {"report": REPORT}}, ranking])
+    service = Mock(cache_prefix="forever:", cache=Mock(get=cache.get, set=cache.__setitem__),
+                   client=Mock(query=query))
+    def peers(spec):
+        return asyncio.run(ranked_peers(service, 3337, 3, 20, "Warlock", "dps", spec))
+    for spec in ["destruction", " Destruction "]:
+        assert [p["spec"] for p in peers(spec)] == ["Destruction"]
+    assert query.call_args_list[1].args[1]["code"] == "xyz"
+    assert peers("Demonology") == []
+    assert peers("Unknown") == []
+    assert query.call_count == 3

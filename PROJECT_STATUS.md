@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Rotation comparisons in v3.2.1
+
+Rotation Inspector uses the selected pull’s class and specialization for ranked casts and selected raids. The broader DPS overview stays available. When a specialization is missing, show the individual timeline without a cast benchmark. Class review cache v4 and ranked rotation cache v3 keep older results separate.
+
 ## Boss targets and swaps in v3.2.0
 
 Forever loads the Threat table and incoming damage only when expanded. Timings use the union of boss intervals for each player. Adds are excluded as targeting sources. The damage rate includes all incoming sources within these intervals. Incomplete damage pages suppress rates. Numeric threat values and peer targeting averages remain unavailable.

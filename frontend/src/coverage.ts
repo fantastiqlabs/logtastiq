@@ -1,5 +1,5 @@
 export type EventRow = [time: number, kind: string, source: string, target: string, name: string, spell: string, amount?: number | null]
-export type Player = { id: string; name: string; className?: string }
+export type Player = { id: string; name: string; className?: string; specName?: string }
 export type Review = { pets?: {id:string; owner:string; name:string; casts:number[]}[]; plan?: EventRow[]; size?: number; players: Player[]; events: EventRow[]; incomplete: string[] }
 export type Pull = { references?: { label: string; url: string; code: string; fight: number; duration: number }[]; site?: string; encounter?: number; difficulty?: number | null; id: number; boss: string; duration: number; url?: string; data?: Review }
 export type Sample = Pull & { data: Review }
