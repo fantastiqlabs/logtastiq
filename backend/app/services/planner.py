@@ -10,13 +10,6 @@ STREAMS = {
     "stacks": "Debuffs, hostilityType: Enemies",
 }
 
-ASSIGNMENT_STREAMS = {
-    "interrupts": "Interrupts",
-    "dispels": "Dispels",
-    "deaths": "Deaths",
-    "combatantInfo": "CombatantInfo",
-}
-
 
 def accumulate(buckets: dict, at: int, kind: str, actor: str, target: str, name: str, amount: int) -> None:
     # Retain healer attribution and combine all incoming damage for the recipient.
@@ -57,7 +50,9 @@ def normalize_plan(fight: dict, raw: dict, pages: dict, incomplete: list[str]) -
                     continue
                 kind = "stack"
             elif kind in ("dispel", "interrupt") and actor in players:
-                spell = event.get("extraAbilityGameID") or spell
+                spell = event.get("extraAbilityGameID")
+                if not spell:
+                    continue
             else:
                 continue
             events.append([at, kind, str(actor), str(target), actors.get(target, "?"),
