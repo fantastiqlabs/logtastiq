@@ -1,3 +1,5 @@
+import type {Member} from './averages'
+import {BossTargets} from './BossTargets'
 import {useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
 import type {Evidence} from './investigation'
@@ -8,8 +10,8 @@ import {LogLink} from './LogLink'
 
 const names:Record<Metric,string>={hps:'Effective HPS',overheal:'Overheal %',dispels:'Dispels',taken:'Damage taken / s',interrupts:'Interrupts',deaths:'Deaths'}
 const fmt=(n:number|null)=>n===null?'—':n.toLocaleString(undefined,{maximumFractionDigits:1})
-type Props={role:SupportRole;pull:ProfilePull;refs:Reference[];rows:ReturnType<typeof deficits>;broader:boolean;select:(id:string)=>void;site:string;code:string}
-export function RoleReview({role,pull,refs,rows,broader,select,site,code}:Props){
+type Props={players:Member[];role:SupportRole;pull:ProfilePull;refs:Reference[];rows:ReturnType<typeof deficits>;broader:boolean;select:(id:string)=>void;site:string;code:string}
+export function RoleReview({players,role,pull,refs,rows,broader,select,site,code}:Props){
   const healing=role==='healers'
   const [open,setOpen]=useState(false)
   const fight=pull.fight.fight_id,duration=pull.fight.duration_ms
@@ -23,7 +25,8 @@ export function RoleReview({role,pull,refs,rows,broader,select,site,code}:Props)
   const target={site,code,fight:pull.fight.fight_id}
   return <>
     <h4>{healing?'Healers':'Tanks'} · {pull.fight.name}</h4>
-    <p>{healing?'Check healing against incoming damage and assigned targets. Overhealing uses effective healing plus overheal as the denominator.':'Damage taken is divided by the entire pull. Active tanking time and threat are unavailable.'}</p>
+    <p>{healing?'Check healing against incoming damage and assigned targets. Overhealing uses effective healing plus overheal as the denominator.':'The comparison table uses full-pull damage per second. Expand Boss targets and swaps to isolate time targeted on this pull.'}</p>
+    {!healing&&site==='forever'&&<BossTargets start={pull.fight.start_time_ms} {...{code,site,fight,duration,players}}/>}
     <p>Below each role metric is the average from at least three matched kills. Each kill counts once. Check assignments before comparing players.</p>
     <div className="review-controls"><LogLink {...target} tab="deaths" label="Review deaths"/><LogLink {...target} tab="damage-taken" label="Incoming damage"/>
       {healing&&<LogLink {...target} tab="healing" label="Review healing"/>}</div>

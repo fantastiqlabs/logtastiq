@@ -2,6 +2,12 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Boss targets and swaps in v3.2.0
+
+Forever loads the Threat table and incoming damage only when expanded. Timings use the union of boss intervals for each player. Adds are excluded as targeting sources. The damage rate includes all incoming sources within these intervals. Incomplete damage pages suppress rates. Numeric threat values and peer targeting averages remain unavailable.
+
+In Rotations, choose Tanks and open Boss targets and swaps. See when bosses changed targets, who was targeted and how much incoming damage they took during those intervals. See #103.
+
 ## All nine classes and Boss Homework in v3.1.0
 
 Open Rotations for Rogue, Priest, Paladin and Shaman checks. Find Boss Homework in My Performance and Raid Doctor, compare assignments with events in Raid Planner and review overlapping cooldowns in Replay. See #149.

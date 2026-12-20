@@ -161,7 +161,7 @@ export default function RotationDesk({replay,pct,setPct,pull,players,refs,site,c
     {active?<Analysis refs={valid} key={active.player.id} row={active} {...{pull,site,code,pct,replay}}/>:role==='healers'||role==='tanks'?<>
       {loading&&<p>Loading matched kills…</p>}
       {pull.fight.kill!==true&&<p>Only confirmed kills can be compared. Showing this pull only.</p>}
-      <RoleReview key={role+pull.fight.fight_id} role={role} rows={display} refs={valid} {...{pull,site,code,broader,select}}/>
+      <RoleReview players={players} key={role+pull.fight.fight_id} role={role} rows={display} refs={valid} {...{pull,site,code,broader,select}}/>
     </>:<>
       <h4>DPS gaps · {pull.fight.name}</h4>
       <p>{pull.fight.kill!==true?'Select a confirmed kill to compare DPS. Individual casts are still available.':loading?'Loading comparable kills…':source+' · '+valid.length+' confirmed kills. Largest relative shortfall first.'}</p>

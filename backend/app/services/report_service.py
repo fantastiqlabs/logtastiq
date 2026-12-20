@@ -8,6 +8,7 @@ from app.services.mana_sponsor import QUERY as MANA_QUERY, analyze_mana_sponsors
 from app.services.progression import QUERY as PROGRESSION_QUERY, timelines
 from app.services.raid_peers import MATCHES, OPEN_MATCHES, speed_rows
 from app.services.druid_inspector import mana_gains
+from app.services import boss_targets
 from app.services.class_review import STREAMS, normalize_review, review_query
 from app.services.report_normalizer import normalize_fight, normalize_report
 from app.services.report_parser import REPORT_HOSTS, ReportSite
@@ -511,6 +512,7 @@ class ReportService:
                 if previous_fights.get(fight["fight_id"]) != fight:
                     old = previous_fights.get(fight["fight_id"])
                     if old:
+                        self.cache.delete(f"{self.cache_prefix}targeting:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}practice:v7:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}mana:v1:{code}:{old['fight_id']}:{old['end_time_ms']}")
                         self.cache.delete(f"{self.cache_prefix}planner:v2:{code}:{old['fight_id']}:{old['end_time_ms']}")
@@ -596,6 +598,40 @@ class ReportService:
         if not incomplete:
             self.cache.set(key, review)
         return review
+
+    async def boss_targeting(self, code: str, fight_id: int) -> list[dict]:
+        report = await self.get_report(code)
+        fight = next((f for f in report["fights"] if f["fight_id"] == fight_id), None)
+        if not fight:
+            raise ReportNotFoundError("Fight unavailable.")
+        end = fight["end_time_ms"]
+        key = f"{self.cache_prefix}targeting:v1:{code}:{fight_id}:{end}"
+        cached = self.cache.get(key)
+        if cached is not None:
+            return cached
+        start = fight["start_time_ms"]
+        hits: list[dict] = []
+        for page in range(10):
+            raw = self._report_from_response(await self.client.query(boss_targets.QUERY, {
+                "code": code, "fight": fight_id, "start": start, "end": end, "first": page == 0,
+            }))
+            if page == 0:
+                threat = ((raw.get("focus") or {}).get("data") or {}).get("threat")
+                if not isinstance(threat, list):
+                    raise ValueError("Missing threat table")
+            events = raw.get("hits") or {}
+            if not isinstance(events.get("data"), list):
+                break
+            hits.extend(events["data"])
+            cursor = events.get("nextPageTimestamp")
+            if cursor is None:
+                result = boss_targets.summarize(fight, threat, hits)
+                self.cache.set(key, result)
+                return result
+            if not isinstance(cursor, (float, int)) or not start < cursor <= end:
+                break
+            start = cursor
+        return boss_targets.summarize(fight, threat, None)
 
     async def incoming_damage(self, code: str, fight_id: int) -> list[dict[str, Any]]:
         report = await self.get_report(code)

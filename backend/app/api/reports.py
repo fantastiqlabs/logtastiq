@@ -167,6 +167,18 @@ async def incoming_damage(
         _raise_api_error(exc)
 
 
+@router.get("/{report_code}/fights/{fight_id}/boss-targets")
+async def get_boss_targets(
+    report_code: str = REPORT_CODE_PATH,
+    fight_id: int = Path(gt=0),
+    service: ReportService = Depends(get_report_service),
+) -> list[dict]:
+    try:
+        return await service.boss_targeting(report_code, fight_id)
+    except Exception as exc:
+        _raise_api_error(exc)
+
+
 @router.get("/{report_code}/fights/{fight_id}/class-review")
 async def class_review(
     fight_id: int, report_code: str = REPORT_CODE_PATH,
