@@ -104,5 +104,15 @@ export function Panel({active,show,children}:{active:View|null;show:View;childre
 }
 
 export function Topic({modern,title,children}:{modern:boolean;title:string;children:ReactNode}) {
-  return modern?<details className="topic"><summary>{title}</summary>{children}</details>:<>{children}</>
+  if (!modern) return <>{children}</>
+  return <details className="topic">
+    <summary>
+      <span>{title}</span>
+      <span className="topic-action">
+        <span className="topic-show">Show evidence</span>
+        <span className="topic-hide">Hide evidence</span>
+      </span>
+    </summary>
+    {children}
+  </details>
 }
