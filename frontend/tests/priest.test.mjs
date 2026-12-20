@@ -35,6 +35,9 @@ test('Priest shields need complete paired events and a roster match',()=>{
   const inspect = review => priest(review,player,'healers',kill(1),[])
   assert.equal(inspect(data).casts.length,1)
   assert.equal(inspect(data).shields[0].covered,2900)
+  const tied = [shield(100,'gain'),shield(100,'lose')]
+  assert.equal(inspect({...data,events:tied}).shields[0].covered,null)
+  assert.equal(inspect({...data,events:tied.reverse()}).shields[0].covered,null)
   assert.equal(inspect({...data,incomplete:['buffs']}).shields[0].covered,null)
   assert.equal(inspect({...data,events:data.events.slice(1)}).shields[0].covered,null)
   assert.equal(inspect({...data,players:[]}),null)

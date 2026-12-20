@@ -2,27 +2,31 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
-## Rogue Mechanics (#144, in review)
+## Integrated raid review features
 
-Rotations shows named finisher casts, paired poison debuffs per target and saved assignments. Replay cache v6 adds explicit Rogue combo point amounts and costs. Check resource availability on Forever before release. Missing samples leave spending unknown. Poison intervals cannot establish weapon coatings.
+Class Inspector covers all nine Forever classes. Replay uses practice:v7 and the assignment tracker uses planner:v2. Shield gains and losses with identical timestamps have unknown coverage. Live planner evidence cannot confirm immunity without explicit events. Both layouts include keyboard focus and evidence controls (#139).
 
-## Priest Class Inspector (#145, pending review)
+## Rogue Mechanics (#144)
+
+Rotations shows named finisher casts, paired poison debuffs per target and saved assignments. Replay cache v7 includes explicit Rogue combo point amounts and costs. Check resource availability on Forever before release. Missing samples leave spending unknown. Poison intervals cannot establish weapon coatings.
+
+## Priest Class Inspector (#145)
 
 On Forever, select a Priest in Rotations and open Priest Mechanics. Effective healing share requires recorded healing and overhealing. Comparison requires three matched healer kills with the same specialization. Review cast and removal timestamps alongside saved assignments. Shield durations require paired gains and losses per recipient. Absorption and mana costs remain unmeasured.
 
-## Paladin Class Inspector (#146, pending review)
+## Paladin Class Inspector (#146)
 
 In Forever Rotations, open Paladin Mechanics for blessing events, Judgement casts and defensive cooldowns. Judgement coverage requires paired events for one source, spell and target instance. English spell names only. Verify live debuff events after deployment.
 
-## Shaman Class Inspector (#147, pending review)
+## Shaman Class Inspector (#147)
 
 On Forever, open Rotations and select Shaman Mechanics. Totem casts and paired buff durations are separate. Only English spell names ending in “Totem” and buffs attributed directly to the selected player are tracked. Check recorded interrupts, healing casts and saved assignments against timestamped log links. Effective share requires healing and overhealing totals. Comparisons require three matching healer kills with the same spec.
 
-## Replay cooldown coordination (#129, in review)
+## Replay cooldown coordination (#129)
 
 Open Replay → Defensives for the selected pull. Contiguous overlaps of distinct tracked defensives are grouped by recipient. Total time counts concurrent recipients once. Planned marks are manual and clear on leaving the view. Missing pairs or partial streams limit interpretation. The five highest three-second damage windows include hit evidence. Verify buff sources and jumps on live Forever before release. Keep practice:v7 for both cache reads and refresh eviction when combining with #164.
 
-## Boss Homework (#131, in review)
+## Boss Homework (#131)
 
 In a Forever report, expand Boss Homework in My Performance or open it from Raid Doctor in Modern. Review the first death from the latest matching pull with a death among the last three completed attempts, one five-second cast gap and one explicit gear check when available. Guide prompts use the selected class and role without requiring a prior report. Checkmarks stay in this browser tab for the report, pull, player and role settings.
 
@@ -325,6 +329,6 @@ The user explicitly wants repository work pushed to GitHub by default. Finish co
 
 On a Warcraft Logs report, open Replay → Compare pulls. Select two completed pulls for the same boss and known difficulty. The shared clock starts at pull start or a matching phase visit and stops when either pull ends. Comparison uses report-local player IDs, three-second damage windows and the existing support spike list. Position samples expire after three seconds. Missing streams and unconfirmed rosters limit comparisons. Local uploads retain single replay.
 
-## Assignment tracker (#130, in review)
+## Assignment tracker (#130)
 
 Open Raid planner → Assignment tracker for saved Interrupt, Dispel and Debuff duties. The browser sends numeric references, event kinds and elapsed times to the stateless correlation endpoint. Primary and backup events count separately. Other providers can indicate a handoff. Target names can cover multiple instances. Immunity is shown only when explicitly recorded. Verify on live Forever reports after merge.

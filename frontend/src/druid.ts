@@ -13,6 +13,7 @@ export function pairedBuffTime(rows: EventRow[]) {
       start = at
     } else if (start === null) return null
     else if (kind === 'lose') {
+      if (at <= start) return null
       total += at - start
       start = null
     }
