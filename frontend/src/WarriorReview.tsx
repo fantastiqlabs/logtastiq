@@ -1,32 +1,12 @@
-import { time, type Review } from './coverage'
-import type { ProfilePull } from './deficits'
-import { planScope, provider, readPlans } from './planner'
-import { warrior, type RageReplay } from './warrior'
-import { useQuery } from '@tanstack/react-query'
+import { time } from './coverage'
+import { warrior } from './warrior'
 import { LogLink } from './LogLink'
-
-type Props = { share?:number; shares:number[]; data:Review; id:string; fight:ProfilePull['fight']; site:string; code:string }
-
-function assignments({data,id,fight,site}:Props) {
-  try {
-    const scope = planScope(site,fight.name,fight.difficulty)
-    return readPlans(localStorage.getItem(scope)).filter(p =>
-      [p.primary,p.backup].some(name => provider(data.players,name) === id))
-  } catch {
-    return null
-  }
-}
+import { type Props, useCastResources, SavedAssignments } from './CastResources'
 
 export function WarriorReview(props:Props) {
   const {data,id,fight,site,code} = props
   const {fight_id:pull,duration_ms:duration} = fight
-  const replay = useQuery({queryKey:['replay',site,code,pull,duration],retry:false,staleTime:60000,
-    queryFn:async({signal}):Promise<RageReplay> => {
-      const res = await fetch('/api/reports/'+code+'/fights/'+pull+'/class-review?replay=true&site='+site,{signal})
-      if (!res.ok) throw Error('Replay unavailable')
-      return res.json()
-    }})
-  const plans = assignments(props)
+  const replay = useCastResources(props)
   const {executes,targets,rage,partial} = warrior(data,id,duration,replay.data)
   const link = {site,code,fight:pull,source:id}
   const peers = props.shares
@@ -58,8 +38,6 @@ export function WarriorReview(props:Props) {
       {t.events.map(([at,kind],i) => <p key={i}>{timestamp(at,'debuffs')} · {kind}</p>)}
     </details>) : <p>No Sunder Armor effects recorded for this Warrior.</p>}
     <p>Coverage requires paired applications and removals. Stack count and target availability are unknown.</p>
-    <h4>Saved assignments</h4>
-    {plans?.length ? plans.map((p,i) => <p key={i}>{p.primary === data.players.find(a => a.id === id)?.name ? 'Primary' : 'Backup'} · {p.spell || p.job} · {p.targets.join(', ') || 'Any target'} · {p.phase} {p.from}s–{p.until === null ? 'end' : p.until+'s'}</p>)
-      : <p>{plans ? 'No saved assignment uniquely matches this player.' : 'Saved assignments unavailable.'}</p>}
+    <SavedAssignments {...props}/>
   </div>
 }

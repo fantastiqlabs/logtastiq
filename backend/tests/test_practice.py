@@ -57,3 +57,19 @@ def test_warrior_rage_requires_explicit_cast_resources_from_the_selected_roster(
     result = normalize_practice(fight, raw, {"casts": casts}, ["casts"])
     assert result["rage"] == [dict(id="1", at=100, spell="Execute", percent=0, cost=15),
                               dict(id="1", at=200, spell="Execute", percent=50, cost=None)]
+
+
+def test_combo_requires_unambiguous_rogue_cast_resources():
+    fight = dict(friendly_players=[1, 2], start_time_ms=100, duration_ms=5000)
+    raw = {"masterData": {"actors": [dict(type="Player", id=1, name="A", subType="Rogue"),
+                                     dict(type="Player", id=2, name="B", subType="Druid")]}}
+    points = dict(type=4, amount=0, max=5, cost=4)
+    cast = dict(type="cast", sourceID=1, timestamp=200, resourceActor=1, abilityName="Rupture",
+                classResources=[points])
+    casts = [cast, dict(cast, resourceActor=2), dict(cast, sourceID=2), dict(cast, timestamp=99),
+             dict(cast, classResources=[points, points]), dict(cast, classResources=[dict(points, type=3)]),
+             dict(cast, classResources=[dict(points, amount=False, cost=6)]),
+             dict(cast, timestamp=300, classResources=[dict(type=4, max=5, amount=2)])]
+    result = normalize_practice(fight, raw, {"casts": casts}, ["casts"])
+    assert result["combo"] == [dict(id="1", at=100, spell="Rupture", amount=0, cost=4),
+                               dict(id="1", at=200, spell="Rupture", amount=2)]

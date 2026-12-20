@@ -1,24 +1,8 @@
-import type { EventRow, Review } from './coverage'
+import { coverage } from './pairedCoverage.ts'
+import type { Review } from './coverage'
 
 type Sample = {id:string; at:number; spell:string; percent:number|null; cost:number|null}
 export type RageReplay = {rage?:Sample[]; incomplete:string[]}
-
-function coverage(events:EventRow[]) {
-  let start:number|null = null
-  let total = 0
-  for (const [at,kind] of events) {
-    if (kind === 'apply') {
-      if (start !== null) return null
-      start = at
-    } else if (start === null) return null
-    else if (kind === 'remove') {
-      if (at <= start) return null
-      total += at-start
-      start = null
-    }
-  }
-  return start === null ? total : null
-}
 
 export function warrior(data:Review, id:string, duration:number, replay?:RageReplay) {
   const valid = (at:number) => Number.isFinite(at) && at >= 0 && at <= duration

@@ -192,18 +192,19 @@ def test_replay_rebuilds_legacy_cache_and_preserves_both_measurements(tmp_path) 
         fight = client.get("/api/reports/AbC123").json()["fights"][0]
         cache = app.state.report_service.cache
         suffix = f"AbC123:1:{fight['end_time_ms']}"
-        cache.set(f"practice:v4:{suffix}", {"rage": []})
+        cache.set(f"practice:v5:{suffix}", {"rage": []})
         url = "/api/reports/AbC123/fights/1/class-review?replay=true"
         replay = client.get(url).json()
         assert replay["rage"][0]["percent"] == 50
+        assert replay["combo"] == []
         assert replay["samples"][0]["floor"] == 1
         assert "distance" in replay
-        assert cache.get(f"practice:v5:{suffix}") == replay
+        assert cache.get(f"practice:v6:{suffix}") == replay
         assert client.get(url).json() == replay
         assert counts["graphql"] == 2
         payload["fights"][0]["friendlyPlayers"] = [12]
         assert client.get("/api/reports/AbC123?refresh=true").status_code == 200
-        assert cache.get(f"practice:v5:{suffix}") is None
+        assert cache.get(f"practice:v6:{suffix}") is None
         assert client.get(url).json()["rage"] == []
 
 
@@ -236,7 +237,7 @@ def test_report_and_fight_cache_scopes_on_refresh(tmp_path) -> None:
         suffix = f"AbC123:1:{fight['end_time_ms']}"
         sponsor = "mana-sponsor:v1:AbC123"
         mana = f"mana:v1:{suffix}"
-        replay = f"practice:v5:{suffix}"
+        replay = f"practice:v6:{suffix}"
         cache.set(sponsor, {"applications": []})
         cache.set(mana, {"gains": []})
         cache.set(replay, {"rage": []})

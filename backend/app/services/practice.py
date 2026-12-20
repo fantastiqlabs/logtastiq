@@ -11,6 +11,19 @@ from app.services.support import support_evidence
 STREAMS = ["casts", "deaths", "enemy", "interrupts", "dispels", "hits", "heals", "outgoing", "afflictions", "buffs", "effects"]
 
 
+def _combo_values(resources: list[dict]) -> dict[str, int]:
+    """Only report unambiguous, bounded combo point values from the caster."""
+    points = [r for r in resources if type(r.get("type")) is int and r["type"] == 4]
+    if len(points) != 1:
+        return {}
+    resource = points[0]
+    cap = resource.get("max")
+    if type(cap) is not int or cap <= 0:
+        return {}
+    return {k: resource[k] for k in ("amount", "cost")
+            if type(resource.get(k)) is int and 0 <= resource[k] <= cap}
+
+
 def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str]) -> dict[str, Any]:
     review = normalize_review(fight, raw, {k: pages.get(k, []) for k in ("casts", "deaths")}, incomplete)
     plan = normalize_plan(fight, raw, {k: v for k, v in pages.items() if k not in ("outgoing", "casts", "deaths", "afflictions", "buffs", "effects")}, incomplete)
@@ -21,6 +34,8 @@ def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str
     warriors = {int(p["id"]) for p in review["players"] if p["className"] == "Warrior"}
     spells = {a["gameID"]: a["name"] for a in raw["masterData"].get("abilities") or []}
     rage = []
+    rogues = {int(p["id"]) for p in review["players"] if p["className"] == "Rogue"}
+    combo = []
     for stream in ("casts", "outgoing", "heals"):
         for row in pages.get(stream, []):
             actor, target = row.get("sourceID"), row.get("targetID")
@@ -29,8 +44,13 @@ def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str
                 continue
             if stream == "casts" and row.get("resourceActor") == 1 and row.get("type") == "cast":
                 resources = [r for r in row.get("classResources") or [] if isinstance(r, dict)]
-                if actor in warriors:
+                if actor in warriors or actor in rogues:
                     spell = spells.get(row.get("abilityGameID")) or row.get("abilityName") or "Unknown cast"
+                if actor in rogues:
+                    values = _combo_values(resources)
+                    if values:
+                        combo.append(dict(id=str(actor), at=at, spell=spell, **values))
+                if actor in warriors:
                     sample = rage_sample(resources, spell, actor, at)
                     if sample:
                         rage.append(sample)
@@ -48,4 +68,4 @@ def normalize_practice(fight: dict, raw: dict, pages: dict, incomplete: list[str
     events = [e for e in review["events"] if e[1] in ("cast", "death")] + plan["events"]
     events.extend([*key, value] for key, value in buckets.items())
     distance = distance_summary(samples, review, fight["duration_ms"])
-    return {**review, "distance": distance, "evidence": evidence(fight, raw, pages), "support": support_evidence(fight, raw, pages), "events": sorted(events, key=lambda e: e[0]), "samples": samples, "rage": rage}
+    return {**review, "distance": distance, "evidence": evidence(fight, raw, pages), "support": support_evidence(fight, raw, pages), "events": sorted(events, key=lambda e: e[0]), "samples": samples, "rage": rage, "combo": combo}

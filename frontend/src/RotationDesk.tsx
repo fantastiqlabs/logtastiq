@@ -1,3 +1,4 @@
+import {RogueReview} from './RogueReview'
 import {WarlockReview} from './WarlockReview'
 import {HunterReview} from './HunterReview'
 import {MageReview} from './MageReview'
@@ -48,7 +49,7 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
   const active=damage?.activeTime
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)
   const bossDamage=damage?.targets?.filter(t=>t.type==='Boss').reduce((sum,t)=>sum+t.total,0)
-  const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics'}))
+  const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics', Rogue: 'Rogue Mechanics'}))
   const classTab=site==='forever'&&p.subType?classTabs.get(p.subType):undefined
   const tabs=['Rotation',...(classTab?[classTab]:[]),'Phases','Targets','Cast mix','Debuffs','Talents','Gear & consumes']
   return <article className="player-study">
@@ -69,6 +70,14 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
         return share == null ? [] : [share]
       })}
       data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Warrior events…':'Warrior events unavailable for this player.'}</p>)}
+    {section==='Rogue Mechanics'&&(data&&person?.className==='Rogue'?<RogueReview
+      share={mine?.get('Eviscerate')}
+      shares={peers.flatMap(v => {
+        if(!p.specName || v.ref.player_specs[v.id]!==p.specName || !build?.role || v.build.role!==build.role)return []
+        const share=castShare(v.ref,v.id)?.get('Eviscerate')
+        return share == null ? [] : [share]
+      })}
+      data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Rogue events…':'Rogue events unavailable for this player.'}</p>)}
     {section==='Druid Mechanics'&&(data&&person?.className==='Druid'?<DruidReview
       share={mine?.get('Rejuvenation')}
       shares={peers.flatMap(v => {

@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Rogue Mechanics (#144, in review)
+
+Rotations shows named finisher casts, paired poison debuffs per target and saved assignments. Replay cache v6 adds explicit Rogue combo point amounts and costs. Check resource availability on Forever before release. Missing samples leave spending unknown. Poison intervals cannot establish weapon coatings.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.
