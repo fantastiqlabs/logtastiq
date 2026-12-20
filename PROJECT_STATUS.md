@@ -6,6 +6,10 @@ This file is the persistent handoff for contributors continuing Logtastiq. Read 
 
 Rotations shows named finisher casts, paired poison debuffs per target and saved assignments. Replay cache v6 adds explicit Rogue combo point amounts and costs. Check resource availability on Forever before release. Missing samples leave spending unknown. Poison intervals cannot establish weapon coatings.
 
+## Priest Class Inspector (#145, pending review)
+
+On Forever, select a Priest in Rotations and open Priest Mechanics. Effective healing share requires recorded healing and overhealing. Comparison requires three matched healer kills with the same specialization. Review cast and removal timestamps alongside saved assignments. Shield durations require paired gains and losses per recipient. Absorption and mana costs remain unmeasured.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.

@@ -1,4 +1,5 @@
 import {RogueReview} from './RogueReview'
+import {PriestReview} from './PriestReview'
 import {WarlockReview} from './WarlockReview'
 import {HunterReview} from './HunterReview'
 import {MageReview} from './MageReview'
@@ -23,7 +24,7 @@ const fmt=(n:number|null|undefined)=>n==null||!Number.isFinite(n)?'—':n.toLoca
 type ReplayJump=(player:number,at:number)=>void
 type Props={replay?:ReplayJump;pct:number;setPct:(n:number)=>void;pull:ProfilePull;players:Member[];code:string;site:string;refs:Reference[];loading:boolean;source:string;initial?:string}
 type Row=ReturnType<typeof deficits>[number]
-function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pull:ProfilePull;code:string;site:string;pct:number}){
+function Analysis({refs,row,pull,code,site,pct,replay}:{refs:Reference[];replay?:ReplayJump;row:Row;pull:ProfilePull;code:string;site:string;pct:number}){
   const {player:p,peers,damage,build}=row
   const id=p.id, f=pull.fight
   const target={site,code,fight:f.fight_id,source:id}
@@ -49,7 +50,7 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
   const active=damage?.activeTime
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)
   const bossDamage=damage?.targets?.filter(t=>t.type==='Boss').reduce((sum,t)=>sum+t.total,0)
-  const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics', Rogue: 'Rogue Mechanics'}))
+  const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics', Rogue: 'Rogue Mechanics', Priest: 'Priest Mechanics'}))
   const classTab=site==='forever'&&p.subType?classTabs.get(p.subType):undefined
   const tabs=['Rotation',...(classTab?[classTab]:[]),'Phases','Targets','Cast mix','Debuffs','Talents','Gear & consumes']
   return <article className="player-study">
@@ -59,6 +60,9 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
       <div>DPS gap<strong>{fmt(row.gap)}</strong></div><div>Damage active time<strong>{active!=null&&active>=0&&active<=f.duration_ms?fmt(100*active/f.duration_ms)+'%':'—'}</strong></div></div>
     <p>{fatal?.length?'Review the killing blow and lost time first.':row.gap!==null&&row.gap<0?'Check forced movement, target assignments and gaps before changing your opener.':'Check target swaps and cooldown timing against the encounter plan.'}</p>
     <div className="review-controls">{tabs.map(t=><button key={t} aria-pressed={t===section} onClick={()=>choose(t)}>{t}</button>)}</div>
+    {section==='Priest Mechanics'&&(data&&person?.className==='Priest'
+      ? <PriestReview player={p} role={build?.role} {...{data,pull,site,code,refs}}/>
+      : <p>{query.isFetching?'Loading Priest events…':'Priest events unavailable for this player.'}</p>)}
     {section==='Warlock'&&(data&&person?<WarlockReview data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Warlock events…':'Warlock events unavailable for this player.'}</p>)}
     {section==='Hunter'&&(data&&person?<HunterReview data={data} id={person.id} fight={f} ammo={p.ammo} {...{site,code}}/>:<p>{query.isFetching?'Loading Hunter events…':'Hunter events unavailable for this player.'}</p>)}
     {section==='Mage'&&(data&&person?<MageReview data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Mage events…':'Mage events unavailable for this player.'}</p>)}
@@ -141,7 +145,7 @@ export default function RotationDesk({replay,pct,setPct,pull,players,refs,site,c
       <p role="status">Matched comparison unavailable. Class, role or specialization is missing. Review recorded targets and casts for this pull.</p>}
     {active&&active.player.subType&&active.build?.role&&(broader||active.player.specName)&&active.goal===null&&pull.fight.kill===true&&!loading&&<p>Fewer than three comparable kills or missing role data. {broader?'Try another reference group under Compare.':'Try Same class & role above.'}</p>}
     {active&&active.peers.length>0&&<p>Reference builds · {[...new Set(active.peers.map(v=>v.ref.player_specs[v.id]??'Unknown'))].join(', ')} · {active.peers.length} selected from {active.n} players</p>}
-    {active?<Analysis key={active.player.id} row={active} {...{pull,site,code,pct,replay}}/>:role==='healers'||role==='tanks'?<>
+    {active?<Analysis refs={valid} key={active.player.id} row={active} {...{pull,site,code,pct,replay}}/>:role==='healers'||role==='tanks'?<>
       {loading&&<p>Loading matched kills…</p>}
       {pull.fight.kill!==true&&<p>Only confirmed kills can be compared. Showing this pull only.</p>}
       <RoleReview key={role+pull.fight.fight_id} role={role} rows={display} refs={valid} {...{pull,site,code,broader,select}}/>
