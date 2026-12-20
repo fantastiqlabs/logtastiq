@@ -1,3 +1,4 @@
+import {PaladinReview} from './PaladinReview'
 import {WarlockReview} from './WarlockReview'
 import {HunterReview} from './HunterReview'
 import {MageReview} from './MageReview'
@@ -48,7 +49,7 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
   const active=damage?.activeTime
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)
   const bossDamage=damage?.targets?.filter(t=>t.type==='Boss').reduce((sum,t)=>sum+t.total,0)
-  const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics'}))
+  const classTabs=new Map(Object.entries({Paladin: 'Paladin Mechanics', Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics'}))
   const classTab=site==='forever'&&p.subType?classTabs.get(p.subType):undefined
   const tabs=['Rotation',...(classTab?[classTab]:[]),'Phases','Targets','Cast mix','Debuffs','Talents','Gear & consumes']
   return <article className="player-study">
@@ -61,6 +62,14 @@ function Analysis({row,pull,code,site,pct,replay}:{replay?:ReplayJump;row:Row;pu
     {section==='Warlock'&&(data&&person?<WarlockReview data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Warlock events…':'Warlock events unavailable for this player.'}</p>)}
     {section==='Hunter'&&(data&&person?<HunterReview data={data} id={person.id} fight={f} ammo={p.ammo} {...{site,code}}/>:<p>{query.isFetching?'Loading Hunter events…':'Hunter events unavailable for this player.'}</p>)}
     {section==='Mage'&&(data&&person?<MageReview data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Mage events…':'Mage events unavailable for this player.'}</p>)}
+    {section==='Paladin Mechanics'&&(data&&person?.className==='Paladin'?<PaladinReview
+      share={mine?.get('Judgement')}
+      shares={peers.flatMap(v => {
+        if(!p.specName || v.ref.player_specs[v.id]!==p.specName || !build?.role || v.build.role!==build.role)return []
+        const share=castShare(v.ref,v.id)?.get('Judgement')
+        return share == null ? [] : [share]
+      })}
+      data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Paladin events…':'Paladin events unavailable for this player.'}</p>)}
     {section==='Warrior Mechanics'&&(data&&person?<WarriorReview
       share={mine?.get('Execute')}
       shares={peers.flatMap(v => {

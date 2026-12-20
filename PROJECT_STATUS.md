@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Paladin Class Inspector (#146, pending review)
+
+In Forever Rotations, open Paladin Mechanics for blessing events, Judgement casts and defensive cooldowns. Judgement coverage requires paired events for one source, spell and target instance. English spell names only. Verify live debuff events after deployment.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.
