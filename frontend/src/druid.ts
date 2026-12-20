@@ -4,7 +4,7 @@ const forms = new Set(['Bear Form','Dire Bear Form','Cat Form','Travel Form','Aq
   'Flight Form','Swift Flight Form','Moonkin Form','Tree of Life'])
 const heals = new Set(['Rejuvenation','Wild Growth','Lifebloom','Regrowth'])
 
-function coverage(rows: EventRow[]) {
+export function pairedBuffTime(rows: EventRow[]) {
   let start: number | null = null
   let total = 0
   for (const [at,kind] of rows) {
@@ -41,7 +41,7 @@ export function druid(data: Review, id: string, duration: number) {
       key, events,
       applications: events.filter(e => e[1] === 'gain' && e[0] > 0).length,
       refreshes: events.filter(e => e[1] === 'renew').length,
-      covered: data.incomplete.includes('buffs') || duration <= 0 ? null : coverage(events),
+      covered: data.incomplete.includes('buffs') || duration <= 0 ? null : pairedBuffTime(events),
     })),
   }
 }
