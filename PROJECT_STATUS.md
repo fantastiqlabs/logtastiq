@@ -10,6 +10,10 @@ Rotations shows named finisher casts, paired poison debuffs per target and saved
 
 On Forever, select a Priest in Rotations and open Priest Mechanics. Effective healing share requires recorded healing and overhealing. Comparison requires three matched healer kills with the same specialization. Review cast and removal timestamps alongside saved assignments. Shield durations require paired gains and losses per recipient. Absorption and mana costs remain unmeasured.
 
+## Paladin Class Inspector (#146, pending review)
+
+In Forever Rotations, open Paladin Mechanics for blessing events, Judgement casts and defensive cooldowns. Judgement coverage requires paired events for one source, spell and target instance. English spell names only. Verify live debuff events after deployment.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.
