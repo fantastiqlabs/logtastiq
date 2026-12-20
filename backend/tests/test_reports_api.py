@@ -272,7 +272,7 @@ def test_refresh_isolates_class_review_modes_and_expires_all_on_roster_change(tm
         suffix = f"AbC123:1:{fight['end_time_ms']}"
         for legacy in ("practice:v6", "planner:v1"):
             cache.set(f"{legacy}:{suffix}", {"obsolete": True})
-        modes = {"?planner=true": "planner:v2", "?replay=true": "practice:v7", "?mana=true": "mana:v1", "": "class:v3"}
+        modes = {"?planner=true": "planner:v2", "?replay=true": "practice:v7", "?mana=true": "mana:v1", "": "class:v4"}
         for params, scope in modes.items():
             url = report + "/fights/1/class-review" + params
             response = client.get(url)

@@ -1,5 +1,15 @@
 export type Cast = [number, string]
-export type Peer = { code: string; fight: number; duration: number; spec: string; casts: Cast[] }
+export type Peer = { code: string; fight: number; duration: number; spec: string | null; casts: Cast[] }
+
+export function knownSpec(value?: string | null) {
+  const spec = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  return ['', 'unknown', 'unspecified', 'none', 'n/a', 'unavailable'].includes(spec) ? null : spec
+}
+
+export function sameSpec(left?: string | null, right?: string | null) {
+  const spec = knownSpec(left)
+  return spec !== null && spec === knownSpec(right)
+}
 
 export function opportunities(times: number[], start: number, end: number, cooldown: number) {
   if (start < 0 || end <= start || cooldown < 1000) return null

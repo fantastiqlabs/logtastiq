@@ -84,10 +84,14 @@ def peer_sample(report: dict, rank: dict, filters: dict) -> dict | None:
     return result
 
 
-async def ranked_peers(service: Any, boss: int, difficulty: int, size: int, player_class: str, metric: str) -> list:
+async def ranked_peers(service: Any, boss: int, difficulty: int, size: int, player_class: str, metric: str,
+                       spec: str | None = None) -> list:
     if metric not in ("dps", "hps"):
         raise ValueError("Unknown metric")
-    key = f"{service.cache_prefix}rotation:v2:{boss}:{difficulty}:{size}:{player_class}:{metric}"
+    target = spec.strip().casefold() if spec is not None else None
+    if target in ("", "unknown", "unspecified", "none", "n/a", "unavailable"):
+        return []
+    key = f"{service.cache_prefix}rotation:v3:{boss}:{difficulty}:{size}:{player_class}:{metric}:{target or ''}"
     cached = service.cache.get(key)
     if cached is not None:
         return cached
@@ -98,6 +102,9 @@ async def ranked_peers(service: Any, boss: int, difficulty: int, size: int, play
     seen = set()
     samples = []
     for rank in ranks:
+        # Only matching players can consume the limited report-fetch budget.
+        if target and (not isinstance(rank.get("spec"), str) or rank["spec"].strip().casefold() != target):
+            continue
         ref = rank.get("report") or {}
         code = ref.get("code")
         if not code or code in seen or not ref.get("fightID") or rank.get("class") != player_class:

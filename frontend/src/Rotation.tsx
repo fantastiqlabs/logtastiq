@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { time, unique, type Sample, type Player, type EventRow, type Review } from './coverage'
-import { opportunities, medianRate, type Peer } from './rotation'
+import { opportunities, medianRate, knownSpec, sameSpec, type Peer } from './rotation'
 
 import { foreverFight } from './forever-raids'
 const classes = ['Warlock', 'Warrior', 'Hunter', 'Mage', 'Paladin', 'Druid', 'Priest', 'Rogue', 'Shaman']
@@ -9,9 +9,11 @@ const classes = ['Warlock', 'Warrior', 'Hunter', 'Mage', 'Paladin', 'Druid', 'Pr
 export function Rotation({ samples, roster, initialPlayer }: { initialPlayer?:string; samples: Sample[]; roster: Player[] }) {
   const [id, setId] = useState(initialPlayer||roster[0]?.id)
   const [pull, setPull] = useState(samples[0].id)
-  const player = roster.find(p => p.id === id) ?? roster[0]
-  const attempts = samples.filter(p => p.data.players.some(a => a.id === player?.id))
+  const selected = roster.find(p => p.id === id) ?? roster[0]
+  const attempts = samples.filter(p => p.data.players.some(a => a.id === selected?.id))
   const sample = attempts.find(p => p.id === pull) ?? attempts[0]
+  // Roster entries may come from another attempt with a different build.
+  const player = sample?.data.players.find(p => p.id === selected?.id)
   if (!player || !sample) return <p>Choose a class with recorded players.</p>
   const casts = sample.data.events.filter(e => e[1] === 'cast' && e[2] === player.id)
   return <>
@@ -79,16 +81,17 @@ function Inspector({ sample, player, casts }: Props) {
 
 function Ranked({ sample, player, casts }: Props) {
   const [metric, setMetric] = useState('dps')
-  const [role, setRole] = useState(player.className || 'Unknown')
+  const role = player.className || 'Unknown'
+  const spec = knownSpec(player.specName)
   const [requested, setRequested] = useState('')
   const site = sample.site ?? 'forever'
   const boss = sample.url ? sample.encounter : foreverFight(sample.boss)?.id
   const difficulty = sample.url ? sample.difficulty : 3
   const size = site === "forever" && boss === 251084 ? 40 : sample.url ? sample.data.size : foreverFight(sample.boss)?.size
-  const params = new URLSearchParams({ site, boss: String(boss), difficulty: String(difficulty), size: String(size), player_class: role, metric }).toString()
+  const params = new URLSearchParams({ site, boss: String(boss), difficulty: String(difficulty), size: String(size), player_class: role, spec: spec ?? '', metric }).toString()
   const [referenceUrl, setReferenceUrl] = useState('')
   const reference = sample.references?.find(r => r.url === referenceUrl)
-  const enabled = requested === (reference?.url ?? params)
+  const enabled = !!spec && classes.includes(role) && requested === (reference?.url ?? params)
   const query = useQuery<Peer[]>({
     queryKey: ['ranked-rotations', params, reference?.url], enabled, retry: false,
     queryFn: async ({ signal }) => {
@@ -97,8 +100,8 @@ function Ranked({ sample, player, casts }: Props) {
         if (!res.ok) throw Error('Reference unavailable')
         const data: Review = await res.json()
         if (data.incomplete.includes('casts') || !reference.duration) return []
-        return data.players.filter(p => p.className === role).map(p => ({
-          code:reference.code, fight:reference.fight, spec:p.name, duration:reference.duration,
+        return data.players.filter(p => p.className === role && sameSpec(spec,p.specName)).map(p => ({
+          code:reference.code, fight:reference.fight, spec:p.specName ?? null, duration:reference.duration,
           casts:data.events.filter(e => e[1] === 'cast' && e[2] === p.id).map(e => [e[0],e[5]] as [number,string]),
         })).filter(p => p.casts.length > 0)
       }
@@ -107,8 +110,9 @@ function Ranked({ sample, player, casts }: Props) {
       return response.json()
     },
   })
+  if (!spec || !classes.includes(role)) return <p>Same-spec comparison unavailable. This pull is missing a confirmed class or specialization.</p>
   if (!boss || !size || difficulty == null) return <p>Ranked comparison needs a recognized encounter, difficulty and raid size.</p>
-  const peers = (query.data ?? []).filter(p => !sample.url?.includes('/reports/' + p.code + '/'))
+  const peers = (query.data ?? []).filter(p => sameSpec(spec,p.spec) && !sample.url?.includes('/reports/' + p.code + '/'))
   const abilities = unique([...casts.map(e => e[5]), ...peers.flatMap(p => p.casts.map(c => c[1]))])
   const rows = abilities.map(spell => ({
     spell, own: casts.filter(e => e[5] === spell).length * 60000 / sample.duration, median: medianRate(peers, spell) ?? 0,
@@ -116,8 +120,7 @@ function Ranked({ sample, player, casts }: Props) {
   return <>
     <h4>Ranked kills · {site} · {site === "forever" && boss === 251084 ? "up to " : ""}{size} players · {sample.data.players.length} in pull · difficulty {difficulty}</h4>
     <div className="review-controls">
-      {!sample.url && <label>Reference class <select value={role} onChange={e => setRole(e.target.value)}>
-        {['Unknown', ...classes].map(c => <option key={c}>{c}</option>)}</select></label>}
+      <span>Matching {player.specName} {role} only</span>
       {!!sample.references?.length && <><label>Reference <select value={reference?.url ?? ''} onChange={e => {setReferenceUrl(e.target.value); setRequested('')}}>
         <option value="">Top ranked players</option>
         {sample.references?.map(r => <option key={r.url} value={r.url}>{r.label}</option>)}
@@ -127,8 +130,8 @@ function Ranked({ sample, player, casts }: Props) {
       <button disabled={!classes.includes(role) || query.isFetching} onClick={() => enabled ? query.refetch() : setRequested(reference?.url ?? params)}>{reference ? "Compare selected raid" : "Compare ranked kills"}</button>
     </div>
     {enabled && (query.isFetching ? <p>Checking public kills…</p> : query.isError ? <p>Rankings unavailable. Try again later.</p>
-      : !peers.length ? <p>No complete independent ranked kills available.</p> : <>
-        <p>{peers.length} {role} {reference ? 'players from ' + reference.label : 'ranked kills'}. Compare fight lengths, specializations and assignments before changing your rotation. Wipes may end early.</p>
+      : !peers.length ? <p>No complete independent kills for {player.specName} {role}.</p> : <>
+        <p>{peers.length} {player.specName} {role} {reference ? 'players from ' + reference.label : 'ranked kills'}. Compare fight lengths and assignments before changing your rotation. Wipes may end early.</p>
         {peers.map((p,i) => <p key={p.code + i}><a href={`https://${site}.warcraftlogs.com/reports/${p.code}#fight=${p.fight}`} target="_blank" rel="noreferrer">{p.spec} · {time(p.duration)}</a> · {p.casts.slice(0,6).map(c => c[1]).join(' → ')}</p>)}
         {rows[0]?.median > rows[0]?.own && <p>Check whether {rows[0].spell} fits your assignment. The sample used it more often.</p>}
         <div className="review-scroll"><table><thead><tr><th>Ability</th><th>{player.name} / min</th><th>{reference ? 'Raid' : 'Ranked'} median / min</th></tr></thead>

@@ -25,6 +25,7 @@ UPLOAD_KINDS = {
 def review_query(streams: list[str], metadata: bool, replay: bool = False) -> str:
     fields = []
     if metadata:
+        fields.append("playerDetails(fightIDs: [$fight], includeCombatantInfo: true)")
         fields.append("fights(fightIDs: [$fight]) { size }")
         fields.append("masterData { actors { id name type subType petOwner } abilities { gameID name } }")
         fields.append("info: events(dataType: CombatantInfo, fightIDs: [$fight], limit: 500, useActorIDs: true) { data }")

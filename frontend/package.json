@@ -1,9 +1,14 @@
 {
   "name": "logtastiq-frontend",
   "private": true,
-  "version": "3.2.0",
+  "version": "3.2.1",
   "type": "module",
-  "scripts": {"dev": "vite --host 0.0.0.0", "test": "node --experimental-strip-types --test tests/*.test.mjs", "build": "tsc -b && vite build", "preview": "vite preview --host 0.0.0.0"},
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
     "lucide-react": "^1.94.0",
