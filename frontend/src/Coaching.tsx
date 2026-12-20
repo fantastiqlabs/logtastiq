@@ -10,7 +10,7 @@ import { consumable, gearReview, hints, matchPeers, roleFor, shopping, type Prof
 import type { Incoming } from './mechanics'
 import './coaching.css'
 
-type Props = { active?:boolean; history?:History; boss:string; duration:number; fight:number; site?:string; difficulty?:number|null; encounter?:number
+type Props = { onHomework?:()=>void; active?:boolean; history?:History; boss:string; duration:number; fight:number; site?:string; difficulty?:number|null; encounter?:number
   review:Review|string; incoming:Incoming[]|string; profiles?:Profile[] }
 
 async function read<T>(url:string,signal:AbortSignal):Promise<T> {
@@ -69,7 +69,9 @@ function Personal({props,data,player}:{props:Props;data:Review;player:Player}) {
   const alternatives=candidates.map(c=>(era==='TBC'?'Major':'Greater')+' '+c.school+' Protection Potion')
   const flask=buffs.find(b=>/flask|supreme power|distilled wisdom/i.test(b))
   return <>
-    <ReportCard player={player} profiles={props.profiles??[]} data={data} duration={props.duration} fight={props.fight} history={props.history} buffs={uptimes}/>
+    <ReportCard player={player} profiles={props.profiles??[]} data={data} duration={props.duration} fight={props.fight} history={props.history} buffs={uptimes}
+      preparation={props.history && props.site==='forever' ? {code:props.history.code,boss:props.boss,encounter:props.encounter,
+        job,role,gear:gear.checks,onOpen:props.onHomework}:undefined}/>
     <h4>Review and prepare</h4>
     <p>Check your class, build and role. Suggestions use these settings and may differ from your assignment.</p>
     <div className="review-controls">

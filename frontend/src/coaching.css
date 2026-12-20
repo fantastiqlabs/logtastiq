@@ -11,3 +11,6 @@
 .coach-items { margin-bottom:16px; }
 @media(max-width:720px){ .coach-grid,.coach-items { grid-template-columns:100%; gap:6px; } }
 .coaching input[type=text] { width:16em; max-width:100%; }
+.boss-homework { scroll-margin-top:84px; margin-block:16px; }
+.boss-homework label { display:flex; gap:10px; align-items:baseline; padding-block:10px; line-height:1.5; cursor:pointer; }
+.coaching .boss-homework input { flex:none; width:1rem; height:1rem; min-height:0; margin:0; accent-color:var(--accent); }

@@ -908,6 +908,7 @@ function ReportPage({ code }: { code: string }) {
   const [planner,setPlanner] = useState({id:0,request:0})
   const [percentile,setPercentile]=useState(80)
   const [reviewCue,setReviewCue]=useState<{code:string;fight:number;player:string;at:number}>()
+  const [openHomework,setOpenHomework]=useState(false)
   const [rotation,setRotation]=useState({id:0,request:0,player:''})
   const [selectedFightId, setSelectedFightId] = useState<number | null>(null)
   const [benchmarkStrictness, setBenchmarkStrictness] = useState('flexible')
@@ -1032,7 +1033,7 @@ function ReportPage({ code }: { code: string }) {
           {modern&&space.view==='doctor'&&<Suspense fallback={<p>Loading Raid Doctor…</p>}>
             <RaidDoctor key={code+analysisFightId} code={code} site={reportSite()} pull={analysis.data} players={playerStats}
               refs={benchmarks.data?.reference_analyses??[]} loading={benchmarks.isFetching} pct={percentile} setPct={setPercentile}
-              go={space.choose} rotate={player=>{setRotation(v=>({id:analysisFightId!,request:v.request+1,player}));space.choose('rotations')}}/>
+              homework={()=>{setOpenHomework(true);space.choose('coach')}} go={space.choose} rotate={player=>{setRotation(v=>({id:analysisFightId!,request:v.request+1,player}));space.choose('rotations')}}/>
           </Suspense>}
           {(space.view==='readiness'||!modern)&&<Suspense fallback={<p>Loading readiness…</p>}>
             <Readiness key={analysis.data.fight.fight_id} code={code} site={reportSite()} fight={analysis.data.fight.fight_id}
@@ -1040,7 +1041,8 @@ function ReportPage({ code }: { code: string }) {
               pulls={report.data.wipe_count+report.data.kill_count} wipes={report.data.wipe_count}/>
           </Suspense>}
           <Panel active={space.view} show="coach">
-          <Coaching active={space.view==='coach'} key={'coach'+analysis.data.fight.fight_id} profiles={playerStats} site={reportSite()}
+          <Coaching active={space.view==='coach'} onHomework={openHomework && space.view==='coach'?()=>setOpenHomework(false):undefined}
+            key={'coach'+code+analysis.data.fight.fight_id} profiles={playerStats} site={reportSite()}
             history={{code,site:reportSite(),updated:report.dataUpdatedAt,load:loadProgression,replay:id=>{setSelectedFightId(id);modern?space.choose("practice"):jump(".practice")}}}
             boss={analysis.data.fight.name} duration={analysis.data.fight.duration_ms} fight={analysis.data.fight.fight_id}
             encounter={analysis.data.fight.encounter_id} difficulty={analysis.data.fight.difficulty}
