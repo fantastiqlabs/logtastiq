@@ -31,6 +31,7 @@
 .modern .topic>summary::marker { color:var(--cool); }
 .modern .topic[open]>summary { border-bottom:1px solid var(--edge); }
 .modern .topic>summary:hover { color:var(--cool); }
+.modern .topic>summary:focus-visible { outline:3px solid var(--cool); outline-offset:2px; border-radius:12px; }
 .modern .view-panel>.analysis-grid { gap:0; margin-block:0; }
 .modern .view-panel .coaching summary,.modern .view-panel .class-review summary { font-size:.95rem; }
 .modern .analysis-section[hidden],.view-panel[hidden] { display:none; }
