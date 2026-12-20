@@ -14,6 +14,10 @@ On Forever, select a Priest in Rotations and open Priest Mechanics. Effective he
 
 In Forever Rotations, open Paladin Mechanics for blessing events, Judgement casts and defensive cooldowns. Judgement coverage requires paired events for one source, spell and target instance. English spell names only. Verify live debuff events after deployment.
 
+## Shaman Class Inspector (#147, pending review)
+
+On Forever, open Rotations and select Shaman Mechanics. Totem casts and paired buff durations are separate. Only English spell names ending in “Totem” and buffs attributed directly to the selected player are tracked. Check recorded interrupts, healing casts and saved assignments against timestamped log links. Effective share requires healing and overhealing totals. Comparisons require three matching healer kills with the same spec.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.

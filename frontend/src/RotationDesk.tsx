@@ -1,6 +1,7 @@
 import {RogueReview} from './RogueReview'
 import {PriestReview} from './PriestReview'
 import {PaladinReview} from './PaladinReview'
+import {ShamanReview} from './ShamanReview'
 import {WarlockReview} from './WarlockReview'
 import {HunterReview} from './HunterReview'
 import {MageReview} from './MageReview'
@@ -51,7 +52,7 @@ function Analysis({refs,row,pull,code,site,pct,replay}:{refs:Reference[];replay?
   const active=damage?.activeTime
   const targetDamage=damage?.targets?.reduce((sum,t)=>sum+t.total,0)
   const bossDamage=damage?.targets?.filter(t=>t.type==='Boss').reduce((sum,t)=>sum+t.total,0)
-  const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics', Rogue: 'Rogue Mechanics', Priest: 'Priest Mechanics', Paladin: 'Paladin Mechanics'}))
+  const classTabs=new Map(Object.entries({Warlock: 'Warlock', Hunter: 'Hunter', Mage: 'Mage', Warrior: 'Warrior Mechanics', Druid: 'Druid Mechanics', Rogue: 'Rogue Mechanics', Priest: 'Priest Mechanics', Paladin: 'Paladin Mechanics', Shaman: 'Shaman Mechanics'}))
   const classTab=site==='forever'&&p.subType?classTabs.get(p.subType):undefined
   const tabs=['Rotation',...(classTab?[classTab]:[]),'Phases','Targets','Cast mix','Debuffs','Talents','Gear & consumes']
   return <article className="player-study">
@@ -64,6 +65,9 @@ function Analysis({refs,row,pull,code,site,pct,replay}:{refs:Reference[];replay?
     {section==='Priest Mechanics'&&(data&&person?.className==='Priest'
       ? <PriestReview player={p} role={build?.role} {...{data,pull,site,code,refs}}/>
       : <p>{query.isFetching?'Loading Priest events…':'Priest events unavailable for this player.'}</p>)}
+    {section==='Shaman Mechanics'&&(data&&person?.className==='Shaman'
+      ? <ShamanReview player={p} role={build?.role} {...{data,pull,site,code,refs}}/>
+      : <p>{query.isFetching?'Loading Shaman events…':'Shaman events unavailable for this player.'}</p>)}
     {section==='Warlock'&&(data&&person?<WarlockReview data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Warlock events…':'Warlock events unavailable for this player.'}</p>)}
     {section==='Hunter'&&(data&&person?<HunterReview data={data} id={person.id} fight={f} ammo={p.ammo} {...{site,code}}/>:<p>{query.isFetching?'Loading Hunter events…':'Hunter events unavailable for this player.'}</p>)}
     {section==='Mage'&&(data&&person?<MageReview data={data} id={person.id} fight={f} {...{site,code}}/>:<p>{query.isFetching?'Loading Mage events…':'Mage events unavailable for this player.'}</p>)}
