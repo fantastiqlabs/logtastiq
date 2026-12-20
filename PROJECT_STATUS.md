@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## Priest Class Inspector (#145, pending review)
+
+On Forever, select a Priest in Rotations and open Priest Mechanics. Effective healing share requires recorded healing and overhealing. Comparison requires three matched healer kills with the same specialization. Review cast and removal timestamps alongside saved assignments. Shield durations require paired gains and losses per recipient. Absorption and mana costs remain unmeasured.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.

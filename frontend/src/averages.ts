@@ -30,7 +30,7 @@ export function measures(p:Pull,ids:number[],personal:boolean){
   function count(key:string){
     const block=p.events[key] as {data?:Record<string,unknown>[];nextPageTimestamp?:number}|null
     const field=key==='deaths'?'targetID':'sourceID'
-    if(!ids.length||block?.nextPageTimestamp!=null||!Array.isArray(block?.data))return null
+    if(!ids.length||block?.nextPageTimestamp!=null||!Array.isArray(block?.data)||block.data.some(e=>e==null))return null
     return block.data.filter(e=>ids.includes(Number(e[field]))).length/(personal?ids.length:1)
   }
   const heals=healingCoverage(p,ids).known
