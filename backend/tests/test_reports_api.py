@@ -254,3 +254,38 @@ def test_report_and_fight_cache_scopes_on_refresh(tmp_path) -> None:
         payload["fights"][0]["friendlyPlayers"] = [12]
         assert client.get(f"{url}?refresh=true").status_code == 200
         assert all(cache.get(key) is None for key in (sponsor, mana, replay))
+
+
+def test_refresh_isolates_class_review_modes_and_expires_all_on_roster_change(tmp_path) -> None:
+    from app.services.report_service import PLANNER, PRACTICE, STREAMS
+
+    payload = fresh_report()
+    streams = {*PLANNER, *PRACTICE, *STREAMS, "mana"}
+    payload.update({stream: {"data": []} for stream in streams})
+    payload["masterData"] = {"actors": [dict(id=12, type="Player", subType="Mage", name="B")], "abilities": []}
+    counts = {}
+    app = create_app(make_settings(tmp_path / "modes.sqlite3"), http_transport=api_transport(payload, counts=counts))
+    with TestClient(app) as client:
+        report = "/api/reports/AbC123"
+        fight = client.get(report).json()["fights"][0]
+        cache = app.state.report_service.cache
+        suffix = f"AbC123:1:{fight['end_time_ms']}"
+        for legacy in ("practice:v6", "planner:v1"):
+            cache.set(f"{legacy}:{suffix}", {"obsolete": True})
+        modes = {"?planner=true": "planner:v2", "?replay=true": "practice:v7", "?mana=true": "mana:v1", "": "class:v3"}
+        for params, scope in modes.items():
+            url = report + "/fights/1/class-review" + params
+            response = client.get(url)
+            assert response.status_code == 200, (params, response.text)
+            data = response.json()
+            assert "obsolete" not in data
+            if scope == "practice:v7":
+                assert data["combo"] == [] and data["support"]["intervals"] == []
+            assert cache.get(f"{scope}:{suffix}") == data
+            assert client.get(url).json() == data
+        assert counts["graphql"] == 5
+        assert client.get(report + "?refresh=true").status_code == 200
+        assert all(cache.get(f"{scope}:{suffix}") is not None for scope in modes.values())
+        payload["fights"][0]["friendlyPlayers"] = [12]
+        assert client.get(report + "?refresh=true").status_code == 200
+        assert all(cache.get(f"{scope}:{suffix}") is None for scope in modes.values())
