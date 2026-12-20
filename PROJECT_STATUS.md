@@ -18,6 +18,10 @@ In Forever Rotations, open Paladin Mechanics for blessing events, Judgement cast
 
 On Forever, open Rotations and select Shaman Mechanics. Totem casts and paired buff durations are separate. Only English spell names ending in “Totem” and buffs attributed directly to the selected player are tracked. Check recorded interrupts, healing casts and saved assignments against timestamped log links. Effective share requires healing and overhealing totals. Comparisons require three matching healer kills with the same spec.
 
+## Replay cooldown coordination (#129, in review)
+
+Open Replay → Defensives for the selected pull. Contiguous overlaps of distinct tracked defensives are grouped by recipient. Total time counts concurrent recipients once. Planned marks are manual and clear on leaving the view. Missing pairs or partial streams limit interpretation. The five highest three-second damage windows include hit evidence. Verify buff sources and jumps on live Forever before release. Keep practice:v7 for both cache reads and refresh eviction when combining with #164.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.

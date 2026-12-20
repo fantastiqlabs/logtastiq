@@ -29,3 +29,29 @@ def test_spikes_require_a_recorded_buff_pair_on_the_hit_player():
                        event(3200, "damage", amount=40), event(15000, "damage", amount=90)])
     assert [(x["damage"], x["targets"], x["protected"]) for x in s["spikes"]] == [(40, 1, 0), (30, 2, 1)]
     assert s["spikes"][1]["buffs"][0]["spell"] == 10901
+
+
+def test_incomplete_defensives_are_distinct_from_empty_and_paired_streams():
+    gain = event(10, "applybuff", 10901)
+    refresh = event(20, "refreshbuff", 10901)
+    loss = event(30, "removebuff", 10901)
+    assert evidence()["incompleteBuffs"]
+    assert evidence(buffs=[event(10, "applybuff", 871)])["incompleteBuffs"]
+    assert not evidence(buffs=[])["incompleteBuffs"]
+    for events in ([gain], [refresh], [loss], [gain, dict(loss, sourceID=1)]):
+        result = evidence(buffs=events)
+        assert result["incompleteBuffs"] and not result["intervals"]
+    result = evidence(buffs=[gain, refresh, loss], hits=[event(30, "damage", amount=1)])
+    assert not result["incompleteBuffs"]
+    assert result["intervals"][0]["start"] == 10
+    assert result["spikes"][0]["protected"] == 0
+
+
+def test_only_top_five_windows_include_individual_hit_evidence():
+    raw = {"masterData": {"abilities": [{"gameID": 8, "name": "Example"}],
+                          "actors": [{"id": 2, "name": "Boss"}]}}
+    hits = [event(i * 3000, "damage", amount=i+1) for i in range(6)]
+    spikes = support_evidence(dict(friendly_players=[1], start_time_ms=100, duration_ms=16000),
+                              raw, {"hits": hits, "buffs": []})["spikes"]
+    assert len(spikes) == 5
+    assert spikes[0]["hits"] == [dict(at=15000, target="1", damage=6, spell=8, name="Example", caster="Boss")]
