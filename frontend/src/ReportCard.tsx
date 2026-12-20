@@ -1,3 +1,4 @@
+import {BossHomework,type Preparation} from './BossHomework'
 import {LogLink} from './LogLink'
 import {useState} from 'react'
 import {useQuery} from '@tanstack/react-query'
@@ -9,11 +10,11 @@ import {activity,avoidance,cooldownScore,rate,similarPlayers,survivalTrend} from
 import './card.css'
 
 export type History={code:string;updated:number;site:string;load:(code:string)=>Promise<Attempt[]>;replay:(id:number)=>void}
-type Props={player:Player;profiles:Profile[];data:Review;duration:number;fight:number;history?:History;buffs:Profile['uptimes']}
+type Props={preparation?:Preparation;player:Player;profiles:Profile[];data:Review;duration:number;fight:number;history?:History;buffs:Profile['uptimes']}
 const percent=(r:number|null)=>r===null?'—':r+'%'
 const label=(n:number,d:number)=>n+' / '+d
 
-export function ReportCard({player,profiles,data,duration,fight,history,buffs}:Props) {
+export function ReportCard({preparation,player,profiles,data,duration,fight,history,buffs}:Props) {
   const id=player.id
   const [advanced,setAdvanced]=useState(false)
   const [ability,setAbility]=useState('')
@@ -61,7 +62,9 @@ export function ReportCard({player,profiles,data,duration,fight,history,buffs}:P
   ]
   const row=[...observed,...checks].find(r=>r.title===selected)!
   const choose=(name:string)=>{setSelected(name);if(name==='Utility'||name==='Mechanics')setAdvanced(true)}
-  return <section className="report-card">
+  return <>
+    {preparation && <BossHomework {...preparation} fight={fight} id={id} attempts={attempts} rotation={rotation} incomplete={data.incomplete}/>}
+    <section className="report-card">
     <h4>{player.name} · Pull #{fight}</h4>
     {current&&<p className="pull-outcome">{current.death?'First death at '+stamp(current.death.at)+' · '+current.death.ability:'No deaths recorded on this pull.'}
       {history&&<button onClick={()=>history.replay(fight)}>Open replay</button>}</p>}
@@ -114,5 +117,6 @@ export function ReportCard({player,profiles,data,duration,fight,history,buffs}:P
       </>)}
       {history&&!current&&selected!=='Survival'&&<button onClick={()=>history.replay(fight)}>Open pull #{fight} in Replay</button>}
     </div>
-  </section>
+    </section>
+  </>
 }

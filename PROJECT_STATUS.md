@@ -22,6 +22,10 @@ On Forever, open Rotations and select Shaman Mechanics. Totem casts and paired b
 
 Open Replay → Defensives for the selected pull. Contiguous overlaps of distinct tracked defensives are grouped by recipient. Total time counts concurrent recipients once. Planned marks are manual and clear on leaving the view. Missing pairs or partial streams limit interpretation. The five highest three-second damage windows include hit evidence. Verify buff sources and jumps on live Forever before release. Keep practice:v7 for both cache reads and refresh eviction when combining with #164.
 
+## Boss Homework (#131, in review)
+
+In a Forever report, expand Boss Homework in My Performance or open it from Raid Doctor in Modern. Review the first death from the latest matching pull with a death among the last three completed attempts, one five-second cast gap and one explicit gear check when available. Guide prompts use the selected class and role without requiring a prior report. Checkmarks stay in this browser tab for the report, pull, player and role settings.
+
 ## Raid Night Wrapped and Class Inspector in v3.0.0
 
 Raid Bingo (#134) uses nine fixed challenges on completed boss pulls. Each tile points to the first qualifying pull. Sharing copies only challenge titles and the grid. Report identifiers, timestamps and names stay out of the preview.

@@ -5,11 +5,11 @@ import type {View} from './Workspace'
 import type {Member} from './averages'
 import type {ProfilePull,Reference} from './deficits'
 
-type Props={code:string;site:string;pull:ProfilePull;players:Member[];refs:Reference[];loading:boolean
+type Props={homework:()=>void;code:string;site:string;pull:ProfilePull;players:Member[];refs:Reference[];loading:boolean
   pct:number;setPct:(n:number)=>void;go:(view:View)=>void;rotate:(id:string)=>void}
 const num=(n:number|null)=>n==null?'—':Math.round(n).toLocaleString()
 
-export default function RaidDoctor({code,site,pull,players,refs,pct,setPct,go,rotate,loading}:Props){
+export default function RaidDoctor({homework,code,site,pull,players,refs,pct,setPct,go,rotate,loading}:Props){
   const {stats,rows,priorities,n,mean,goal,uses}=diagnose(code,pull,players,refs,pct)
   const link={site,code,fight:pull.fight.fight_id}
   return <section className="review">
@@ -31,7 +31,8 @@ export default function RaidDoctor({code,site,pull,players,refs,pct,setPct,go,ro
       <div>Damage taken / s<strong>{num(stats.taken)}</strong></div><div>Raid HPS<strong>{num(stats.hps)}</strong></div>
       <div>Potion users / known<strong>{uses.length?uses.filter(n=>n>0).length+' / '+uses.length:'—'}</strong></div>
     </div>
-    <div className="review-controls"><button onClick={()=>go('readiness')}>Check consumables</button>
+    <div className="review-controls">{site==='forever'&&<button onClick={homework}>Boss Homework</button>}
+      <button onClick={()=>go('readiness')}>Check consumables</button>
       <LogLink {...link} tab="healing" label="Healing on Warcraft Logs"/></div>
     <details open><summary>DPS gaps and rotations</summary>
       <p>Worst to best by percentage against the average near P{pct}. Each comparison needs three kills with the same class, spec and role. Deaths and assignments can reduce activity.</p>
