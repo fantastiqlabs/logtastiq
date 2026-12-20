@@ -5,6 +5,7 @@ import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from app.services.boss_homework import generate_homework
 from app.services.debrief import Debrief, generate_debrief
 from app.services.guild_progress import metrics
 from app.services.rotation import ranked_peers
@@ -252,4 +253,21 @@ async def get_wrapped_summary(
         report = await service.get_report(report_code)
         return summarize_wrapped(report["fights"])
     except Exception as exc:
+        _raise_api_error(exc)
+
+
+@router.get("/{report_code}/fights/{fight_id}/boss-homework")
+async def get_boss_homework(
+    report_code: str = REPORT_CODE_PATH,
+    fight_id: int = Path(gt=0),
+    service: ReportService = Depends(get_report_service),
+) -> dict[str, Any]:
+    """Generate boss homework checklist items from fight analysis data."""
+    try:
+        analysis = await service.get_fight_analysis(report_code, fight_id)
+        fight = analysis.get("fight", {})
+        homework = generate_homework(fight, analysis)
+        return homework
+    except Exception as exc:
+        logger.exception("Boss homework request failed for report %s fight %s", report_code, fight_id)
         _raise_api_error(exc)
