@@ -1,3 +1,4 @@
+import { AssignmentTracker } from './AssignmentTracker'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { suggestPlans, briefing, blank, inspectPlan, jobs, overlaps, provider, planScope, readPlans, type Plan } from './planner'
@@ -26,6 +27,7 @@ function Planner({sample,scope}:{sample:Sample;scope:string}) {
   const [draft,setDraft]=useState<Plan>({...blank,primary:players[0]?.name ?? ''})
   const [edit,setEdit]=useState(-1)
   const [brief,setBrief]=useState(false)
+  const [tracking,setTracking]=useState(false)
   const [target,setTarget]=useState('')
   const [filter,setFilter]=useState('Assignments')
   const [search,setSearch]=useState('')
@@ -80,11 +82,19 @@ function Planner({sample,scope}:{sample:Sample;scope:string}) {
   const text=briefing(sample.boss,plans)
   return <section className="planner">
     <div className="review-controls"><strong>Raid planner · #{sample.id}</strong>
+      <button aria-expanded={tracking} aria-controls="assignment-tracker" onClick={()=>setTracking(!tracking)}>Assignment tracker</button>
       <button aria-pressed={brief} onClick={()=>setBrief(!brief)}>{brief?'Full timeline':'Between pulls'}</button>
       <span>{plans.length} {plans.length === 1 ? 'assignment' : 'assignments'} · {players.length} players</span></div>
     {query.isLoading && <p>Loading additional events…</p>}
     {query.isError && <p>Extra raid events unavailable. Evidence is partial. <button onClick={()=>query.refetch()}>Retry</button></p>}
     {!!query.data?.incomplete.length && <p>Partial streams · {query.data.incomplete.join(', ')}</p>}
+    <section id="assignment-tracker" hidden={!tracking}>
+      {tracking && <>
+        <h4>Assignment tracker · #{sample.id}</h4>
+        {!!sample.data.incomplete?.length && <p>Partial evidence · {sample.data.incomplete.join(", ")}</p>}
+        {!query.isLoading && <AssignmentTracker plans={plans} sample={sample} events={events}/>}
+      </>}
+    </section>
     <div className="leader-assistant">
       <h4>Raid leader assistant</h4>
       <p>Suggestions use observed casts and successful actions on this pull. Healing targets reflect recorded volume. Check talents, cooldowns, groups and tank assignments before sharing.</p>

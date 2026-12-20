@@ -320,3 +320,7 @@ The user explicitly wants repository work pushed to GitHub by default. Finish co
 ## Replay comparison (#128, v3.0.0)
 
 On a Warcraft Logs report, open Replay → Compare pulls. Select two completed pulls for the same boss and known difficulty. The shared clock starts at pull start or a matching phase visit and stops when either pull ends. Comparison uses report-local player IDs, three-second damage windows and the existing support spike list. Position samples expire after three seconds. Missing streams and unconfirmed rosters limit comparisons. Local uploads retain single replay.
+
+## Assignment tracker (#130, in review)
+
+Open Raid planner → Assignment tracker for saved Interrupt, Dispel and Debuff duties. The browser sends numeric references, event kinds and elapsed times to the stateless correlation endpoint. Primary and backup events count separately. Other providers can indicate a handoff. Target names can cover multiple instances. Immunity is shown only when explicitly recorded. Verify on live Forever reports after merge.

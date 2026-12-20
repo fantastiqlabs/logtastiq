@@ -5,6 +5,7 @@ import httpx
 from fastapi import APIRouter, Depends, File, HTTPException, Path, Query, Request, UploadFile
 from pydantic import BaseModel, Field
 
+from app.services.assignments import Tracker, correlate
 from app.services.debrief import Debrief, generate_debrief
 from app.services.guild_progress import metrics
 from app.services.rotation import ranked_peers
@@ -253,3 +254,8 @@ async def get_wrapped_summary(
         return summarize_wrapped(report["fights"])
     except Exception as exc:
         _raise_api_error(exc)
+
+
+@router.post("/assignments")
+def assignment_tracker(payload: Tracker) -> list[dict[str, list[int]]]:
+    return [correlate(duty, payload.events) for duty in payload.duties]

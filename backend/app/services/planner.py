@@ -50,7 +50,9 @@ def normalize_plan(fight: dict, raw: dict, pages: dict, incomplete: list[str]) -
                     continue
                 kind = "stack"
             elif kind in ("dispel", "interrupt") and actor in players:
-                spell = event.get("extraAbilityGameID") or spell
+                spell = event.get("extraAbilityGameID")
+                if not spell:
+                    continue
             else:
                 continue
             events.append([at, kind, str(actor), str(target), actors.get(target, "?"),
