@@ -2,6 +2,10 @@
 
 This file is the persistent handoff for contributors continuing Logtastiq. Read it with `AGENTS.md` before implementation work, then update it when the project state changes.
 
+## All nine classes and Boss Homework in v3.1.0
+
+Open Rotations for Rogue, Priest, Paladin and Shaman checks. Find Boss Homework in My Performance and Raid Doctor, compare assignments with events in Raid Planner and review overlapping cooldowns in Replay. See #149.
+
 ## Integrated raid review features
 
 Class Inspector covers all nine Forever classes. Replay uses practice:v7 and the assignment tracker uses planner:v2. Shield gains and losses with identical timestamps have unknown coverage. Live planner evidence cannot confirm immunity without explicit events. Both layouts include keyboard focus and evidence controls (#139).

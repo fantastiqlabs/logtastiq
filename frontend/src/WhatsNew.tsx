@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 
 const releases = [
+  ['3.1.0', 'All nine classes and Boss Homework', 'Open Rotations for Rogue, Priest, Paladin and Shaman checks. Find Boss Homework in My Performance and Raid Doctor, compare assignments with events in Raid Planner and review overlapping cooldowns in Replay.'],
   ['3.0.0', 'Raid Night Wrapped and Class Inspector', 'Open Recap for Raid Night Wrapped and a Discord debrief, or Raid Awards for Bingo and Mana Sponsor. Compare pulls in Replay, model a faster kill in Compare and track player trends in Guild Progress. Rotations adds checks for Warlocks, Hunters, Mages, Warriors and Druids.'],
   ['2.10.0', 'Class Inspector and talent comparisons', 'Open Rotations and choose a player by class. Under Talents, select Show differences to see popular picks, unusual choices and rank gaps with at least three comparable builds.'],
   ['2.9.0', 'Raid Doctor', 'In the modern view, choose Raid Doctor under Selected pull. Set a pace target, review up to three priorities and open any DPS player’s rotation from the gap table.'],
